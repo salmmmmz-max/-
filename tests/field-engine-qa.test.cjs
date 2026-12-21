@@ -1,0 +1,360 @@
+'use strict';
+// Quality findings C1-C4 on PR 3 and the runaway-schedule case from issue 1.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const dir=process.env.DAFTAR_PUBLIC||path.join(__dirname,'../public');
+for(const f of ['calc.js','materials.js','supply11.js'])if(fs.existsSync(path.join(dir,f)))require(path.join(dir,f));
+const {plan,draft,csv}=globalThis.Supply11,{calc,explain,schedule}=globalThis.Q;
+const entry=(id,q)=>({id,title:'بند '+id,place:'غرفة',site:'أ',state:'open',items:[q]});
+const paint=extra=>({kind:'paint',name:'A',rows:[{l:40,w:1}],coats:2,coverage:5,pack:16,thinner:3,thinnerPack:1,...extra});
+// Answer every review the plan asks for, the way the sheet does.
+function merged(list,stock){
+ const first=plan(list),review={};
+ for(const g of [...first.groups,...(first.mixing||[])])review[g.key]={mode:'merge',stock};
+ return plan(list,'أ',{review,confirmedStock:true});
+}
+const mixing=p=>p.lines.filter(x=>x.kind==='thinner').reduce((s,x)=>s+x.r.need,0);
+
+test('C1 two mixing recipes total 9 L in either order',()=>{
+ const a=entry(1,paint({thinnerPer:16})),b=entry(2,paint({thinnerPer:8}));
+ const out=[[a,b],[b,a]].map(list=>{
+  const p=merged(list);
+  assert.equal(p.ready,true,JSON.stringify(p.errors));
+  assert.equal(p.lines.filter(x=>x.kind==='paint').reduce((s,x)=>s+x.r.need,0),32);
+  return mixing(p);
+ });
+ assert.deepEqual(out,[9,9]);
+});
+
+test('C1 different thinner stocks need one reviewed shelf figure, never the first row',()=>{
+ const a=entry(1,paint({thinnerPer:16,thinnerStock:0})),b=entry(2,paint({thinnerPer:16,thinnerStock:4}));
+ for(const list of [[a,b],[b,a]]){
+  assert.equal(merged(list,'').ready,false);
+  const line=merged(list,'4').lines.find(x=>x.kind==='thinner');
+  assert.deepEqual([line.r.need,line.r.stock,line.r.buy,line.r.packs],[6,4,2,2]);
+ }
+});
+
+test('C1 thinner can size, price and separate shelves are independent of order too',()=>{
+ const size=[entry(1,paint({thinnerPer:16})),entry(2,paint({thinnerPer:16,thinnerPack:20}))];
+ const price=[entry(1,paint({thinnerPer:16,thinnerPrice:8})),entry(2,paint({thinnerPer:16,thinnerPrice:9}))];
+ for(const pair of [size,price]){
+  const [x,y]=[pair,[...pair].reverse()].map(l=>merged(l,'0').lines.filter(q=>q.kind==='thinner').map(q=>[q.r.pack,q.r.packs,q.r.cost]).sort((a,b)=>a[0]-b[0]));
+  assert.deepEqual(x,y);
+ }
+ const shelf=[entry(1,paint({thinnerPer:16,thinnerStock:4})),entry(2,paint({thinnerPer:16,thinnerStock:4,name:'B'}))];
+ const first=plan(shelf),review={};for(const g of [...first.groups,...first.mixing])review[g.key]={mode:'separate'};
+ const p=plan(shelf,'أ',{review});
+ assert.equal(p.needsStockCheck,true);assert.equal(p.ready,false);
+});
+
+test('C2 25 m of pipe in 6 m lengths: same pack unit in text and CSV, total, surplus and cost',()=>{
+ const p=plan([entry(1,{kind:'length',name:'أنبوب',rows:[{l:25}],pack:6,price:10})]);
+ const [{r}]=p.lines;
+ assert.deepEqual([r.packs,r.packLabel,r.ordered,r.surplus,r.cost],[5,'عبوة',30,5,50]);
+ assert.match(draft(p),/5 عبوة × 6 م/);
+ assert.doesNotMatch(draft(p),/كرتون/);
+ const [head,row]=csv(p).slice(1).split('\r\n').map(line=>line.slice(1,-1).split('","'));
+ const cell=name=>row[head.indexOf(name)];
+ assert.ok(head.includes('إجمالي التوريد'));
+ assert.deepEqual([cell('كمية الطلب'),cell('وحدة الطلب'),cell('حجم العبوة'),cell('الوحدة'),cell('إجمالي التوريد'),cell('الباقي بعد الشغل')],['5','عبوة','6','م','30','5']);
+ // Loose material keeps its own unit.
+ const loose=plan([entry(1,{kind:'length',name:'أنبوب',rows:[{l:25}]})]);
+ assert.match(csv(loose),/"25 م","25","م"/);
+});
+
+test('C3 summer hours never block a winter shift, and the season changes mid-job',()=>{
+ const base={workers:1,from:'11:00',to:'14:00',off:[],outdoor:true,phases:[{hours:1}]};
+ assert.equal(schedule({...base,start:'2026-12-22T11:00'}).finish,'2026-12-22T12:00');
+ assert.equal(schedule({...base,start:'2026-07-01T11:00'}).ok,false);
+ // Winter shift that runs into June has nowhere to work until 16 September: say so, don't spin.
+ assert.equal(schedule({...base,start:'2026-05-31T11:00',phases:[{hours:3}]}).finish,'2026-05-31T14:00');
+ assert.equal(schedule({...base,start:'2026-05-31T11:00',phases:[{hours:4}]}).ok,false);
+ assert.equal(schedule({...base,start:'2026-09-15T11:00',from:'09:00',phases:[{hours:2}]}).finish,'2026-09-16T11:00');
+ assert.equal(schedule({...base,start:'2026-05-31T11:00',from:'09:00',phases:[{hours:4}]}).finish,'2026-06-01T10:00');
+});
+
+test('C4 enough stock is explained as a remainder, not as 20 - 25 = 0',()=>{
+ const item={kind:'paint',rows:[{l:50,w:1}],coats:2,coverage:5,stock:25};
+ const text=explain(item).lines.map(x=>x.text).join('\n');
+ assert.equal(calc(item).buy,0);
+ assert.doesNotMatch(text,/− 25 = 0/);
+ assert.match(text,/المتوفر يكفي، يبقى 5 لتر/);
+ assert.doesNotMatch(text,/0 درام/);
+ assert.match(explain({...item,stock:20}).lines.map(x=>x.text).join('\n'),/المتوفر يكفي/);
+ const mix=explain({...item,stock:0,thinner:3,thinnerPer:16,thinnerStock:5}).lines.map(x=>x.text).join('\n');
+ assert.match(mix,/المتوفر من الثينر يكفي/);
+});
+
+test('a tiny shift with huge hours answers at once with an Arabic error',()=>{
+ const at=Date.now();
+ const r=schedule({workers:1,start:'2026-12-22T07:00',from:'07:00',to:'07:01',off:[0,1,2,3,4,5],phases:Array(50).fill({hours:20000,wait:20000})});
+ assert.equal(r.ok,false);assert.match(r.error,/[ء-ي]/);
+ assert.ok(Date.now()-at<500);
+ assert.equal(schedule({workers:4,start:'2026-12-22T07:00',phases:[{hours:2000}]}).ok,true);
+});
+
+const M=globalThis.Materials,key=M?.key('paint','A');
+const room=[entry(1,{kind:'paint',name:'A',rows:[{l:50,w:1}],coats:2,coverage:5,pack:16})];
+const move=(id,at,type,qty,extra)=>({id,at,site:'أ',key,type,qty,...extra});
+test('C5 an old unlinked delivery never settles a later order',()=>{
+ const add=(list,e)=>{const r=M.record(list,e);assert.equal(r.ok,true,r.error);return r.events};
+ const early=add(add([],move('r',1,'receive',10)),move('o',2,'order',10));
+ for(const list of [early,[...early].reverse()]){
+  const [x]=M.remaining(plan(room),list).lines;
+  assert.deepEqual([x.onHand,x.onOrder,x.toBuy,x.packs],[10,10,0,0]);
+ }
+ const late=add(add([],move('o',2,'order',20)),move('r',3,'receive',10));
+ assert.deepEqual([M.remaining(plan(room),late).lines[0].onHand,M.remaining(plan(room),late).lines[0].onOrder],[10,10]);
+});
+test('C6 a restored movement linked to another site, material or a missing order is held, not counted',()=>{
+ const R=move('R',3,'receive',10,{order:'O'}),O=move('O',2,'order',10);
+ const hand=l=>M.ledger(l,'أ').materials[key]?.onHand??0;
+ for(const o of [{...O,site:'ب'},{...O,key:M.key('paint','B')},null])for(const file of [[R,o],[o,R]].map(l=>l.filter(Boolean))){
+  const m=M.mergeEvents([],file);
+  assert.deepEqual(m.held,['R']);assert.equal(hand(m.events),0);assert.deepEqual(M.ledger(m.events,'أ').held,['R']);
+ }
+ for(const file of [[R,O],[O,R]]){const m=M.mergeEvents([],file);assert.deepEqual(m.held,[]);assert.equal(hand(m.events),10)}
+});
+test('C9 a held delivery is settled once and a later full restore never counts it twice',()=>{
+ const R=move('R',3,'receive',10,{order:'O'}),O=move('O',2,'order',10),wrap=l=>({events:l,docs:[]});
+ const bal=s=>{const l=M.ledger(s.events,'أ'),b=l.materials[key];return [b?.onHand??0,b?.outstanding??0,l.held.length]};
+ const part=M.mergeState(null,wrap([R])).state,full=wrap([R,O]);
+ assert.deepEqual(bal(part),[0,0,1]);
+ const settle=use=>{const r=M.record(part.events,move('S',4,'settle',10,{ref:'R',use}));assert.equal(r.ok,true,r.error);return wrap(r.events)};
+ const twice=s=>M.mergeState(M.mergeState(s,full).state,full).state;
+ // Counted: 10 before and after the order shows up, and the order is then closed by that same delivery.
+ assert.deepEqual(bal(settle('count')),[10,0,0]);assert.deepEqual(bal(twice(settle('count'))),[10,0,0]);
+ // Refused: never comes back, the order stays open.
+ assert.deepEqual(bal(settle('skip')),[0,0,0]);assert.deepEqual(bal(twice(settle('skip'))),[0,10,0]);
+ // No decision: the full file explains it.
+ assert.deepEqual(bal(twice(part)),[10,0,0]);
+ // Two real deliveries of the same size are both kept, whichever way the first is settled.
+ const second=s=>wrap(M.record(s.events,move('R2',5,'receive',10)).events);
+ assert.equal(bal(twice(second(settle('count'))))[0],20);assert.equal(bal(twice(second(settle('skip'))))[0],10);
+ assert.equal(M.valid(twice(settle('count'))),true);
+ // Only a held movement can be settled, with its own quantity.
+ for(const bad of [{ref:'R',use:'count',qty:9},{ref:'x',use:'skip'},{ref:'R'},{use:'skip'}])assert.equal(M.record(part.events,{...move('S',4,'settle',10),...bad}).ok,false);
+ assert.equal(M.record(full.events,move('S',4,'settle',10,{ref:'R',use:'skip'})).ok,false);
+});
+test('C7 swapping the thinner product flags the approved order even at the same quantity',()=>{
+ const q=name=>[entry(1,{...room[0].items[0],thinner:3,thinnerPer:16,thinnerPack:1,thinnerName:name})];
+ const {doc}=M.approve(plan(q('T1')),{id:'D',at:5});
+ const hit=M.impact(doc,q('T2'));
+ assert.equal(hit.affected,true);assert.equal(hit.orderChanged,true);
+ assert.deepEqual(hit.lines.map(x=>[x.name,x.oldNeed,x.newNeed]),[['T1',3.75,0]]);
+ assert.deepEqual(hit.uncovered.map(x=>[x.name,x.need]),[['T2',3.75]]);
+ const same=M.impact(doc,q('T1'));assert.deepEqual([same.affected,same.uncovered.length],[false,0]);
+});
+test('C8 a failed upgrade leaves the installed version complete, a retry moves all files together',async()=>{
+ const vm=require('node:vm'),code=fs.readFileSync(path.join(dir,'sw.js'),'utf8');
+ const D11='daftar-20261221-d11-11',stores=new Map([[D11,new Map([['https://x/field10.js','old'],['https://x/vision-client.js','old']])]]);
+ const open=async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u),put:async(u,v)=>{m.set(u,v)},delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url}))}};
+ let blocked='https://x/field10.js';const on={};
+ const res=url=>({ok:true,redirected:false,headers:{get:()=>''},clone:()=>({text:async()=>'sheetTitle'}),url});
+ const self={registration:{scope:'https://x/'},location:{origin:'https://x'},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
+ vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),Response,
+  fetch:async u=>{if(u===blocked)throw Error('offline');return res(u)}}));
+ const fire=n=>{let p;on[n]({waitUntil:x=>p=x});return p};
+ await assert.rejects(fire('install'));
+ assert.deepEqual([...stores.get(D11).values()],['old','old']);
+ blocked='';await fire('install');await fire('activate');
+ assert.equal(stores.has(D11),false);
+ const shell=[...stores].find(([n])=>n!=='daftar-vision-1')[1];
+ for(const f of ['field10.js','vision-client.js','materials.js','supply11.js'])assert.ok(shell.has('https://x/'+f),f);
+ const page=fs.readFileSync(path.join(dir,'notebook.html'),'utf8');
+ assert.ok(page.indexOf('materials.js')<page.indexOf('supply11.js'));
+});
+
+test('C10 after an approved order the file, the text and the value ask only for what is missing',()=>{
+ const q=l=>[entry(1,{kind:'paint',name:'A',rows:[{l,w:1}],coats:2,coverage:5,pack:16,thinner:3,thinnerPer:16,thinnerPack:1,price:50,thinnerPrice:10})];
+ const cells=t=>t.slice(1).split('\r\n').map(r=>r.slice(1,-1).split('","')),col=(t,name)=>{const [head,...rows]=cells(t);return rows.map(r=>r[head.indexOf(name)])};
+ let n=0;const eventId=()=>'e'+(++n),file=(l,events)=>csv(plan(q(l)),false,'',events);
+ // Before any approval the first draft asks for everything.
+ assert.deepEqual(col(csv(plan(q(50))),'كمية الطلب'),['2','4']);
+ const first=M.commitOrder(null,plan(q(50)),{id:'D',at:5,eventId});assert.equal(first.ok,true,first.error);
+ const same=M.purchase(plan(q(50)),first.state.events);assert.deepEqual([same.asked,same.total],[0,null]);
+ // 100 m2 needs 40 L and 7.5 L thinner: 32 and 4 are on the way, so 1 drum and 4 tins, 90 QAR.
+ const more=file(100,first.state.events);
+ assert.match(more,/طلب شراء إضافي/);
+ assert.deepEqual(col(more,'كمية الطلب'),['1','4']);assert.deepEqual(col(more,'قيمة تقديرية ر.ق'),['50','40']);
+ assert.deepEqual(col(more,'بالطريق'),['32','4']);assert.deepEqual(col(more,'الاحتياج مع الهدر'),['40','7.5']);
+ const buy=M.purchase(plan(q(100)),first.state.events);assert.equal(buy.total,90);
+ const text=M.supplierText('أ',buy.lines,plan(q(100)).lines.map(x=>({key:x.material,pack:x.r.pack,packLabel:x.r.packLabel})));
+ for(const x of buy.lines)assert.ok(text.includes(x.packs+' '+x.packLabel),text);
+ // A part delivery moves stock from the road to the shelf and changes nothing in the request.
+ const o=first.state.events.find(e=>e.type==='order'&&e.key===key),part=M.record(first.state.events,move('r',9,'receive',16,{order:o.id}));
+ assert.equal(part.ok,true,part.error);
+ const after=file(100,part.events);
+ assert.deepEqual([col(after,'المخزون')[0],col(after,'بالطريق')[0]],['16','16']);assert.deepEqual(col(after,'كمية الطلب'),['1','4']);
+ // Approving the revision leaves nothing to ask for.
+ const second=M.commitOrder(first.state,plan(q(100)),{id:'x',at:10,note:'زادت المساحة',eventId});assert.equal(second.ok,true,second.error);
+ assert.deepEqual(col(file(100,second.state.events),'كمية الطلب'),['0','0']);
+});
+test('C11 two different decisions on one held delivery: the local balance stays and the clash is reported',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),hand=s=>M.ledger(s.events,'أ').materials[key]?.onHand??0;
+ const A=wrap([R,move('c',4,'settle',10,{ref:'R',use:'count'})]),B=wrap([R,move('s',5,'settle',10,{ref:'R',use:'skip'})]);
+ for(const [mine,theirs,balance] of [[A,B,10],[B,A,0]]){
+  const once=M.mergeState(mine,theirs),twice=M.mergeState(once.state,theirs);
+  for(const r of [once,twice])assert.deepEqual([hand(r.state),r.conflicts,r.decisions],[balance,['R'],['R']]);
+  // The other decision waits aside once, for the person, and is never dropped.
+  assert.deepEqual([once.added,once.waiting,twice.added,twice.waiting],[1,1,0,0]);
+  assert.deepEqual(twice.state.pending,[{event:theirs.events[1],ref:'R',done:false}]);assert.equal(M.valid(twice.state),true);
+  const kept=M.review(once.state,[theirs.events[1].id],false,{at:20,eventId:()=>'n'});
+  assert.equal(hand(kept.state),balance);assert.equal(M.mergeState(kept.state,theirs).waiting,0);assert.equal(kept.state.pending[0].done,true);
+  const taken=M.review(once.state,[theirs.events[1].id],true,{at:20,eventId:()=>'n'});
+  assert.equal(taken.ok,true,taken.error);assert.equal(hand(taken.state),10-balance);
+  const after=M.mergeState(taken.state,theirs);assert.deepEqual([hand(after.state),after.waiting,after.decisions],[10-balance,0,[]]);
+ }
+ // The same decision taken twice, or imported again, is no clash.
+ const A2=wrap([R,move('c2',6,'settle',10,{ref:'R',use:'count'})]);
+ for(const r of [M.mergeState(A,A2),M.mergeState(A,A),M.mergeState(M.mergeState(A,A2).state,A2)])assert.deepEqual([hand(r.state),r.conflicts],[10,[]]);
+ assert.deepEqual([hand(M.mergeState(wrap([R]),A).state)],[10]);
+ // The person can change the decision, even after the clock went back, and that correction travels.
+ const flip=M.record(A.events,move('f',1,'settle',10,{ref:'R',use:'skip'}));assert.equal(flip.ok,true,flip.error);
+ assert.equal(hand(wrap(flip.events)),0);
+ const travelled=M.mergeState(A,wrap(flip.events));assert.deepEqual([hand(travelled.state),travelled.conflicts],[0,[]]);
+ assert.deepEqual([hand(M.mergeState(wrap(flip.events),A).state)],[0]);
+ assert.equal(M.record(A.events,move('g',9,'settle',10,{ref:'R',use:'count'})).ok,false);
+ // Part of it was issued: it cannot simply be taken out.
+ const used=M.record(A.events,move('i',7,'issue',4));assert.equal(used.ok,true,used.error);
+ assert.equal(M.record(used.events,move('h',8,'settle',10,{ref:'R',use:'skip'})).ok,false);
+});
+test('C12 the logged balance decides what is missing, not an old stock figure typed in the takeoff',()=>{
+ const tiles=typed=>[entry(1,{kind:'count',name:'بلاط',rows:[{n:10}],stock:typed,price:5})],k=M.key('count','بلاط');
+ const log=out=>[{id:'r',at:1,site:'أ',key:k,type:'receive',qty:10},...(out?[{id:'i',at:2,site:'أ',key:k,type:'issue',qty:out,ref:'other'}]:[])];
+ for(const typed of [10,0]){
+  const p=plan(tiles(typed)),b=M.purchase(p,log(4));
+  assert.deepEqual([b.lines[0].onHand,b.lines[0].qty,b.total,b.asked],[6,4,20,1]);
+  assert.match(M.supplierText('أ',b.lines,[]),/بلاط — 4 قطعة/);
+  const [head,row]=csv(p,false,'',log(4)).slice(1).split('\r\n').map(l=>l.slice(1,-1).split('","')),at=n=>row[head.indexOf(n)];
+  assert.deepEqual([at('المخزون'),at('كمية الطلب'),at('قيمة تقديرية ر.ق')],['6','4','20']);
+  // Enough on the shelf: nothing is asked, whatever was typed.
+  assert.deepEqual([M.purchase(p,log(0)).asked,M.purchase(p,log(0)).lines[0].qty],[0,0]);
+ }
+});
+test('C13 a restored correction never turns the balance negative, both ways, twice, and nothing is dropped',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),c=move('c',4,'settle',10,{ref:'R',use:'count'});
+ const hand=s=>M.ledger(s.events,'أ').materials[key]?.onHand??0,add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const base=[R,c],issued=wrap(add(base,move('i',6,'issue',4,{ref:'x'}))),fixed=wrap(add(base,move('s',7,'settle',10,{ref:'R',use:'skip'})));
+ for(const [mine,theirs,balance,id] of [[issued,fixed,6,'s'],[fixed,issued,0,'i']]){
+  const once=M.mergeState(mine,theirs),twice=M.mergeState(once.state,theirs);
+  for(const r of [once,twice]){
+   assert.deepEqual([hand(r.state),r.conflicts,r.decisions],[balance,['R'],['R']]);
+   assert.deepEqual(r.state.pending.map(x=>x.event.id),[id]);assert.equal(M.valid(r.state),true);
+  }
+  assert.deepEqual([once.waiting,twice.waiting,twice.added],[1,0,0]);
+  // Taking it is refused while it does not add up.
+  const forced=M.review(once.state,[id],true,{at:20,eventId:()=>'n'});assert.equal(forced.ok,false);assert.ok(forced.error);
+ }
+ // In the second notebook: count the delivery after all, then the issue can be taken.
+ const w=M.mergeState(fixed,issued).state,again={...w,events:add(w.events,move('k',8,'settle',10,{ref:'R',use:'count'}))};
+ const ok=M.review(again,['i'],true,{at:21,eventId:()=>'n'});
+ assert.equal(ok.ok,true,ok.error);assert.deepEqual([hand(ok.state),ok.state.pending],[6,[]]);
+ assert.deepEqual([M.mergeState(ok.state,issued).waiting,hand(M.mergeState(ok.state,issued).state)],[0,6]);
+ // No issue in the way: the correction travels as before.
+ const free=M.mergeState(wrap(base),fixed);assert.deepEqual([hand(free.state),free.conflicts,free.waiting,free.state.pending],[0,[],0,undefined]);
+ // Approving an order keeps what is waiting.
+ const kept=M.commitOrder(M.mergeState(issued,fixed).state,plan(room),{id:'D',at:30,eventId:(()=>{let n=0;return()=>'e'+(++n)})()});
+ assert.equal(kept.ok,true,kept.error);assert.equal(kept.state.pending.length,1);
+ for(const bad of [{},[{event:R,ref:'R'}],[{event:R,ref:5,done:false}],[{event:{...R,qty:0},ref:'R',done:false}],[{event:R,ref:'R',done:false},{event:R,ref:'R',done:true}]])assert.equal(M.valid({...issued,pending:bad}),false);
+});
+test('C14 an issue that rests on the other decision waits with it, other stock is not blocked',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),hand=(s,site='أ')=>M.ledger(s.events,site).materials[key]?.onHand??0;
+ const add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const skip=wrap(add([R],move('S',5,'settle',10,{ref:'R',use:'skip'})));
+ let l=add([R],move('C',4,'settle',10,{ref:'R',use:'count'}));l=add(l,move('I',6,'issue',4,{ref:'i'}));l=add(l,move('B',7,'return',1,{ref:'i'}));
+ l=add(l,{...move('X',8,'receive',7),site:'ب'});l=add(l,{...move('Y',9,'issue',2),site:'ب'});
+ const count=wrap(l),ids=s=>(s.pending||[]).map(x=>x.event.id).sort();
+ const once=M.mergeState(skip,count),twice=M.mergeState(JSON.parse(JSON.stringify(once.state)),count);
+ for(const r of [once,twice]){assert.deepEqual([hand(r.state),hand(r.state,'ب'),ids(r.state),r.decisions],[0,5,['B','C','I'],['R']]);assert.equal(M.valid(r.state),true)}
+ assert.deepEqual([twice.added,twice.waiting],[0,0]);
+ const kept=M.review(once.state,['B','C','I'],false,{at:20,eventId:()=>'n'});assert.deepEqual([hand(kept.state),hand(M.mergeState(kept.state,count).state)],[0,0]);
+ // Taking the whole set together adds up, because the decision comes with the issue.
+ const all=M.review(once.state,['B','C','I'],true,{at:20,eventId:()=>'n'});assert.equal(all.ok,true,all.error);assert.equal(hand(all.state),7);
+ assert.equal(hand(M.mergeState(all.state,count).state),7);
+ // The other way round the balance was already 7 and stays.
+ const back=M.mergeState(count,skip);assert.deepEqual([hand(back.state),ids(back.state)],[7,['S']]);
+});
+test('C15 restoring the same file again after new stock does not undo the choice to keep the local record',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),c=move('c',4,'settle',10,{ref:'R',use:'count'});
+ const hand=s=>M.ledger(s.events,'أ').materials[key]?.onHand??0,add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const issued=wrap(add([R,c],move('i',6,'issue',4,{ref:'x'}))),fixed=wrap(add([R,c],move('s',7,'settle',10,{ref:'R',use:'skip'})));
+ for(const [mine,theirs,id,want] of [[issued,fixed,'s',16],[fixed,issued,'i',10]])for(const decide of [true,false]){
+  let state=M.mergeState(mine,theirs).state;
+  if(decide)state=M.review(state,[id],false,{at:8,eventId:()=>'n'}).state;
+  state=JSON.parse(JSON.stringify({...state,events:add(state.events,move('N',9,'receive',10))}));
+  const again=M.mergeState(state,theirs);
+  assert.deepEqual([hand(state),hand(again.state),again.added,again.waiting,again.decisions],[want,want,0,0,decide?[]:['R']]);
+  assert.deepEqual(again.state.pending.map(x=>[x.event.id,x.done]),[[id,decide]]);
+ }
+});
+test('C16 the same movements give the same balance whether new stock came before or after the restore',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),hand=s=>M.ledger(s.events,'أ').materials[key]?.onHand??0;
+ const add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events},copy=x=>JSON.parse(JSON.stringify(x)),ids=s=>s.pending.map(x=>x.event.id).sort();
+ const put=(s,e)=>({...s,events:add(s.events,e)}),decide=(s,take)=>{const r=M.review(s,ids(s),take,{at:30,eventId:()=>'n'});assert.equal(r.ok,true,r.error);return copy(r.state)};
+ for(let out=1;out<=10;out++)for(let stock=1;stock<=12;stock++){
+  const skip=wrap(add([R],move('S',5,'settle',10,{ref:'R',use:'skip'}))),N=move('N',9,'receive',stock);
+  const count=wrap(add(add([R],move('C',4,'settle',10,{ref:'R',use:'count'})),move('I',6,'issue',out,{ref:'i'})));
+  const late=copy(M.mergeState(put(skip,N),count).state),early=copy(M.mergeState(put(M.mergeState(skip,count).state,N),count).state);
+  for(const s of [late,early]){
+   assert.deepEqual([hand(s),ids(s)],[stock,['C','I']]);
+   assert.equal(hand(M.mergeState(decide(s,false),count).state),stock);
+   assert.equal(hand(M.mergeState(decide(s,true),count).state),stock+10-out);
+  }
+  // The other way: a correction waits while stock issued here came from that delivery, not from the later one.
+  const base=[R,move('C',4,'settle',10,{ref:'R',use:'count'})],used=wrap(add(base,move('I',6,'issue',out,{ref:'i'}))),fixed=wrap(add(base,move('S',7,'settle',10,{ref:'R',use:'skip'})));
+  for(const s of [M.mergeState(put(used,N),fixed).state,M.mergeState(put(M.mergeState(used,fixed).state,N),fixed).state])assert.deepEqual([hand(s),ids(s)],[10-out+stock,['S']]);
+ }
+ // An issue with its own stock goes in at once. A shelf count made after the other decision waits with it.
+ const skip=wrap(add([R],move('S',5,'settle',10,{ref:'R',use:'skip'})));
+ let l=add([R],move('P',3,'receive',5));l=add(l,move('J',4,'issue',2,{ref:'j'}));l=add(l,move('C',5,'settle',10,{ref:'R',use:'count'}));l=add(l,move('A',8,'adjust',-1,{note:'جرد'}));
+ const m=M.mergeState(skip,wrap(l));assert.deepEqual([hand(m.state),ids(m.state)],[3,['A','C']]);
+});
+test('C17 waiting movements saved by the earlier test build open, keep their state and are not repeated',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),c=move('c',4,'settle',10,{ref:'R',use:'count'}),i=move('i',6,'issue',4,{ref:'x'}),s=move('s',7,'settle',10,{ref:'R',use:'skip'});
+ const hand=x=>M.ledger(x.events,'أ').materials[key]?.onHand??0;
+ for(const [mine,event,theirs,balance] of [[[R,c,i],s,[R,c,s],6],[[R,c,s],i,[R,c,i],0]])for(const done of [true,false]){
+  const old={...wrap(mine),pending:[{event,done}]};
+  assert.equal(M.valid(old),true);
+  const moved=M.mergeState(null,old).state;assert.equal(M.valid(moved),true);assert.deepEqual([hand(moved),moved.pending.map(x=>[x.event.id,x.done])],[balance,[[event.id,done]]]);
+  // An issue does not say which delivery it rests on: left open until the same file names it.
+  assert.equal(moved.pending[0].ref,event===s?'R':'');
+  const again=M.mergeState(old,wrap(theirs));
+  assert.deepEqual([hand(again.state),again.added,again.waiting,again.state.pending],[balance,0,0,[{event,done,ref:'R'}]]);
+ }
+});
+test('C18 a return never comes in without its issue, and the next order does not shrink because of it',()=>{
+ const wrap=events=>({events,docs:[]}),copy=x=>JSON.parse(JSON.stringify(x)),add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const base=[move('R',3,'receive',10,{order:'O'}),move('C',4,'settle',10,{ref:'R',use:'count'})],mat=s=>M.ledger(s.events,'أ').materials[key];
+ const need=[{...entry('i',{kind:'paint',name:'A',rows:[{l:30,w:1}],coats:2,coverage:5,pack:16}),id:'i'}],buy=s=>M.purchase(plan(need),s.events).lines[0].qty;
+ for(let out=1;out<=10;out++)for(let back=1;back<=out;back++)for(const keep of [true,false]){
+  const issued=add(base,move('I',6,'issue',out,{ref:'i'})),later=wrap(add(issued,move('B',12,'return',back,{ref:'i'})));
+  let s=M.mergeState(wrap(add(base,move('S',7,'settle',10,{ref:'R',use:'skip'}))),wrap(issued)).state;
+  if(keep)s=M.review(s,['I'],false,{at:8,eventId:()=>'n'}).state;
+  s=copy({...s,events:add(s.events,move('K',9,'settle',10,{ref:'R',use:'count'}))});
+  const m=M.mergeState(s,later),again=M.mergeState(copy(m.state),later);
+  for(const r of [m,again]){
+   assert.deepEqual([mat(r.state).onHand,mat(r.state).items,buy(r.state)],[10,{},16]);
+   assert.deepEqual(r.state.pending.map(x=>[x.event.id,x.done]),[['I',keep],['B',false]]);
+  }
+  assert.deepEqual([m.waiting,again.added],[1,0]);
+  // Alone it is refused. With its issue it goes in, once.
+  assert.equal(M.review(m.state,['B'],true,{at:30,eventId:()=>'n'}).ok,false);
+  const both=M.review(m.state,['I','B'],true,{at:30,eventId:()=>'n'});assert.equal(both.ok,true,both.error);
+  assert.deepEqual([mat(both.state).onHand,mat(M.mergeState(both.state,later).state).onHand],[10-out+back,10-out+back]);
+ }
+});
+test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
+ const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
+ const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));
+ const start=performance.now(),l=M.ledger(events,'أ'),again=M.mergeEvents(events,events),ms=performance.now()-start;
+ assert.equal(l.ok,true);assert.equal(Object.keys(l.materials).length,20);assert.equal(again.added,0);
+ // About 0.8 s before keys were remembered. Generous, so a slow machine does not fail it.
+ assert.ok(ms<600,ms.toFixed(0)+' ms');
+ for(let i=0;i<2;i++){
+  assert.equal(M.parseKey('["paint"," صبغ"]'),null);assert.equal(M.parseKey('["paint", "صبغ"]'),null);assert.equal(M.parseKey(['paint','صبغ']),null);
+  assert.deepEqual({...M.parseKey('["paint","صبغ"]')},{kind:'paint',name:'صبغ'});
+ }
+});

@@ -4,22 +4,14 @@ ort.env.wasm.numThreads=1;
 ort.env.wasm.proxy=false;
 ort.env.wasm.wasmPaths=new URL('./vision/',self.location.href).href;
 let clipSession,clipWeights,weights9,surfaceWeights,weights10;
+// Small add-on weights. One dropped download must not disable a reader for the whole session.
+async function optional(name){
+ try{const res=await fetch('./vision/'+name);return res.ok?await res.json():null}catch{return null}
+}
 async function loadClip(){
  const res=await fetch('./vision/fusion8.json');
  if(!res.ok)throw Error('D8 weights');
  clipWeights=await res.json();
- try{
-  const w=await fetch('./vision/decision9.json');
-  weights9=w.ok?await w.json():null;
- }catch{weights9=null}
- try{
-  const w=await fetch('./vision/detail91.json');
-  surfaceWeights=w.ok?await w.json():null;
- }catch{surfaceWeights=null}
- try{
-  const w=await fetch('./vision/field10.json');
-  weights10=w.ok?await w.json():null;
- }catch{weights10=null}
  const paths=["./vision/clip8.q.0", "./vision/clip8.q.1", "./vision/clip8.q.2", "./vision/clip8.q.3", "./vision/clip8.q.4", "./vision/clip8.q.5", "./vision/clip8.q.6", "./vision/clip8.q.7", "./vision/clip8.q.8", "./vision/clip8.q.9", "./vision/clip8.q.10"];
  const weights=await loadParts(paths,[8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 7117001],'583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299');
  return ort.InferenceSession.create(weights,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
@@ -27,6 +19,9 @@ async function loadClip(){
 async function readClip(rgba,feat,cues){
  if(!clipSession)clipSession=loadClip();
  const s=await clipSession;
+ weights9??=await optional('decision9.json');
+ surfaceWeights??=await optional('detail91.json');
+ weights10??=await optional('field10.json');
  const N=224*224,arr=new Float32Array(N*3),mean=[.48145466,.4578275,.40821073],std=[.26862954,.26130258,.27577711];
  for(let i=0;i<N;i++)for(let j=0;j<3;j++)arr[j*N+i]=(rgba[4*i+j]/255-mean[j])/std[j];
  const t=new ort.Tensor('float32',arr,[1,3,224,224]);let output;
@@ -47,10 +42,6 @@ let session,head,experts,field,gulf,seven;
 async function load(){
  const get=async path=>{const res=await fetch('./vision/'+path);if(!res.ok)throw Error('fetch');return res};
  head=await (await get('field-v3.json')).json();
- try{experts=await (await get('specialists-v4.json')).json()}catch{experts=null}
- try{field=await (await get('field-v5.json')).json()}catch{field=null}
- try{gulf=await (await get("gulf-v6.json")).json()}catch{gulf=null}
- try{seven=await (await get('field-v7.json')).json()}catch{seven=null}
  const parts=await Promise.all([0,1,2].map(async n=>new Uint8Array(await (await get('dino.v1.'+n)).arrayBuffer())));
  const model=new Uint8Array(24451943);
  let offset=0;for(const p of parts){model.set(p,offset);offset+=p.length}
@@ -62,6 +53,10 @@ self.onmessage=async e=>{
  try{
   if(!session)session=load();
   const s=await session;
+  experts??=await optional('specialists-v4.json');
+  field??=await optional('field-v5.json');
+  gulf??=await optional('gulf-v6.json');
+  seven??=await optional('field-v7.json');
   const N=224*224,arr=new Float32Array(N*3),mean=[.485,.456,.406],std=[.229,.224,.225];
   for(let i=0;i<N;i++)for(let j=0;j<3;j++)arr[j*N+i]=(rgba[4*i+j]/255-mean[j])/std[j];
   const input=new ort.Tensor('float32',arr,[1,3,224,224]);

@@ -44,7 +44,7 @@ const DB=(()=>{
    const m=q.result;
    if(!m?.ids)return done(m);
    const entries=Array(m.ids.length);
-   done({sites:m.sites,rev:m.rev,entries});
+   done({sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})});
    m.ids.forEach((id,i)=>{
     const r=s.get('entry:'+id);
     r.onsuccess=()=>{if(!r.result||r.result.id!==id)return stop(new Error('تعذّر فتح أحد البنود.'));entries[i]=r.result};
@@ -67,7 +67,7 @@ const DB=(()=>{
   q.onsuccess=()=>{
    if((q.result||0)!==prev.rev)return stop(new Error('تغيّر الدفتر بصفحة ثانية. حدّث الصفحة قبل الحفظ.'));
    const unchanged=new Set(prev.entries);
-   const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id)};
+   const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id),...(data.materials?{materials:data.materials}:{})};
    const fail=()=>stop(new Error('ما تأكدنا من الحفظ. لا تغطّي الشغل قبل ما تراجع التوثيق.'));
    s.put(meta,'book');s.put(data.rev,'rev');
    const verify=s.get('book');
@@ -89,6 +89,7 @@ const DB=(()=>{
  const img=x=>x==null||x===''||typeof x==='string'&&x.length<6000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x);
  function check(raw){
   if(raw?.format!=='daftar-field-1'||!Array.isArray(raw.book?.entries)||!Array.isArray(raw.book?.sites))return false;
+  if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
   const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
   if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;
   const labels=VisualCore.LABELS;
@@ -189,7 +190,9 @@ const DB=(()=>{
   const archived=d&&book.entries.some(x=>x.recoveredDraft===true&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
   const draftMode=!d?'none':equal(d,localDraft)||archived?'same':localDraft?'conflict':'restore';
   const sites=[...new Set([...book.sites,...raw.book.sites])];
-  return {additions,same,conflicts,draftMode,sites,d};
+  // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
+  const stock=raw.book.materials?Materials.mergeState(book.materials,raw.book.materials):{state:book.materials,added:0,conflicts:[]};
+  return {additions,same,conflicts,draftMode,sites,d,stock};
  }
  function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
  function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
@@ -197,10 +200,10 @@ const DB=(()=>{
   if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
   if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
   const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
-  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1};
+  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
   const recover=p.draftMode==='restore'?p.d:null;
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
-  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
+  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();
