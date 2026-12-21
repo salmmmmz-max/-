@@ -346,6 +346,29 @@ test('C18 a return never comes in without its issue, and the next order does not
   assert.deepEqual([mat(both.state).onHand,mat(M.mergeState(both.state,later).state).onHand],[10-out+back,10-out+back]);
  }
 });
+test('C19 «1,250» is asked again before it moves stock or an order, plain numbers go in',()=>{
+ for(const [raw,other,read] of [['1,250',1250,1.25],['١٢،٠٠٠',12000,12],['10,500',10500,10.5]]){
+  const text=M.unclear(raw);assert.ok(text.includes(String(other))&&text.includes(String(read)),text);
+  for(const type of ['order','receive','adjust']){
+   const r=M.record([],move('v',1,type,raw,{note:'جرد'}));assert.equal(r.ok,false,type);assert.equal(r.error,text);
+  }
+  // Whole pieces hid it best: 12,000 reads as 12, a valid count.
+  assert.equal(M.record([],{...move('v',1,'receive',raw),key:M.key('count','مسمار')}).error,text);
+ }
+ for(const [raw,qty] of [['1250',1250],['1.25',1.25],['١٬٢٥٠',1250],['٢٫٧٥٠',2.75],['12,5',12.5],[1.25,1.25]])
+  assert.equal(M.record([],move('v',1,'receive',raw)).events[0].qty,qty,String(raw));
+ // Approval, with the typed quantity.
+ const p=plan([entry('i',{kind:'length',name:'أنبوب',rows:[{l:100}]})]),k=p.lines[0].material;
+ const go=q=>M.commitOrder(null,p,{id:'d',at:5,quantities:{[k]:q},eventId:()=>'e'});
+ assert.equal(go('1,250').ok,false);assert.equal(go('1250').state.events[0].qty,1250);
+ // One shelf figure for merged rows.
+ const two=[1,2].map(i=>entry(i,{kind:'paint',name:'A',rows:[{l:30,w:1}],coats:2,coverage:5,pack:16,stock:'4'})),g=plan(two).groups[0].key;
+ const merged=stock=>plan(two,'',{review:{[g]:{mode:'merge',stock}}});
+ assert.equal(merged('1,250').canExport,false);assert.match(merged('1,250').errors[0].reason,/1250/);assert.equal(merged('4').ready,true);
+ // Takeoffs saved in D11 kept it silently: held with the reason, the rest still counts.
+ const old=plan([entry(1,{kind:'length',name:'أنبوب',rows:[{l:'1,250'}]}),entry(2,{kind:'length',name:'كيبل',rows:[{l:'20'}]})]);
+ assert.deepEqual([...old.lines.map(x=>x.name)],['كيبل']);assert.equal(old.issues.length,1);assert.match(old.issues[0].reason,/1250/);
+});
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
  const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));

@@ -272,6 +272,7 @@
    ${back('رجوع للمخزن')}</div>`,'حفظ الحركة',async v=>{
    const typed=Q.num(v.s11qty);
    if(!Number.isFinite(typed))return warn('اكتب الكمية بالأرقام.');
+   if(Materials.unclear(v.s11qty))return warn(Materials.unclear(v.s11qty));
    // A count states what is really there. The difference is what gets logged.
    const diff=type==='adjust'?Q.sum([typed,-x.onHand]).value:typed;
    if(type==='adjust'&&diff===0)return warn('العدد مطابق للسجل، ما يحتاج تسوية.');

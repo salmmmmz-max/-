@@ -14,6 +14,8 @@
  const copy=v=>JSON.parse(JSON.stringify(v));
  const freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v)}return v};
  const fail=(error,extra)=>({ok:false,error,...extra});
+ // "1,250" can be 1.25 or 1250. A quantity that moves stock or an order is asked again, never guessed.
+ const unclear=v=>{const a=Q.ambiguous(v);return a?'راجع الفاصلة في «'+a.raw+'». اكتب '+a.other+' أو '+a.read+'.':''};
  const ref=b=>[clean(b.place),clean(b.title)].filter(Boolean).join(' · ')||'بند بدون وصف';
  // Stock identity. Pack size is left out: 4 L tins and 16 L drums fill the same shelf.
  const key=(kind,name)=>JSON.stringify([kind,clean(name)]);
@@ -74,6 +76,8 @@
    b.items.forEach((q,i)=>{
     const r=Q.calc(q);
     if(!r.ok)return hold('حصر '+(i+1)+' · '+r.error);
+    const vague=r.warnings.find(w=>w.code==='separator');
+    if(vague)return hold('حصر '+(i+1)+' · '+vague.label+' · '+unclear(vague.raw));
     if(typeof q.name!=='string'||!clean(q.name))return hold('حصر '+(i+1)+' · اكتب اسم المادة في الحصر');
     const row={source,q,r,id:b.id,index:i},kind=q.kind,name=clean(q.name);
     // Coats, coverage and waste change how much is needed, not which product it is.
@@ -114,6 +118,7 @@
    if(multiple&&!['merge','separate'].includes(choice.mode)){reject('اختر تجميع الطلب أو فصل المواد');continue}
    if(multiple&&choice.mode==='merge'){
     if(shared&&blank(choice.stock)){reject('أدخل رصيد واحد للمجموعة، حتى لو صفر');continue}
+    if(shared&&unclear(choice.stock)){reject(unclear(choice.stock));continue}
     const prices=rows.map(x=>val(own(kind,x.q).price,null));
     const price=prices.every(n=>n===prices[0])?prices[0]:null;
     const r=quantity(kind,rows.map(x=>x.q),{stock:shared?choice.stock:0,price});
@@ -153,6 +158,7 @@
   if(!material)return fail('حدّد المادة.');
   if(!Object.hasOwn(types,e.type))return fail('نوع الحركة غير معروف.');
   const qty=Q.num(e.qty);
+  if(unclear(e.qty))return fail(unclear(e.qty));
   if(!Number.isFinite(qty)||qty===0||qty<0&&e.type!=='adjust')return fail('اكتب كمية أكبر من صفر.');
   if(!Q.sum([qty]).ok)return fail('راجع دقة الكمية.');
   if(material.kind==='count'&&!Number.isInteger(qty))return fail('العدد لازم يكون صحيح بدون كسور.');
@@ -556,6 +562,7 @@
   let events=s.events;
   for(const x of offer.lines){
    const raw=Object.hasOwn(quantities,x.key)?quantities[x.key]:x.qty,qty=blank(raw)?NaN:Q.num(raw);
+   if(unclear(raw))return fail(x.name+' · '+unclear(raw));
    if(!Number.isFinite(qty)||qty<0)return fail(x.name+' · اكتب كمية الطلب، أو صفر إذا ما تبي تطلب.');
    for(const [type,n,extra] of [['adjust',x.typed,{note:'رصيد مكتوب في الحصر وقت الاعتماد'}],['order',qty,{ref:made.doc.id+'#'+made.doc.version}]]){
     if(!n)continue;
@@ -603,5 +610,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
+ globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
 })();
