@@ -43,7 +43,7 @@ const field=k=>sheet.querySelector('[name="'+k+'"]');
 function values(){return Object.fromEntries([...new FormData($('#form')).entries()].map(([k,v])=>[k,typeof v==='string'?v.trim():v]))}
 const known={paint:'صبغ',water:'سباكة',tile:'بلاط',power:'كهرباء',site:'إنشاءات',finish:'تشطيبات',ac:'تكييف وتهوية',roof:'أسطح وعزل',civil:'أعمال موقع',tool:'أخرى'};
 const blankBook=()=>({entries:[],sites:[],rev:0});
-let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,storageLimited=false,draft=null;
+let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,shellReady=false,storageLimited=false,draft=null;
 let tab='home',site='',filter='active',needle='',focusId='',modalAction,modalInput,modalCleanup,toastTimer,busy=false;
 const book=()=>activeDemo?demoBook:real;
 const all=()=>book().entries.filter(b=>!b.trashed),current=()=>all().find(b=>b.id===focusId),inSite=()=>all().filter(b=>!site||site===b.site);

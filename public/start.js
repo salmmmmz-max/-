@@ -67,14 +67,17 @@ document.addEventListener('click',e=>{
  if('serviceWorker'in navigator&&window.isSecureContext){
   try{
    const sw=navigator.serviceWorker;
+   const showOffline=()=>{if($('#offstatus'))$('#offstatus').textContent=offlineStatus()};
+   sw.addEventListener('controllerchange',()=>{shellReady=!!sw.controller;showOffline()});
    sw.addEventListener('message',e=>{
     if(e.data?.type!=='vision-ready')return;
     offlineOK=e.data.ok===true;
     storageLimited=e.data.space===true;
-    if($('#offstatus'))$('#offstatus').textContent=offlineOK?'الدفتر والفحص المحلي جاهزين بدون نت. جرّب وضع الطيران قبل الجولة.':storageLimited?'الدفتر محفوظ. المساحة ما كفت لحفظ الفحص الكامل. صدّر نسخة ووفّر مساحة.':'تحميل الفحص ما اكتمل. افتح الدفتر مرة ثانية مع اتصال ثابت.';
+    showOffline();
    });
    await sw.register('./sw.js',{updateViaCache:'none'});
    const registration=await sw.ready;
+   shellReady=!!sw.controller;showOffline();
    registration.active?.postMessage('prepare-vision');
    window.addEventListener('online',()=>sw.controller?.postMessage('prepare-vision'));
   }catch(e){console.warn('Offline installation unavailable',e)}

@@ -14,14 +14,10 @@
 <script>
 if(navigator.serviceWorker?.controller){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(!document.querySelector('dialog[open]'))location.reload();
-  else document.addEventListener('close',function ready(){
-   if(document.querySelector('dialog[open]'))return;
-   document.removeEventListener('close',ready,true);
-   const el=document.createElement('button');
-   el.type='button';el.className='btn full pale';el.textContent='تحديث الدفتر متاح · اضغط لإعادة التحميل';
-   el.onclick=()=>location.reload();document.body.prepend(el);
-  },true);
+  const el=document.createElement('button');
+  el.type='button';el.className='btn full pale';el.textContent='تحديث الدفتر متاح · صدّر نسخة قبل التحديث';
+  el.onclick=()=>{if(!document.querySelector('dialog[open]'))location.reload()};
+  document.body.prepend(el);
  },{once:true})
 }
 </script>

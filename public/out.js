@@ -137,10 +137,14 @@ function restore(raw){
   site='';closeSheet();home();toast(change?'رجعنا مسوّدة الجولة وصورها.':changed?'تم الدمج · أضفنا '+count+' بند'+(recover?' ورجّعنا المسوّدة':''):'ما تغيّر شي في دفترك.');
  });
 }
+function offlineStatus(){
+ const base=shellReady?'التدوين والحصر جاهزين بدون نت.':'فتح الدفتر بدون نت ما تأكّد على هالجهاز.';
+ return base+' '+(offlineOK?'الفحص المحلي الكامل جاهز.':storageLimited?'المساحة ما كفت للفحص الكامل.':'الفحص المحلي الكامل غير جاهز؛ افتح الدفتر مع اتصال أول مرة.');
+}
 function prefs(){
  const trash=real.entries.filter(b=>b.trashed);
  modal('إعدادات الدفتر',`<h3>${I('storage')} البيانات على جهازك</h3><p class="hint">صورك وبنودك تُحفظ في هالمتصفح. صدّر نسخة بعد الجولة وقبل مسح بيانات التصفح أو تغيير الجهاز. ملف النسخة يشمل الصور ومسودّتي الملاحظة والجولة والمحذوفات. احفظ الملف بمكان خاص.</p>
- <div class="advise" id="offstatus">${offlineOK?'الدفتر والفحص المحلي جاهزين بدون نت. جرّب فتحه بوضع الطيران قبل الجولة.':storageLimited?'الدفتر محفوظ. المساحة ما كفت لحفظ الفحص الكامل. صدّر نسخة ووفّر مساحة.':'الفتح بدون نت ما تأكّد على هالجهاز. افتحه في سفاري مع اتصال أول مرة.'}</div>
+ <div class="advise" id="offstatus">${offlineStatus()}</div>
  ${activeDemo?btn('exitDemo','الرجوع لدفتري','','primary'):`<div class="split">${btn('backup','تصدير نسخة','download','primary')}${btn('restore','استرجاع','hist','pale')}</div><input id="importer" type="file" accept="application/json,.json" hidden>
  <details><summary>المحذوفات (${trash.length})</summary>${trash.map(b=>`<div class="line">${E(b.title)} · ${E(b.site)} ${btn('undo','استرجاع','hist','pale small',b.id)}</div>`).join('')||'<p>ما فيه محذوفات.</p>'}</details>
  ${btn('demo','جرّب جولة على بيانات منفصلة','lab','pale')}`}

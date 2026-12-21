@@ -158,7 +158,7 @@ const Quick11=(()=>{
    const hasPic=!!r.before,scan=r.scan;
    return `<article class="q11card" id="q11card${i}"><div class="q11check">${check('qtake'+i,'بند '+(i+1),r.take)}
     ${!hasPic?ico('qshot','تصوير للبند '+(i+1),'camera',i)+ico('qpick','ألبوم للبند '+(i+1),'image',i):ico('qclear','فصل الصورة','x',i)}</div>
-    ${hasPic?`<div class="q11photo"><button data-a="qzoom" type="button" data-v="${i}"><img alt="معاينة ${i+1}" src="${E(r.before)}"></button><div>${scan?`<b>${E(Scan.explain(scan.tag))}</b><small>${E(Guard.status(scan))}${scan.reduced||scan.incomplete?' · فحص جزئي':''}</small>`:`<small>الصورة محفوظة، الفحص ما اكتمل.</small>${btn('qretry','أعد الفحص','','pale small',i)}`}</div></div>`:''}
+    ${hasPic?`<div class="q11photo"><button data-a="qzoom" type="button" data-v="${i}"><img alt="معاينة ${i+1}" src="${E(r.before)}"></button><div>${scan?`<b>${E(Scan.explain(scan.tag))}</b><small>${E(Guard.status(scan))}${scan.reduced||scan.incomplete?' · فحص جزئي':''}</small>`:`<small>الصورة مرفقة. الفحص اختياري على الجهاز.</small>${btn('qretry','افحص الصورة','','pale small',i)}`}</div></div>`:''}
     ${(r.photos||[]).map((pic,j)=>`<button type="button" data-a="qdetail" data-v="${i}:${j}" aria-label="عرض صورة إضافية"><img class="thumb" src="${E(pic)}" alt="صورة إضافية"></button>`).join('')}
     ${hasPic?btn('qextra','أضف صورة لنفس البند','image','pale small',i):''}
     ${r.dateHint==='tomorrow'?'<p class="advise">التغطية باجر حسب النص. ثبّت الموعد الفعلي قبل التكليف.</p>':''}
@@ -261,7 +261,7 @@ const Quick11=(()=>{
    const start=d.rows.length;let bad=0;
    try{
     for(let i=0;i<files.length;i++){
-     progress('أفحص الصورة '+(i+1)+' من '+files.length+' محليًا. أول تشغيل يحتاج تحميل ملفات الفحص.');
+     progress('أحفظ الصورة '+(i+1)+' من '+files.length+' محليًا. تقدر تبدأ الفحص بعد الحفظ.');
      let pic;try{pic=await decode(files[i])}catch{bad++;continue}
      await attach(pic);
     }
@@ -271,7 +271,7 @@ const Quick11=(()=>{
   async function attach(pic,i=d.rows.length){
    const row=d.rows[i]||makeRow({title:'معاينة بالصور'});row.confirm='';
    row.before=pic;d.rows[i]=row;touched();await stage();
-   await analyse(row);if(duplicate(d,row,i,all()))row.take=false;
+   if(duplicate(d,row,i,all()))row.take=false;
    touched();await stage();
   }
   async function handle(a,v){
@@ -318,7 +318,11 @@ const Quick11=(()=>{
     if(index>=70)return warn('الجولة وصلت إلى ٧٠ بند.');
     const pic=a==='qretry'?r.before:a==='qpick'?await Lens.pick():await Lens.capture(null);
     if(!pic)return;
-    try{progress('جاري الفحص على الجهاز…');await attach(pic,index)}
+    try{
+     progress(a==='qretry'?'جاري الفحص على الجهاز…':'أحفظ الصورة على الجهاز…');
+     if(a==='qretry'){await analyse(r);touched();await stage()}
+     else await attach(pic,index);
+    }
     finally{finish(index)}
    }
   }
