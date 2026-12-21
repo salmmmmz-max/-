@@ -103,6 +103,18 @@ const DB=(()=>{
   const extra=['task','coverState','alertText','inspectionResult','fieldWarning'];
   const annotations=b=>extra.every(k=>b[k]==null||txt(b[k]))&&(b.coverageUnknown==null||typeof b.coverageUnknown==='boolean');
   const hasScan=b=>b.scan==null||!!b.before&&validScan(b.scan)&&(b.scan.focus==null?b.scan.whole==null:validArea(b.scan.focus)&&!!b.scan.whole&&validScan(b.scan.whole)&&!b.scan.whole.focus&&!b.scan.whole.whole);
+  if(raw.round!=null){
+   const w=raw.round;
+   const str=(o,k,max)=>typeof o[k]==='string'&&o[k].length<=max;
+   if(typeof w!=='object'||Array.isArray(w)||!Object.keys(w).every(k=>['site','shared','memo','due','rows'].includes(k))
+    ||!str(w,'site',100)||!str(w,'shared',120)||!str(w,'memo',9200)||!str(w,'due',10)||(w.due&&!/^\d{4}-\d{2}-\d{2}$/.test(w.due))
+    ||!Array.isArray(w.rows)||w.rows.length>70||!w.rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)
+    &&Object.keys(r).every(k=>['title','place','raw','kind','flags','before','scan','photos','dateHint','take','local','manual','neg','confirm','replica','hold','danger'].includes(k))
+    &&['title','place','raw','kind'].every(k=>str(r,k,9200))&&Array.isArray(r.flags)&&r.flags.length<=50&&r.flags.every(txt)
+    &&['take','local','manual','neg','replica','hold','danger'].every(k=>r[k]==null||typeof r[k]==='boolean')
+    &&(r.dateHint==null||r.dateHint==='tomorrow')&&(r.confirm==null||txt(r.confirm))
+    &&img(r.before)&&hasScan(r)&&(r.photos==null||Array.isArray(r.photos)&&r.photos.length<=5&&r.photos.every(p=>!!p&&img(p)))))return false;
+  }
   if(raw.draft!=null){
    const d=raw.draft,fields=['site','place','title','note','kind','next','due'];
    if(typeof d!=='object'||Array.isArray(d)||!Object.keys(d).length||!Object.keys(d).every(k=>[...fields,...extra,'before','scan','coverageUnknown'].includes(k))
@@ -111,9 +123,10 @@ const DB=(()=>{
   }
   return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
    &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
+   &&['retestDate','retestResult'].every(k=>b[k]==null||txt(b[k]))
    &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||/^\d{4}-\d{2}-\d{2}$/.test(b.due))
    &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
-   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&Flow.proofValid(b))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
+   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&(Flow.proofValid(b)||b.proof?.outcome==null&&Flow.proofPresent(b)))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
    &&Object.hasOwn(Flow.states,b.state)&&typeof b.state==='string'&&Number.isFinite(b.created)&&Number.isFinite(b.updated)&&b.created<=b.updated
    &&Array.isArray(b.history)&&b.history.every(t=>Number.isFinite(t.at)&&txt(t.text)&&img(t.photo)&&(!t.scan||validScan(t.scan)))
    &&hasScan(b)
@@ -167,5 +180,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
  }
- return {open,read,draft,load,put,walk,validate,plan,merge};
+ return {open,read,draft,load,put,walk,validate,plan,merge,equal};
 })();

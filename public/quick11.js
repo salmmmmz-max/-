@@ -8,6 +8,8 @@ const Quick11=(()=>{
  async function load(){
   const stored=await DB.read('round11');saved=stored?.data||null;rev=stored?.rev||0;
  }
+ const snapshot=()=>({rev,data:saved?structuredClone(saved):null});
+ function adopt(change){saved=structuredClone(change.data);rev=change.rev+1;problem=null}
  const blank=s=>({site:s,shared:'',memo:'',due:'',rows:[]});
  const realPlace=(r,d)=>r.place.trim()||(!r.local?d.shared.trim():'');
  const clean=x=>norm(x).replace(/[\u064b-\u065f\u0640]/g,'').replace(/ة/g,'ه').replace(/[.,،:!؛\-_\s]+/g,' ').trim();
@@ -30,17 +32,19 @@ const Quick11=(()=>{
   const flags=[...(x.flags||[])],raw=x.raw||'';
   const neg=flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||/(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|بدون|مب|مو|ما عاد|مافيش) /.test(clean(raw));
   return {raw,title:(x.title||raw).slice(0,160),place:x.place||'',kind:Object.hasOwn(known,x.kind)?x.kind:'tool',
-   flags,take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
+   flags,...(x.dateHint?{dateHint:x.dateHint}:{}),take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
  }
  function makeEntry(d,r,id,roundId,at){
   const {risk,hold}=signals(r),title=r.title.trim();
   const hidden=r.hold??hold,effective=r.flags.filter(t=>!(t==='حدّد المكان'&&realPlace(r,d)));
   const flags=effective.join(' · ');
   const review=r.neg||effective.some(t=>!t.startsWith('قياس مذكور'))||!title||r.kind==='tool'||(!!r.before&&!r.scan);
-  return Flow.fresh({id,roundId,site:d.site.trim(),place:realPlace(r,d),kind:r.kind,title:title||'معاينة بالصور',
+  const result=Flow.fresh({id,roundId,site:d.site.trim(),place:realPlace(r,d),kind:r.kind,title:title||'معاينة بالصور',
    roundPhotoLive:!!r.before,before:r.before,scan:r.scan||null,due:d.due,note:r.raw,roundRaw:r.raw,roundFlags:flags,roundReview:review,
    roundHold:hidden,fieldWarning:r.danger||risk?'خطر مباشر محتمل':'',
-   next:review?'راجع نص الجولة قبل التكليف':hidden?'حدّد نقطة فحص قبل التغطية':''},at);
+   next:r.dateHint==='tomorrow'&&hidden?'التغطية باجر حسب ملاحظة الجولة · راجع الموعد الفعلي وحدّد فحصًا قبله':review?'راجع نص الجولة قبل التكليف':hidden?'حدّد نقطة فحص قبل التغطية':''},at);
+  for(const photo of r.photos||[])result.history.push({at,text:'صورة إضافية من الجولة',photo});
+  return result;
  }
  function panel(list,report=false){
   const link=(a,t,icon,sub)=>`<button type="button" data-a="${a}">${I(icon,22)}<span>${t}<small>${sub}</small></span></button>`;
@@ -113,7 +117,7 @@ const Quick11=(()=>{
    });
    return sync;
   }
-  function touched(){dirty=true;clearTimeout(timer);timer=setTimeout(stage,280)}
+  function touched(){if(exists())setData(d);dirty=true;clearTimeout(timer);timer=setTimeout(stage,280)}
   const flush=()=>{if(document.hidden)stage()};
   document.addEventListener('visibilitychange',flush);
   const cleanup=()=>{document.removeEventListener('visibilitychange',flush);clearTimeout(timer);if(!ending)stage()};
@@ -155,6 +159,9 @@ const Quick11=(()=>{
    return `<article class="q11card" id="q11card${i}"><div class="q11check">${check('qtake'+i,'بند '+(i+1),r.take)}
     ${!hasPic?ico('qshot','تصوير للبند '+(i+1),'camera',i)+ico('qpick','ألبوم للبند '+(i+1),'image',i):ico('qclear','فصل الصورة','x',i)}</div>
     ${hasPic?`<div class="q11photo"><button data-a="qzoom" type="button" data-v="${i}"><img alt="معاينة ${i+1}" src="${E(r.before)}"></button><div>${scan?`<b>${E(Scan.explain(scan.tag))}</b><small>${E(Guard.status(scan))}${scan.reduced||scan.incomplete?' · فحص جزئي':''}</small>`:`<small>الصورة محفوظة، الفحص ما اكتمل.</small>${btn('qretry','أعد الفحص','','pale small',i)}`}</div></div>`:''}
+    ${(r.photos||[]).map((pic,j)=>`<button type="button" data-a="qdetail" data-v="${i}:${j}" aria-label="عرض صورة إضافية"><img class="thumb" src="${E(pic)}" alt="صورة إضافية"></button>`).join('')}
+    ${hasPic?btn('qextra','أضف صورة لنفس البند','image','pale small',i):''}
+    ${r.dateHint==='tomorrow'?'<p class="advise">التغطية باجر حسب النص. ثبّت الموعد الفعلي قبل التكليف.</p>':''}
     ${r.raw?`<small class="q11raw">${E(r.raw)}</small>`:''}
     ${input('qtitle'+i,'الملاحظة',r.title,'وش لاحظت؟','maxlength="160"')}
     <div class="split">${input('qplace'+i,'المكان',r.place,r.local?'حدّد المكان':d.shared||'المكان المشترك','list="qplaces" maxlength="120"')}${select('qkind'+i,'الشغل',known,r.kind)}</div>
@@ -190,7 +197,7 @@ const Quick11=(()=>{
      <div class="q11index" id="q11index" hidden></div><section class="q11cards">${d.rows.map(card).join('')}</section>
      <details ${d.memo?'open':''}><summary>أضف نص أو صور للجولة</summary><div class="q11add">${memoBox()}${btn('qmore','قسّم وأضف','plus','pale full')}${photoTools()}</div></details>`:
      memoBox()+(demo?btn('qexample','جرّب نص جولة من ٤ ملاحظات','lab','pale full'):'')+photoTools())+
-    `<p role="status" id="qmsg" hidden></p><details><summary>خيارات المسوّدة</summary><p>ما تنتقل مسوّدة الجولة مع النسخة الاحتياطية لين تحفظ البنود.</p>${btn('qdiscard','حذف مسوّدة الجولة','trash','quiet danger')}</details>`,
+    `<p role="status" id="qmsg" hidden></p><details><summary>خيارات المسوّدة</summary><p>تصدير النسخة يشمل النص والصور، حتى لو ما قدر الدفتر يحفظ آخر تعديل.</p>${!demo?btn('qbackup','صدّر نسخة خاصة','download','pale full'):''}${btn('qdiscard','حذف مسوّدة الجولة','trash','quiet danger')}</details>`,
     'مراجعة',submit,handle,onInput);
    $('#qfiles').onchange=e=>{
     const files=[...e.target.files];e.target.value='';
@@ -222,7 +229,13 @@ const Quick11=(()=>{
   function append(){
    if(d.memo.length>9200)return warn('جزّئ النص على أكثر من جولة.');
    if(!d.memo.trim())return warn('اكتب ملاحظاتك أو اختر صور من الألبوم.');
-   const parsed=Round11.parse(d.memo);
+   const capture=typeof FieldCapture==='undefined'?{site:'',items:Round11.parse(d.memo)}:FieldCapture.parse(d.memo);
+   if(capture.mixed)return warn('في النص أكثر من موقع. قسّمه على جولتين قبل الحفظ.');
+   if(capture.site&&d.site.trim()&&clean(d.site).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))!==clean(capture.site).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))){
+    field('qsite').focus();return warn('النص يقول «'+capture.site+'». راجع خانة الموقع أو عدّل النص؛ ما حفظنا أي بند.');
+   }
+   if(capture.site&&!d.site.trim())d.site=capture.site;
+   const parsed=capture.items;
    if(!parsed.length)return warn('ما وضح النص. اكتب كل ملاحظة بسطر.');
    if(parsed.length+d.rows.length>70)return warn('خلّ الجولة إلى ٧٠ بند. جزّئ النص على جولتين، ما حذفنا شي.');
    const start=d.rows.length;
@@ -277,6 +290,13 @@ const Quick11=(()=>{
    if(a==='qmore')return append();
    if(a==='qa')return $('#qfiles').click();
    if(a==='qzoom')return Lens.compare(r.before);
+   if(a==='qbackup'){await stage();return backup()}
+   if(a==='qdetail'){const [row,j]=v.split(':').map(Number);const pic=d.rows[row]?.photos?.[j];if(pic)return Lens.compare(pic);return}
+   if(a==='qextra'){
+    if((r.photos?.length||0)>=5)return warn('هذا البند فيه خمس صور إضافية.');
+    const pic=await Lens.pick();if(!pic)return;
+    (r.photos??=[]).push(pic);touched();await stage();return finish(i);
+   }
    if(a==='qclone'){
     if(!r.title.trim()||r.before&&!r.raw&&!r.manual)return warn('اكتب وصف البند اللي تبي تكرّره أول.');
     if(d.rows.length>=70)return warn('الجولة وصلت إلى ٧٠ بند.');
@@ -290,7 +310,7 @@ const Quick11=(()=>{
     return;
    }
    if(a==='qclear'){
-    if(r.scan&&Guard.assessment({scan:r.scan}).level)r.danger=true;r.before='';r.scan=null;r.confirm='';if(!r.manual&&!r.raw){r.title='';r.kind='tool'}
+    if(r.scan&&Guard.assessment({scan:r.scan}).level)r.danger=true;r.before='';r.photos=[];r.scan=null;r.confirm='';if(!r.manual&&!r.raw){r.title='';r.kind='tool'}
     touched();finish(i);return;
    }
    if(['qc','qshot','qpick','qretry'].includes(a)){
@@ -338,5 +358,5 @@ const Quick11=(()=>{
   }
   draw();if(!demo&&problem)touched();
  }
- return {panel,open,summary,context,load,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,analyse};
+ return {panel,open,summary,context,load,snapshot,adopt,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,analyse};
 })();

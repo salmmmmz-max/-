@@ -40,7 +40,7 @@ test('Safety persists across a title correction. A before-cover cue does not cou
  assert.equal(b.roundHold,true);assert.equal(Flow.proofValid(b),false);
  const assigned=Flow.move(b,{type:'assign',hidden:true,point:'راجع',who:'فني',criterion:'فحص'},200).item;
  const covered=Flow.move({...assigned,proof:{at:50,result:'دورة سابقة'}},{type:'cover'},300).item;
- assert.match(covered.history.at(-1).text,/بلا توثيق/);
+ assert.match(covered.history.at(-1).text,/بلا فحص ناجح/);
  assert.equal(Flow.missed(covered),true);
  assert.equal(vm.runInContext('roundFilters.check[1]',ctx)(covered),true);
 });

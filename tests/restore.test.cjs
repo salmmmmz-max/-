@@ -59,7 +59,11 @@ test('conflicting copies are opt-in and do not duplicate when restored repeatedl
 test('backup includes the active photo draft and excludes the demo',async()=>{
  let out,file='',blocked=false;
  const ctx={real:local,draft,DB,activeDemo:false,storageOK:true,Blob,today:()=> '2026-12-20',toast:()=>{},warn:()=>blocked=true};
- vm.runInNewContext(src('out')+'\nfileLink=save;backup();',{...ctx,save:(b,n)=>{out=b;file=n}});
+ const photo='data:image/jpeg;base64,AA==';
+ const round={site:'أ',shared:'',memo:'رطوبة المجلس',due:'',rows:[{title:'رطوبة',raw:'رطوبة',kind:'tool',place:'المجلس',flags:[],take:true,before:photo,photos:[photo]}]};
+ assert.ok(DB.validate({...backup(local,draft),round}));
+ assert.equal(DB.validate({...backup(local,draft),round:{...round,rows:[{...round.rows[0],photos:['https://example.org/private.jpg']}]}}),false);
+ vm.runInNewContext(src('out')+'\nfileLink=save;backup();',{...ctx,Quick11:{snapshot:()=>({rev:1,data:round})},save:(b,n)=>{out=b;file=n}});
  const raw=JSON.parse(await out.text());assert.ok(DB.validate(raw));
  assert.deepEqual(raw.draft,draft);assert.equal(file,'Daftar-2026-12-20.json');
  vm.runInNewContext(src('out')+'\nbackup();',{...ctx,activeDemo:true});

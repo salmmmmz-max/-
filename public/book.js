@@ -92,7 +92,7 @@ function detail(b){
  ${b.criterion?`<p>${E(b.who)} · شرط الاستلام — ${E(b.criterion)}</p>`:''}
  ${b.due&&!done?`<p class="sub ${b.due<today()?'late':''}">${I('cal',17)}موعد المتابعة · ${E(due(b))}</p>`:''}
  ${b.hidden?`<div class="hold"><b>قبل التغطية · ${E(b.point)}</b>
- ${Flow.proofValid(b)?`<div class="row">${b.proof.photo?`<button data-a="zoom" data-v="proof"><img class="thumb" src="${b.proof.photo}" alt="قبل التغطية"></button>`:''}<span>${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</span></div>`:''}
+ ${Flow.proofPresent(b)?`<div class="row">${b.proof.photo?`<button data-a="zoom" data-v="proof"><img class="thumb" src="${b.proof.photo}" alt="قبل التغطية"></button>`:''}<span>${E(({pass:'ناجح',fail:'مرفوض',pending:'معلّق'}[b.proof.outcome]||'توثيق قديم يحتاج مراجعة')+' · '+(b.proof.result||'صورة مباشرة'))} · ${when(b.proof.at)}</span></div>`:''}
  ${b.covered?`<small>${!b.coverState&&b.covered===b.submitted?'وقت التغطية مسجّل آليًا بالنسخة السابقة، راجعه':'تأكّدت التغطية'} · ${when(b.covered)}</small>`:pending?`<p>${b.coverState==='visible'?'العمل ما زال مكشوفًا.':'الفني قال تم. الشغل الحين مكشوف أو تغطّى؟'}</p>`:''}
  ${(assigned||pending)&&!b.covered?`<div class="row wrapline">${pending&&Flow.proofValid(b)&&b.coverState!=='visible'?btn('visible','ما زال مكشوف','','primary small'):btn('proof',Flow.proofValid(b)?'تحديث التوثيق':pending?'مكشوف · وثّق الفحص':'وثّق قبل التغطية','camera',Flow.proofValid(b)?'pale small':'primary small')}${btn('cover','تغطّى العمل','','quiet small')}</div>`:missed&&!done?'<p class="alert">فات التوثيق. صورة التشطيب ما تكفي للاستلام.</p>':b.alt?`<p>${E(b.alt)} · ${E(b.reference)}</p>`:''}</div>`:''}
  ${done?`<p class="sub">${when(b.closed||b.updated)} · دورة ${b.cycle}</p>${b.inspectionResult?`<p>مرجع المختص · ${E(b.inspectionResult)}</p>`:''}${b.alt?`<p>${E(b.alt)} · ${E(b.reference)}</p>`:''}`:''}
@@ -128,7 +128,7 @@ function step(b,type){
    check('hidden','فيه شغل بيتغطّى ويحتاج فحص قبله',!!b.roundHold)+`<div id="point" ${b.roundHold?'':'hidden'}>${input('point','وش تفحص قبل التغطية؟',hasField?suggestion.point:'','مثل الوصلة خلف الجدار','maxlength="180"')}</div>`;break;
   case 'proof':
    title='فحص قبل التغطية';save='حفظ التوثيق';body=`<b>${E(b.point)}</b><div id="live">${btn('live','التقط صورة مباشرة','camera','pale full')}</div>`+
-   area('result','أو سجّل نتيجة الفحص','','النتيجة ومرجعها إن وجد')+check('seen','عاينت الشغل وهو مكشوف قبل التغطية');break;
+   select('outcome','نتيجة الفحص',{'':'اختر النتيجة',pass:'ناجح',fail:'مرفوض',pending:'معلّق'},'')+area('result','سجّل نتيجة الفحص','','النتيجة ومرجعها إن وجد')+check('seen','عاينت الشغل وهو مكشوف قبل التغطية');break;
   case 'cover':
    title='تسجيل التغطية';save='تأكيد التغطية';body=Flow.proofValid(b)?'تم توثيق الفحص. بتسجّل الآن إن العمل تغطّى.':'ما فيه توثيق. بعد تأكيد التغطية ما تقدر تضيف دليل سابق، وبيحتاج الاستلام تحقق بديل.';break;
   case 'visible':
@@ -141,7 +141,7 @@ function step(b,type){
   case 'accept':
    title='استلام الشغل';save='تأكيد الاستلام';body=`<b>${E(b.criterion)}</b>`+check('confirm','عاينت الشغل وتحقّق شرط الاستلام')+(Flow.missed(b)?
     `<div class="alert">فات فحص «${E(b.point)}». وثّق تحقق بديل مناسب ومعتمد، أو رجّع الشغل للفني.</div>`+
-    select('method','طريقة التحقق',Object.fromEntries([['','اختر طريقة'],...Flow.methods.map(x=>[x,x])]),'')+area('reference','النتيجة ومرجع الدليل','','رقم التقرير أو محضر الفحص ونتيجته')+check('pass','تأكدت من نجاح التحقق البديل بعد بلاغ الإنجاز'):'')+area('note',Guard.inspect(b)&&!Flow.missed(b)?'وش كانت نتيجة التحقق بالموقع؟':'ملاحظة الاستلام (اختياري)','','اكتب النتيجة الفعلية، ما يكفي بلاغ الإنجاز')+
+    select('method','طريقة التحقق',Object.fromEntries([['','اختر طريقة'],...Flow.methods.map(x=>[x,x])]),'')+input('retestDate','تاريخ التحقق البديل','','','type="date" required')+area('reference','مرجع الدليل','','رقم التقرير أو محضر الفحص')+area('retestResult','نتيجة التحقق البديل','','النتيجة المكتوبة بعد التحقق')+check('pass','تأكدت من نجاح التحقق البديل بعد بلاغ الإنجاز'):'')+area('note',Guard.inspect(b)&&!Flow.missed(b)?'وش كانت نتيجة التحقق بالموقع؟':'ملاحظة الاستلام (اختياري)','','اكتب النتيجة الفعلية، ما يكفي بلاغ الإنجاز')+
     (risk.level>=2?`<section class="riskPanel stop"><b>تنبيه يحتاج توثيق</b><p>${E(risk.label)}</p></section>`+area('inspectionResult','مرجع فحص المختص ونتيجته','','الجهة ورقم التقرير أو تاريخ المعاينة ونتيجتها')+check('resolved','راجعت نتيجة المختص وتحقّقت من معالجة التنبيه'):'')+
     (b.scan&&Guard.verdict(b)!=='held'?`<div class="reviewGrade"><b>قراءة ${b.scan.focus?'الجزء المحدّد':'الصورة'} قبل تصحيحك</b><p>${E(Scan.explain(b.scan.tag))}</p>${select('verdict','كيف كانت مقارنة بالمعاينة؟',{'':'تجاوز التقييم',...Guard.verdicts},'')}</div>`:'');break;
   case 'return':case 'reopen':

@@ -27,7 +27,7 @@ const step=(b,action,time=b.updated+1000)=>{
 };
 const assign={type:'assign',hidden:true,criterion:'نتيجة موثقة',point:'فحص قبل الردم',who:'فني المياه'};
 const photo='data:image/jpeg;base64,YWJj';
-const proof={type:'proof',live:photo,result:'محضر ٢١',seen:true};
+const proof={type:'proof',outcome:'pass',live:photo,result:'محضر ٢١',seen:true};
 test('Local midnight boundaries, stable ordering, per-entry grouping and scoped current metadata',()=>{
  const b=base({who:'فني ٣'},at(-1));
  b.history.push({at:at(86400000),text:'بكرة'},{at:at(86399999),text:'آخر دقيقة'},{at:at(),text:'بداية اليوم'},{at:at(),text:'بنفس الوقت'});
@@ -50,7 +50,7 @@ test('Proof and acceptance remain dated evidence after a later reopening and cha
  b=step(b,{...assign,who:'الفني الثاني'});
  const r=D.build([b],date),t=D.text(r);
  assert.deepEqual([r.entries,r.events,r.pictures],[1,5,1]);
- assert.match(t,/توثيق قبل التغطية.*محضر ٢١/);
+ assert.match(t,/فحص قبل التغطية.*ناجح.*محضر ٢١/);
  assert.match(t,/استلام بعد المعاينة.*تحقق الشرط/);
  assert.match(t,/تكليف فني المياه/);
  assert.match(t,/المسؤول الفني الثاني/);

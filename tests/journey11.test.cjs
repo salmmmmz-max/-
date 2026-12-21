@@ -49,7 +49,7 @@ test('An unfinished or missing inspection cannot become accepted from a memo alo
  const a=F.move(x,{type:'assign',who:'فني',criterion:'تم الفحص',hidden:true,point:'قبل الإغلاق'},at+10).item;
  const b=F.move(a,{type:'cover'},at+20).item;assert.ok(roundFilters.check[1](b));
  const c=F.move(b,{type:'submit'},at+30).item;assert.equal(F.move(c,{type:'accept',confirm:true},at+40).ok,false);
- const verified=F.move(c,{type:'accept',confirm:true,method:F.methods[0],reference:'نتيجة اختبار تجريبي',pass:true},at+40);
+ const verified=F.move(c,{type:'accept',confirm:true,method:F.methods[0],reference:'نتيجة اختبار تجريبي',pass:true,retestDate:"2026-12-20",retestResult:"الضغط ثابت"},at+40);
  assert.ok(verified.ok);assert.equal(verified.item.state,'accepted');assert.ok(valid([verified.item]));
 });
 test('Arabic bullets keep room numbers, decimal quantities and otherwise unknown text',()=>{
