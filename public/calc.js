@@ -67,11 +67,14 @@
   }
   // "1,250" may be 1.25 or 1250. D11 always read 1.25, so keep that value but say so.
   const grouped = /^\+?[1-9]\d{0,2}(?:[٫،,]\d{3})$/;
-  function doubt(raw, label, warnings) {
-    if (typeof raw !== "string") return;
+  function ambiguous(raw) {
+    if (typeof raw !== "string") return null;
     const s = raw.trim().replace(digits, d => String(d.charCodeAt(0) % 16));
-    if (grouped.test(s) && !s.includes("٫"))
-      warnings.push({code:"separator", label, raw:raw.trim(), read:num(raw), other:Number(s.replace(/[^\d]/g, ""))});
+    return grouped.test(s) && !s.includes("٫") ? {raw:raw.trim(), read:num(raw), other:Number(s.replace(/[^\d]/g, ""))} : null;
+  }
+  function doubt(raw, label, warnings) {
+    const a = ambiguous(raw);
+    if (a) warnings.push({code:"separator", label, ...a});
   }
   const positive = {positive:true}, multiple = {integer:true, positive:true};
   const packLabels = {paint:"درام", tile:"كرتون"};
@@ -319,5 +322,5 @@
       return {ok:true, error:"", finish:stamp(now), workDays:days.size, workHours:worked/60, elapsedHours:(now-at)/60, phases};
     });
   }
-  globalThis.Q = Object.freeze({num, calc, crew, fmt, room, explain, schedule, total, sum});
+  globalThis.Q = Object.freeze({num, ambiguous, calc, crew, fmt, room, explain, schedule, total, sum});
 })();
