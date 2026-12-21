@@ -115,3 +115,21 @@ test('missing protection stays selected, a negated leak stays unselected',()=>{
  }
  assert.equal(quick.makeRow(Round11.parse('الحمام بدون تسريب')[0]).take,false);
 });
+test('missing electrical insulation is not a negated finding or a roofing hazard',()=>{
+ require('../public/round11.js');
+ const wires=quick.makeRow(Round11.parse('المطبخ: أسلاك بدون عزل')[0]);
+ assert.ok(wires.take&&quick.signals(wires).risk);
+ const roof=quick.makeRow(Round11.parse('السطح بدون عزل')[0]);
+ assert.ok(roof.take&&!quick.signals(roof).risk);
+});
+test('missing inspection, ventilation or protection never drops the flagged second entry',()=>{
+ require('../public/round11.js');require('../public/field-capture.js');
+ for(const text of ['باجر بيدفنون مواسير الحوش بدون فحص','المطبخ فيه ريحة غاز بدون تهوية','المدخل فيه حفرة بدون أي غطاء']){
+  const rows=FieldCapture.parse('فيلا ١٢، المجلس فيه رطوبة، '+text).items.map(quick.makeRow);
+  assert.equal(rows.filter(r=>r.take).length,2,text);
+  const b=JSON.parse(JSON.stringify(make(rows[1])));
+  assert.ok(valid(b)&&(b.roundHold||b.fieldWarning));
+ }
+ assert.ok(!quick.makeRow(Round11.parse('الحمام بدون تسريب')[0]).take);
+ assert.ok(!quick.makeRow(Round11.parse('ما فيه حفرة بدون غطاء')[0]).take);
+});

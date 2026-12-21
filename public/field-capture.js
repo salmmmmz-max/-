@@ -2,12 +2,13 @@
 // "12-A" is a building code, "12-المجلس" starts a room. Keep the
 // boundary test on every suffix so a room cannot lose its first letter.
 const suffix='(?:[A-Za-z0-9٠-٩۰-۹]+|[ء-ي])(?![\\p{L}\\p{N}])';
-const sitePattern='(?:ال)?(?:فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)\\s*(?:رقم\\s*)?[0-9٠-٩۰-۹]{1,8}(?![0-9٠-٩۰-۹])(?:'+suffix+')?(?:[-_./]'+suffix+')*';
-const head=new RegExp('^\\s*('+sitePattern+')(?:\\s*[،,:：–_./-]\\s*|\\s+|(?=ال[ء-ي]))(?=\\S)','u');
+const detached='[ \\t]+(?!و)[A-Za-zء-ي](?![\\p{L}\\p{N}])';
+const sitePattern='(?:ال)?(?:فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)\\s*(?:رقم\\s*)?[0-9٠-٩۰-۹]{1,8}(?![0-9٠-٩۰-۹])(?:'+suffix+'|'+detached+')?(?:[\\p{Pd}_./]'+suffix+')*';
+const head=new RegExp('^\\s*('+sitePattern+')(?:\\s*[،,:：\\p{Pd}_./]\\s*|\\s+|(?=ال[ء-ي]))(?=\\S)','u');
 const sites=new RegExp('(?:^|[^\\p{L}\\p{N}])(?:وب|ولل|ول|لل|و|ب|ل)?\\s*('+sitePattern+')','gu');
 const norm=s=>s.normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا');
-const siteKey=s=>norm(s).trim().replace(/^(?:و)?(?:بال|ال|لل)(?=فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)/u,'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
- .replace(/\s*(?:رقم\s*)?(?=\d)/u,'').replace(/\s+/g,' ');
+const siteKey=s=>norm(s).trim().replace(/\p{Pd}/gu,"-").replace(/^(?:و)?(?:بال|ال|لل)(?=فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)/u,'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
+ .replace(/\s*(?:رقم\s*)?(?=\d)/u,'').replace(/(\d)[ \t]+([A-Za-zء-ي])$/u,'$1$2').replace(/\s+/g,' ');
 const sameSite=(left,right)=>siteKey(left)===siteKey(right);
 const tomorrow=/(?:^|\s)(?:و)?(?:باجر|باكر|بكرا|بكره|بكرة|غدا)(?=\s|$)/u;
 const coverLead=/^(?:و\s*)?(?:(?:باجر|باكر|بكرا|بكره|بكرة|غدا)\s+(?:الصبح\s+)?)?(?:بيدفنون|بيصبون|ب?يغطون|ب?يسكرون|ب?يقفلون|ب?يتغطى|ب?ينغطى)(?=\s|$)/u;

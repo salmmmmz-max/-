@@ -84,6 +84,11 @@ def run(browser, device):
     submit(page)
     page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
     assert not snap(page)["rows"]
+    for code in ["١٢ أ", "12 A"]:
+        memo.fill("فيلا " + code + "، المجلس فيه رطوبة")
+        submit(page)
+        page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
+        assert not snap(page)["rows"]
     memo.fill("فيلا١٢، المجلس فيه رطوبة، وفيلا١٣ السطح فيه تسريب")
     submit(page)
     page.get_by_text("أكثر من موقع", exact=False).first.wait_for()
@@ -150,6 +155,14 @@ def run(browser, device):
     page.wait_for_function("window.printed === true")
     assert page.locator("#paper img").count() == 0
     assert "فيلا ١٣" not in page.locator("#paper").text_content()
+    click(page, 'quick11')
+    page.locator('[name=qmemo]').fill('فيلا ١٢، المجلس فيه رطوبة، باجر بيدفنون مواسير الحوش بدون فحص')
+    submit(page)
+    assert page.locator('[name=qtake1]').is_checked()
+    submit(page)
+    page.wait_for_function("all().some(b=>b.roundHold && b.roundRaw.includes('بدون فحص'))")
+    page.reload()
+    page.wait_for_function("all().some(b=>b.roundHold && b.roundRaw.includes('بدون فحص'))")
     page.context.close()
 
 

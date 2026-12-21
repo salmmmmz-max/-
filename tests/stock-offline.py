@@ -47,4 +47,37 @@ with helpers["sync_playwright"]() as pw:
     page.wait_for_function("book().materials?.pending?.length===1")
     assert page.evaluate("book().materials") == state
     print("Offline material conflicts, ledger, export and restore passed on WebKit", browser.version)
+
+    page.context.close()
+    page = helpers["prepared"](browser, pw.devices["iPhone 15"])
+    submit=helpers['submit']
+    del local['book']['materials']
+    restore(page, local, 'بنضيف')
+    click(page,'supply11')
+    if page.locator('[data-a=s11site]').count():click(page,'s11site')
+    if page.locator('[name=s11verified]').is_visible():page.locator('[name=s11verified]').check()
+    click(page,'s11approve')
+    assert page.locator('[name=s11q0]').input_value()=='16'
+    submit(page)
+    for action,value in [('s11receive','١٠'),('s11issue','٦'),('s11return','٢')]:
+        click(page,action)
+        page.locator('[name=s11qty]').fill(value)
+        submit(page)
+    page.wait_for_function("book().materials.events.some(e=>e.type==='return')")
+    state=page.evaluate('book().materials')
+    assert len(state['docs'])==1
+    click(page,'close')
+    click(page,'prefs')
+    with page.expect_download() as dl:click(page,'backup')
+    saved=json.loads(dl.value.path().read_text())
+    assert saved['book']['materials']==state
+    page.context.close()
+    page=helpers['prepared'](browser,pw.devices['iPhone 15'])
+    restore(page,saved,'بنضيف')
+    restore(page,saved,'مطابق')
+    page.reload()
+    page.wait_for_function("book().materials?.docs?.length===1")
+    assert page.evaluate("book().materials")==state
+    assert page.evaluate("Materials.ledger(book().materials.events,'أ').materials[Materials.key('paint','A')].onHand")==6
+    print('Approved 16, received 10, issued 6, returned 2, 6 on hand after replay')
     browser.close()
