@@ -258,7 +258,7 @@ test('C13 a restored correction never turns the balance negative, both ways, twi
  // Approving an order keeps what is waiting.
  const kept=M.commitOrder(M.mergeState(issued,fixed).state,plan(room),{id:'D',at:30,eventId:(()=>{let n=0;return()=>'e'+(++n)})()});
  assert.equal(kept.ok,true,kept.error);assert.equal(kept.state.pending.length,1);
- for(const bad of [{},[{event:R,ref:'R'}],[{event:R,done:false}],[{event:{...R,qty:0},ref:'R',done:false}],[{event:R,ref:'R',done:false},{event:R,ref:'R',done:true}]])assert.equal(M.valid({...issued,pending:bad}),false);
+ for(const bad of [{},[{event:R,ref:'R'}],[{event:R,ref:5,done:false}],[{event:{...R,qty:0},ref:'R',done:false}],[{event:R,ref:'R',done:false},{event:R,ref:'R',done:true}]])assert.equal(M.valid({...issued,pending:bad}),false);
 });
 test('C14 an issue that rests on the other decision waits with it, other stock is not blocked',()=>{
  const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),hand=(s,site='أ')=>M.ledger(s.events,site).materials[key]?.onHand??0;
@@ -288,6 +288,41 @@ test('C15 restoring the same file again after new stock does not undo the choice
   const again=M.mergeState(state,theirs);
   assert.deepEqual([hand(state),hand(again.state),again.added,again.waiting,again.decisions],[want,want,0,0,decide?[]:['R']]);
   assert.deepEqual(again.state.pending.map(x=>[x.event.id,x.done]),[[id,decide]]);
+ }
+});
+test('C16 the same movements give the same balance whether new stock came before or after the restore',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),hand=s=>M.ledger(s.events,'أ').materials[key]?.onHand??0;
+ const add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events},copy=x=>JSON.parse(JSON.stringify(x)),ids=s=>s.pending.map(x=>x.event.id).sort();
+ const put=(s,e)=>({...s,events:add(s.events,e)}),decide=(s,take)=>{const r=M.review(s,ids(s),take,{at:30,eventId:()=>'n'});assert.equal(r.ok,true,r.error);return copy(r.state)};
+ for(let out=1;out<=10;out++)for(let stock=1;stock<=12;stock++){
+  const skip=wrap(add([R],move('S',5,'settle',10,{ref:'R',use:'skip'}))),N=move('N',9,'receive',stock);
+  const count=wrap(add(add([R],move('C',4,'settle',10,{ref:'R',use:'count'})),move('I',6,'issue',out,{ref:'i'})));
+  const late=copy(M.mergeState(put(skip,N),count).state),early=copy(M.mergeState(put(M.mergeState(skip,count).state,N),count).state);
+  for(const s of [late,early]){
+   assert.deepEqual([hand(s),ids(s)],[stock,['C','I']]);
+   assert.equal(hand(M.mergeState(decide(s,false),count).state),stock);
+   assert.equal(hand(M.mergeState(decide(s,true),count).state),stock+10-out);
+  }
+  // The other way: a correction waits while stock issued here came from that delivery, not from the later one.
+  const base=[R,move('C',4,'settle',10,{ref:'R',use:'count'})],used=wrap(add(base,move('I',6,'issue',out,{ref:'i'}))),fixed=wrap(add(base,move('S',7,'settle',10,{ref:'R',use:'skip'})));
+  for(const s of [M.mergeState(put(used,N),fixed).state,M.mergeState(put(M.mergeState(used,fixed).state,N),fixed).state])assert.deepEqual([hand(s),ids(s)],[10-out+stock,['S']]);
+ }
+ // An issue with its own stock goes in at once. A shelf count made after the other decision waits with it.
+ const skip=wrap(add([R],move('S',5,'settle',10,{ref:'R',use:'skip'})));
+ let l=add([R],move('P',3,'receive',5));l=add(l,move('J',4,'issue',2,{ref:'j'}));l=add(l,move('C',5,'settle',10,{ref:'R',use:'count'}));l=add(l,move('A',8,'adjust',-1,{note:'جرد'}));
+ const m=M.mergeState(skip,wrap(l));assert.deepEqual([hand(m.state),ids(m.state)],[3,['A','C']]);
+});
+test('C17 waiting movements saved by the earlier test build open, keep their state and are not repeated',()=>{
+ const wrap=events=>({events,docs:[]}),R=move('R',3,'receive',10,{order:'O'}),c=move('c',4,'settle',10,{ref:'R',use:'count'}),i=move('i',6,'issue',4,{ref:'x'}),s=move('s',7,'settle',10,{ref:'R',use:'skip'});
+ const hand=x=>M.ledger(x.events,'أ').materials[key]?.onHand??0;
+ for(const [mine,event,theirs,balance] of [[[R,c,i],s,[R,c,s],6],[[R,c,s],i,[R,c,i],0]])for(const done of [true,false]){
+  const old={...wrap(mine),pending:[{event,done}]};
+  assert.equal(M.valid(old),true);
+  const moved=M.mergeState(null,old).state;assert.equal(M.valid(moved),true);assert.deepEqual([hand(moved),moved.pending.map(x=>[x.event.id,x.done])],[balance,[[event.id,done]]]);
+  // An issue does not say which delivery it rests on: left open until the same file names it.
+  assert.equal(moved.pending[0].ref,event===s?'R':'');
+  const again=M.mergeState(old,wrap(theirs));
+  assert.deepEqual([hand(again.state),again.added,again.waiting,again.state.pending],[balance,0,0,[{event,done,ref:'R'}]]);
  }
 });
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{

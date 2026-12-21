@@ -219,10 +219,10 @@
  // stays with that movement, so a later, fuller restore cannot add the same delivery a second time.
  // The person can change the decision. The latest one holds.
  const verdicts=list=>{const m=new Map();for(const e of chronological(list))if(e.type==='settle')m.set(e.ref,e);return m};
- function sift(list){
+ function sift(list,forced=new Map()){
   const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e])),verdict=verdicts(list),held=[],settled=[];
   const counted=list.flatMap(e=>{
-   const v=verdict.get(e.id),use=v&&v.site===e.site&&v.key===e.key&&v.qty===e.qty?v.use:'';
+   const v=verdict.get(e.id),use=forced.get(e.id)||(v&&v.site===e.site&&v.key===e.key&&v.qty===e.qty?v.use:'');
    if(use)settled.push({id:e.id,site:e.site,use});
    if(use==='skip')return [];
    const o=e.order&&orders.get(e.order);
@@ -279,35 +279,45 @@
   return {ok:true,error:'',events:next,duplicate:false,balance:after.materials[e.key]||empty(e.key),
    warnings:(after.materials[e.key]?.warnings||[]).filter(w=>!codes.has(w.code+w.qty))};
  }
+ // Which movements of one list rest on its own decisions, when those are replaced by the forced ones: stock
+ // issued that was not there otherwise, its returns, and counts of the shelf made after deciding. Each list is
+ // judged by its own history, so stock that arrives later in the other notebook never pays for them.
+ function resting(list,{site,key:k,forced}){
+  const run=f=>chronological(sift(list,f).counted.filter(e=>e.site===site&&e.key===k)),step=e=>inward[e.type]*e.qty;
+  const own=new Map(),out=[],refs=new Set();
+  let total=0;
+  for(const e of run()){total=sum([total,step(e)]);own.set(e.id,total)}
+  const since=Math.min(...list.filter(e=>e.type==='settle'&&forced.has(e.ref)).map(e=>e.at));
+  total=0;
+  for(const e of run(forced)){
+   const next=sum([total,step(e)]),back=e.type==='return'&&refs.has(e.ref||'');
+   if(back||e.type==='adjust'&&e.at>=since||step(e)<0&&next<0&&own.get(e.id)>=0){out.push(e);if(e.type==='issue')refs.add(e.ref||'');continue}
+   total=next;
+  }
+  return out;
+ }
  // Restoring a backup: union by id. Same id with other content is reported, the local one stays.
  // waiting: what an earlier restore already set aside here. It never enters by restoring again.
  function mergeEvents(local,incoming,waiting=[]){
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
-  // Two notebooks can decide differently on one held delivery. The local balance never moves on such a clash:
-  // the incoming movements that would move it wait aside for the person. A decision made after seeing the
-  // local one is a correction, so it is taken, unless stock already issued here depends on the old one.
+  // Two notebooks can decide differently on one held delivery. The local decision stays, and whatever in the
+  // file rests on the other one waits aside for the person. A decision made after seeing the local one is a
+  // correction, so it is taken, unless something recorded here rests on the old one.
   const has=new Set(local.map(e=>e.id)),ids=new Set(good.map(e=>e.id)),mine=verdicts(local),theirs=verdicts(good),decisions=new Set(),aside=new Map();
-  const wait=(list,ref)=>{decisions.add(ref);for(const e of list)if(!has.has(e.id))aside.set(e.id,ref)};
-  for(const x of waiting)if(ids.has(x.event.id)){aside.set(x.event.id,x.ref);if(!x.done)decisions.add(x.ref)}
-  for(const [ref,t] of theirs){const v=mine.get(ref);if(v&&!has.has(t.id)&&!aside.has(t.id)&&v.use!==t.use&&!ids.has(v.id))wait(good.filter(e=>e.type==='settle'&&e.ref===ref),ref)}
+  const wait=(list,ref)=>{for(const e of list)if(!has.has(e.id)&&!aside.get(e.id)){const known=aside.has(e.id);aside.set(e.id,ref);if(!known)decisions.add(ref)}};
+  for(const x of waiting)if(ids.has(x.event.id)){const ref=x.ref||(x.event.type==='settle'?x.event.ref:'');aside.set(x.event.id,ref);if(!x.done&&ref)decisions.add(ref)}
+  const settles=ref=>good.filter(e=>e.type==='settle'&&e.ref===ref),shelf=e=>e.site+'\n'+e.key,corrections=new Map(),stay=new Map();
+  const put=(m,t,use)=>{if(!m.has(shelf(t)))m.set(shelf(t),{site:t.site,key:t.key,forced:new Map()});m.get(shelf(t)).forced.set(t.ref,use)};
+  for(const [ref,t] of theirs){
+   const v=mine.get(ref);
+   if(!v||v.use===t.use)continue;
+   if(ids.has(v.id)&&!has.has(t.id)&&!aside.has(t.id))put(corrections,t,t.use);
+   else{if(!has.has(t.id))wait(settles(ref),ref);put(stay,v,v.use)}
+  }
+  for(const g of corrections.values())if(resting(local,g).length)for(const ref of g.forced.keys()){wait(settles(ref),ref);put(stay,mine.get(ref),mine.get(ref).use)}
+  for(const g of stay.values())wait(resting(good,g),[...g.forced.keys()][0]);
   const join=()=>unique([...local,...good.filter(e=>!aside.has(e.id))]);
-  const decided=new Map();
-  for(const e of [...local,...good])if(e.type==='settle'){const d=decided.get(e.ref)||{site:e.site,key:e.key,uses:new Set()};d.uses.add(e.use);decided.set(e.ref,d)}
-  const onHand=(list,d)=>{const l=ledger(list,d.site);return l.ok?l.materials[d.key]?.onHand??0:0};
-  for(const [ref,d] of decided){
-   if(d.uses.size<2||onHand(local,d)<0||onHand(join().events,d)>=0)continue;
-   const here=e=>e.site===d.site&&e.key===d.key&&!has.has(e.id)&&!aside.has(e.id);
-   const changed=good.filter(e=>here(e)&&e.type==='settle'&&e.ref===ref);
-   // Either the decision is the news, or the issued stock is.
-   wait(changed.length&&mine.has(ref)&&verdicts(join().events).get(ref).use!==mine.get(ref).use?changed
-    :good.filter(e=>here(e)&&(['issue','return','return-supplier'].includes(e.type)||e.type==='adjust'&&e.qty<0)),ref);
-  }
-  // A return follows its issue.
-  for(const e of good)if(e.type==='return'&&!has.has(e.id)&&!aside.has(e.id)){
-   const from=good.find(x=>x.type==='issue'&&aside.has(x.id)&&x.site===e.site&&x.key===e.key&&(x.ref||'')===(e.ref||''));
-   if(from)aside.set(e.id,aside.get(from.id));
-  }
   const u=join();
   return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
    pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
@@ -456,7 +466,7 @@
  function valid(state){
   try{return state==null||typeof state==='object'&&!Array.isArray(state)&&Array.isArray(state.events)&&state.events.every(e=>readEvent(e).ok)&&!unique(state.events).conflicts.length
    &&Array.isArray(state.docs)&&state.docs.every(validDoc)&&new Set(state.docs.map(d=>d.id)).size===state.docs.length
-   &&(state.pending==null||Array.isArray(state.pending)&&state.pending.every(x=>x&&readEvent(x.event).ok&&typeof x.ref==='string'&&typeof x.done==='boolean')&&new Set(state.pending.map(x=>x.event.id)).size===state.pending.length)}
+   &&(state.pending==null||Array.isArray(state.pending)&&state.pending.every(x=>x&&readEvent(x.event).ok&&(x.ref==null||typeof x.ref==='string')&&typeof x.done==='boolean')&&new Set(state.pending.map(x=>x.event.id)).size===state.pending.length)}
   catch{return false}
  }
  const none=()=>({events:[],docs:[]});
@@ -465,8 +475,9 @@
   const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events,a.pending),docs=a.docs.slice(),conflicts=[...new Set([...m.conflicts,...m.decisions])];
   let added=m.added,waiting=0;
   // done: the person already looked at it and kept the local record. It is remembered, so it is not asked again.
-  const taken=new Set(m.events.map(e=>e.id)),pending=(a.pending||[]).filter(x=>!taken.has(x.event.id)),seen=new Set(pending.map(x=>x.event.id));
-  for(const x of [...m.pending,...(b.pending||[])])if(!taken.has(x.event.id)&&!seen.has(x.event.id)){seen.add(x.event.id);pending.push(x);if(!x.done)waiting++;added++}
+  // Early test files have no ref. It is filled in only when the movement or the restored file names it.
+  const found=new Map(m.pending.map(x=>[x.event.id,x.ref])),named=x=>({...x,ref:x.ref||(x.event.type==='settle'?x.event.ref:found.get(x.event.id)||'')}),taken=new Set(m.events.map(e=>e.id)),pending=(a.pending||[]).map(named).filter(x=>!taken.has(x.event.id)),seen=new Set(pending.map(x=>x.event.id));
+  for(const x of [...m.pending,...(b.pending||[]).map(named)])if(!taken.has(x.event.id)&&!seen.has(x.event.id)){seen.add(x.event.id);pending.push(x);if(!x.done)waiting++;added++}
   const put=d=>{docs.push(d);added++};
   for(const d of b.docs){
    const i=docs.findIndex(x=>x.id===d.id),mine=docs[i];
