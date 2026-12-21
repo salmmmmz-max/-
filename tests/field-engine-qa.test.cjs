@@ -117,6 +117,27 @@ test('C6 a restored movement linked to another site, material or a missing order
  }
  for(const file of [[R,O],[O,R]]){const m=M.mergeEvents([],file);assert.deepEqual(m.held,[]);assert.equal(hand(m.events),10)}
 });
+test('C9 a held delivery is settled once and a later full restore never counts it twice',()=>{
+ const R=move('R',3,'receive',10,{order:'O'}),O=move('O',2,'order',10),wrap=l=>({events:l,docs:[]});
+ const bal=s=>{const l=M.ledger(s.events,'أ'),b=l.materials[key];return [b?.onHand??0,b?.outstanding??0,l.held.length]};
+ const part=M.mergeState(null,wrap([R])).state,full=wrap([R,O]);
+ assert.deepEqual(bal(part),[0,0,1]);
+ const settle=use=>{const r=M.record(part.events,move('S',4,'settle',10,{ref:'R',use}));assert.equal(r.ok,true,r.error);return wrap(r.events)};
+ const twice=s=>M.mergeState(M.mergeState(s,full).state,full).state;
+ // Counted: 10 before and after the order shows up, and the order is then closed by that same delivery.
+ assert.deepEqual(bal(settle('count')),[10,0,0]);assert.deepEqual(bal(twice(settle('count'))),[10,0,0]);
+ // Refused: never comes back, the order stays open.
+ assert.deepEqual(bal(settle('skip')),[0,0,0]);assert.deepEqual(bal(twice(settle('skip'))),[0,10,0]);
+ // No decision: the full file explains it.
+ assert.deepEqual(bal(twice(part)),[10,0,0]);
+ // Two real deliveries of the same size are both kept, whichever way the first is settled.
+ const second=s=>wrap(M.record(s.events,move('R2',5,'receive',10)).events);
+ assert.equal(bal(twice(second(settle('count'))))[0],20);assert.equal(bal(twice(second(settle('skip'))))[0],10);
+ assert.equal(M.valid(twice(settle('count'))),true);
+ // Only a held movement can be settled, with its own quantity.
+ for(const bad of [{ref:'R',use:'count',qty:9},{ref:'x',use:'skip'},{ref:'R'},{use:'skip'}])assert.equal(M.record(part.events,{...move('S',4,'settle',10),...bad}).ok,false);
+ assert.equal(M.record(full.events,move('S',4,'settle',10,{ref:'R',use:'skip'})).ok,false);
+});
 test('C7 swapping the thinner product flags the approved order even at the same quantity',()=>{
  const q=name=>[entry(1,{...room[0].items[0],thinner:3,thinnerPer:16,thinnerPack:1,thinnerName:name})];
  const {doc}=M.approve(plan(q('T1')),{id:'D',at:5});

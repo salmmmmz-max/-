@@ -204,18 +204,25 @@
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
   const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
+  const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
-   ${l.held.length?`<div class="alert">${l.held.length} حركة مربوطة بطلب ناقص أو لمادة أو موقع ثاني. ما انحسبت بالرصيد. إذا المادة وصلت فعلًا، سجّل استلامها من جديد.</div>`:''}
+   ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
+    ${held.map((e,i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small><div class="row wrapline">${e.type==='receive'?btn('s11count','وصلت فعلًا، احسبها','check','pale small',i):''}${btn('s11skip','لا تحسبها','x','quiet small',i)}</div></div>`).join('')}</section>`:''}
    ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>موجود ${E(format(x.onHand))} ${x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
     <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust','جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
    ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
    ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(sent)}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
-   ${back('رجوع لطلب المواد')}</div>`,'',null,(a,v)=>{
+   ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
     if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
+    if(['s11count','s11skip'].includes(a)&&held[v]){
+     const e=held[v],r=Materials.record(state.events,{id:uid(),at:T(),site:siteName,key:e.key,type:'settle',qty:e.qty,ref:e.id,use:a==='s11count'?'count':'skip'});
+     if(!r.ok)return warn(r.error);
+     return save({...state,events:r.events},()=>stock(list,siteName));
+    }
     const type=({s11receive:'receive',s11issue:'issue',s11return:'return',s11adjust:'adjust',s11cancel:'cancel'})[a];
     if(type&&cards[v])move(list,siteName,cards[v],type);
    });
@@ -227,7 +234,8 @@
   const items=list.filter(b=>b.site===siteName&&b.state!=='accepted'&&(b.items||[]).some(uses)||x.items?.[b.id]);
   const refs=Object.fromEntries([['','بدون بند محدّد'],...items.map(b=>[b.id,(b.place||'')+' · '+b.title+(type==='return'&&x.items?.[b.id]?' · مصروف '+format(x.items[b.id].used)+' '+x.unit:'')])]);
   const first=waiting[0]?.outstanding,preset=['receive','cancel'].includes(type)&&first?String(first):'';
-  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3><small>الموجود حسب السجل ${E(format(x.onHand))} ${x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
+  const waitingReview=type==='receive'&&Materials.ledger(state.events,siteName).held.some(id=>state.events.find(e=>e.id===id)?.key===x.key);
+  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3>${waitingReview?'<div class="alert">فيه استلام معلّق لنفس المادة. إذا هي نفس الشحنة، ارجع وقرّر عليه بدل ما تسجّلها من جديد.</div>':''}<small>الموجود حسب السجل ${E(format(x.onHand))} ${x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
    ${['receive','cancel'].includes(type)&&waiting.length>(type==='cancel'?0:1)?select('s11order','الطلب',orders,waiting[0].id):''}
    ${input('s11qty',(type==='adjust'?'العدد الفعلي بالمخزن':'الكمية')+' ('+x.unit+')',preset,'','inputmode="decimal" dir="ltr" maxlength="16" autocomplete="off"')}
    ${['issue','return'].includes(type)?select('s11ref','لأي بند؟',refs,items.length===1?items[0].id:''):''}

@@ -130,11 +130,11 @@
  /* ---- stock movements ---- */
  // Events: {id, at, site, key, type, qty, ref?, order?, note?}. ref = notebook item, order = id of an order event.
  // The list is only ever added to. A mistake is corrected with an adjust event and a reason.
- const types={order:'طلب',receive:'استلام',issue:'صرف',return:'إرجاع للمخزن','return-supplier':'إرجاع للمورد',adjust:'تسوية جرد',cancel:'إلغاء الباقي من الطلب'};
- const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0,cancel:0};
+ const types={order:'طلب',receive:'استلام',issue:'صرف',return:'إرجاع للمخزن','return-supplier':'إرجاع للمورد',adjust:'تسوية جرد',cancel:'إلغاء الباقي من الطلب',settle:'قرار على حركة معلّقة'};
+ const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0,cancel:0,settle:0};
  const sum=list=>{const r=Q.sum(list);if(!r.ok)throw new RangeError(r.error);return r.value};
  const minus=(a,b)=>sum([a,-b]);
- const fields=['id','at','site','key','type','qty','ref','order','note'];
+ const fields=['id','at','site','key','type','qty','ref','order','note','use'];
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
  function readEvent(e){
   if(!e||typeof e!=='object')return fail('الحركة غير مكتملة.');
@@ -152,7 +152,9 @@
   if(e.type==='adjust'&&!clean(e.note))return fail('اكتب سبب التسوية.');
   if(e.order&&!['receive','cancel'].includes(e.type))return fail('رقم الطلب يخص الاستلام أو الإلغاء فقط.');
   if(e.type==='cancel'&&!e.order)return fail('حدّد الطلب اللي تلغي باقيه.');
+  if(e.type==='settle'?!['count','skip'].includes(e.use)||blank(e.ref):e.use!=null)return fail('حدّد القرار على الحركة المعلّقة.');
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
+  if(e.use)out.use=e.use;
   for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
   return {ok:true,event:out};
  }
@@ -205,15 +207,26 @@
  // {ok, materials:{[key]: balance}, conflicts:[ids], invalid:[ids], held:[ids]}. Listed rows are never counted.
  // A movement that names an order must match that order's site and material. Otherwise it is held for
  // review and not counted: a restored file can carry links that record() would have refused.
- function detached(list){
-  const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e]));
-  return list.filter(e=>{const o=e.order&&orders.get(e.order);return e.order&&!(o&&o.site===e.site&&o.key===e.key)});
+ // A person settles a held movement once: count it without the order, or never count it. The decision
+ // stays with that movement, so a later, fuller restore cannot add the same delivery a second time.
+ function sift(list){
+  const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e])),verdict=new Map(),held=[];
+  for(const e of chronological(list))if(e.type==='settle')verdict.set(e.ref,e);
+  const counted=list.flatMap(e=>{
+   const v=verdict.get(e.id),use=v&&v.site===e.site&&v.key===e.key&&v.qty===e.qty?v.use:'';
+   if(use==='skip')return [];
+   const o=e.order&&orders.get(e.order);
+   if(!e.order||o&&o.site===e.site&&o.key===e.key)return [e];
+   if(use==='count'&&e.type==='receive'){const {order,...rest}=e;return [rest]}
+   held.push(e);return [];
+  });
+  return {counted,held};
  }
  function ledger(events,site){
   const good=[],invalid=[];
   for(const e of Array.isArray(events)?events:[]){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
-  const u=unique(good),off=new Set(detached(u.events)),mine=u.events.filter(e=>e.site===site&&!off.has(e)),materials=Object.create(null);
-  const held=[...off].filter(e=>e.site===site).map(e=>e.id);
+  const u=unique(good),parts=sift(u.events),mine=parts.counted.filter(e=>e.site===site),materials=Object.create(null);
+  const held=parts.held.filter(e=>e.site===site).map(e=>e.id);
   try{for(const k of new Set(mine.map(e=>e.key)))materials[k]=balance(k,mine.filter(e=>e.key===k))}
   catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held});throw e}
   return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid,held};
@@ -229,6 +242,11 @@
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
+  if(e.type==='settle'){
+   const x=events.find(x=>x.id===e.ref);
+   if(!x||!now.held.includes(e.ref)||x.key!==e.key||x.qty!==e.qty)return fail('الحركة مو معلّقة أو تغيّرت. افتح المخزن من جديد.');
+   if(e.use==='count'&&x.type!=='receive')return fail('هالحركة تنشال من الحساب فقط.');
+  }
   if(e.type==='cancel'){
    const left=b.orders.find(o=>o.id===e.order)?.outstanding??0;
    if(e.qty>left)return fail('الباقي من الطلب '+Q.fmt(left)+u+' فقط.');
@@ -243,15 +261,15 @@
   const next=[...events,e],after=ledger(next,e.site);
   if(!after.ok)return after;
   const codes=new Set(b.warnings.map(w=>w.code+w.qty));
-  return {ok:true,error:'',events:next,duplicate:false,balance:after.materials[e.key],
-   warnings:after.materials[e.key].warnings.filter(w=>!codes.has(w.code+w.qty))};
+  return {ok:true,error:'',events:next,duplicate:false,balance:after.materials[e.key]||empty(e.key),
+   warnings:(after.materials[e.key]?.warnings||[]).filter(w=>!codes.has(w.code+w.qty))};
  }
  // Restoring a backup: union by id. Same id with other content is reported, the local one stays.
  function mergeEvents(local,incoming){
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
   const u=unique([...local,...good]);
-  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid,held:detached(u.events).map(e=>e.id)};
+  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid,held:sift(u.events).held.map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
