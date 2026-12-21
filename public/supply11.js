@@ -30,11 +30,11 @@
  }
  function csv(p,demo=false,date=''){
   if(!p.canExport)return '';
-  const rows=[['المسودة','نوع الحصر','المادة','البنود','الاحتياج مع الهدر','الوحدة','المخزون','الناقص','الشراء','كمية الطلب','وحدة الطلب','حجم العبوة','سعر الوحدة ر.ق','قيمة تقديرية ر.ق','طريقة الطلب','الباقي بعد الشغل']];
+  const rows=[['المسودة','نوع الحصر','المادة','البنود','الاحتياج مع الهدر','الوحدة','المخزون','الناقص','الشراء','كمية الطلب','وحدة الطلب','حجم العبوة','سعر الوحدة ر.ق','قيمة تقديرية ر.ق','طريقة الطلب','الباقي بعد الشغل','إجمالي التوريد']];
   for(const x of p.lines){
    rows.push([header(p,demo,date),kinds[x.kind],x.name,x.rows.map(y=>y.source).join(' | '),x.r.need,x.r.unit,x.r.stock,x.r.buy,
     orderText(x),x.r.packs??(x.kind==='count'?Math.ceil(x.r.buy):x.r.buy),packName(x.r)||x.r.unit,
-    x.r.pack??'',x.price??'',x.r.cost??'غير مسعّر',x.merged?'موحّد':'منفصل',x.r.surplus]);
+    x.r.pack??'',x.price??'',x.r.cost??'غير مسعّر',x.merged?'موحّد':'منفصل',x.r.surplus,x.r.ordered]);
   }
   const cell=v=>{
    let s=clean(v);

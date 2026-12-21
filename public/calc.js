@@ -90,10 +90,13 @@
     if (!Array.isArray(item.rows) || !item.rows.length) bad("أضف قياسات العمل أولًا.");
     const paint = k === "paint", count = k === "count";
     // Rolls of membrane, pipe lengths or boxes of pieces: a pack is optional.
-    const packed = paint || k === "tile" || !blank(item.pack);
+    const must = paint || k === "tile", size = num(item.pack);
+    const packed = must || size > 0 && (!count || Number.isInteger(size));
     const warnings = [];
+    // D11 ignored this field for other kinds, so a bad value is reported and never invalidates a saved record.
+    if (!packed && !blank(item.pack)) warnings.push({code:"pack", label:"حجم العبوة", raw:String(item.pack).trim(), read:null, other:null});
     for (const [key,label] of [["waste","نسبة الهدر"],["stock","المتوفر"],["price","السعر"],["pack","حجم العبوة"],
-      ...(paint ? [["coverage","تغطية اللتر"],["thinner","الثينر"],["thinnerPer","أساس خلط الثينر"],["thinnerStock","المتوفر من الثينر"]] : [])])
+      ...(paint ? [["coverage","تغطية اللتر"],["thinner","الثينر"],["thinnerPer","أساس خلط الثينر"],["thinnerStock","المتوفر من الثينر"],["thinnerPack","حجم عبوة الثينر"],["thinnerPrice","سعر عبوة الثينر"]] : [])])
       doubt(item[key], label, warnings);
     let net = zero;
     const parts = [];
@@ -184,6 +187,8 @@
   // to the whole row, so repeated rooms must deduct their openings once per room.
   function room(input) {
     return checked(() => {
+      const warnings = [], watch = (from,list) => { for (const [key,label] of list) doubt(from?.[key], label, warnings); };
+      watch(input,[["l","طول الغرفة"],["w","عرض الغرفة"],["h","ارتفاع الجدار"],["n","عدد الغرف"]]);
       const l = read(input?.l,"طول الغرفة",null,positive), w = read(input?.w,"عرض الغرفة",null,positive);
       const h = read(input?.h,"ارتفاع الجدار",null,positive), n = read(input?.n,"عدد الغرف",1,multiple);
       const openings = input?.openings ?? [];
@@ -191,15 +196,20 @@
       let out = zero;
       for (const [i,o] of openings.entries()) {
         const at = " في الفتحة " + (i+1);
+        watch(o,[["w","العرض"+at],["h","الارتفاع"+at],["area","المساحة"+at],["n","العدد"+at]]);
         const one = blank(o?.area) ? read(o?.w,"العرض"+at,null,positive).times(read(o?.h,"الارتفاع"+at,null,positive))
           : read(o.area,"المساحة"+at,null,positive);
         out = out.plus(one.times(read(o?.n,"العدد"+at,1,multiple)));
       }
-      const around = l.plus(w).times(new Qty(2n)), text = q => String(q.value());
+      const around = l.plus(w).times(new Qty(2n)), 
+        // Nine decimals is far below any site measure and always readable by calc.
+        text = q => q.value().toFixed(9).replace(/\.?0+$/, "");
       if (around.times(h).minus(out).a <= 0n) bad("مساحة الفتحات أكبر من الجدران، راجع القياسات.");
       const rows = [{name:"الجدران", l:text(around), w:text(h), n:text(n), subtract:text(out.times(n))}];
       if (input.ceiling) rows.push({name:"السقف", l:text(l), w:text(w), n:text(n), subtract:"0"});
-      return {ok:true, error:"", rows};
+      const test = calc({kind:"area", rows});
+      if (!test.ok) bad(test.error);
+      return {ok:true, error:"", rows, warnings};
     });
   }
 
@@ -218,14 +228,18 @@
     if (item.rows.length > 1) add("net","الصافي: " + f(r.net) + " " + side);
     if (k === "paint") add("base","الصبغ: " + f(r.net) + " × " + v(item.coats,2) + " أوجه ÷ " + v(item.coverage,5) + " = " + f(r.base) + " لتر");
     if (num(blank(item.waste) ? 0 : item.waste)) add("need","مع هدر " + v(item.waste,0) + "٪: " + f(r.need) + " " + r.unit);
-    add("buy",r.stock ? "الناقص بعد المتوفر: " + f(r.need) + " − " + f(r.stock) + " = " + f(r.buy) + " " + r.unit : "الناقص: " + f(r.buy) + " " + r.unit);
-    if (r.packs !== null) add("order","الشراء: " + f(r.packs) + " " + r.packLabel + " × " + f(r.pack) + " = " + f(r.ordered) + " " + r.unit);
-    if (r.surplus) add("surplus","الباقي بعد الشغل: " + f(r.surplus) + " " + r.unit);
+    if (!r.buy) add("enough","المتوفر يكفي" + (r.surplus ? "، يبقى " + f(r.surplus) + " " + r.unit : ""));
+    else {
+      add("buy",r.stock ? "الناقص بعد المتوفر: " + f(r.need) + " − " + f(r.stock) + " = " + f(r.buy) + " " + r.unit : "الناقص: " + f(r.buy) + " " + r.unit);
+      if (r.packs !== null) add("order","الشراء: " + f(r.packs) + " " + r.packLabel + " × " + f(r.pack) + " = " + f(r.ordered) + " " + r.unit);
+      else if (r.ordered !== r.buy) add("order","الشراء: " + f(r.ordered) + " " + r.unit);
+      if (r.surplus) add("surplus","الباقي بعد الشغل: " + f(r.surplus) + " " + r.unit);
+    }
     if (r.thinnerLiters) {
       add("thinner","خلط الثينر: " + f(r.need) + " × " + v(item.thinner,0) + " ÷ " + f(blank(item.thinnerPer) ? r.pack : item.thinnerPer) + " = " + f(r.thinnerLiters) + " لتر");
-      add("thinnerBuy","شراء الثينر: " + f(r.thinnerPacks) + " عبوة × " + f(r.thinnerPack) + " لتر");
+      add("thinnerBuy",r.thinnerBuy ? "شراء الثينر: " + f(r.thinnerPacks) + " عبوة × " + f(r.thinnerPack) + " لتر" : "المتوفر من الثينر يكفي");
     }
-    if (r.cost !== null) add("cost","قيمة المادة: " + f(r.cost) + " ر.ق");
+    if (r.cost !== null && r.buy) add("cost","قيمة المادة: " + f(r.cost) + " ر.ق");
     return {ok:true, error:"", lines};
   }
 
@@ -257,7 +271,7 @@
   const stamp = t => new Date(t*60000).toISOString().slice(0,16);
   function schedule(input) {
     return checked(() => {
-      const workers = read(input?.workers,"عدد الفنيين",null,multiple).value();
+      const workers = read(input?.workers,"عدد الفنيين",null,{...multiple,max:1000}).value();
       const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.start || "") ? Date.parse(input.start + "Z")/60000 : NaN;
       if (!Number.isFinite(at) || stamp(at) !== input.start) bad("راجع موعد البداية.");
       const from = clock(input.from ?? "07:00","بداية الدوام"), to = clock(input.to ?? "15:00","نهاية الدوام");
@@ -273,19 +287,24 @@
         if (!normal.length) bad("وقت التوقف يغطي الدوام كله.");
       }
       const hot = input.outdoor ? without(normal,600,930) : normal;
-      if (!hot.length) bad("الدوام كله داخل وقت منع العمل الخارجي بالصيف. غيّر ساعات الدوام.");
       if (!Array.isArray(input.phases) || !input.phases.length || input.phases.length > 50) bad("أضف مراحل الشغل.");
+      // Two years bounds the loop, whatever the shift length or number of phases.
+      const horizon = 731*DAY, tooLong = "المدة أكثر من سنتين. راجع ساعات العمل والدوام وعدد الفنيين.";
       let now = at, worked = 0;
       const days = new Set(), phases = [];
       for (const [i,p] of input.phases.entries()) {
         const row = " في المرحلة " + (i+1);
         const hours = read(p?.hours,"ساعات العمل"+row,null,{positive:true,max:20000});
         const wait = read(p?.wait,"وقت الانتظار"+row,0,{max:20000});
-        let left = Math.ceil(hours.times(new Qty(60n)).over(new Qty(BigInt(workers))).value() - 1e-9), begin = null;
+        let left = Math.max(1, Math.ceil(hours.times(new Qty(60n)).over(new Qty(BigInt(workers))).value() - 1e-9)), begin = null;
         worked += left;
         while (left > 0) {
           const day = Math.floor(now/DAY), t = now - day*DAY;
-          const w = off.includes(new Date(day*DAY*60000).getUTCDay()) ? null : (summer(day) ? hot : normal).find(([,y]) => t < y);
+          if (now - at > horizon) bad(tooLong);
+          const closed = off.includes(new Date(day*DAY*60000).getUTCDay()), list = summer(day) ? hot : normal;
+          // Never jump silently over the whole summer: other hours are the engineer's choice.
+          if (!closed && !list.length) bad("الدوام كله داخل وقت منع العمل الخارجي بالصيف (10:00 إلى 15:30) من " + stamp(day*DAY).slice(0,10) + ". غيّر ساعات الدوام.");
+          const w = closed ? null : list.find(([,y]) => t < y);
           if (!w) { now = (day+1)*DAY; continue; }
           now = day*DAY + Math.max(t,w[0]);
           begin ??= now;
@@ -294,6 +313,7 @@
         }
         const done = now;
         now += Math.ceil(wait.times(new Qty(60n)).value() - 1e-9);
+        if (now - at > horizon) bad(tooLong);
         phases.push({name:p.name || "مرحلة " + (i+1), start:stamp(begin), end:stamp(done), ready:stamp(now)});
       }
       return {ok:true, error:"", finish:stamp(now), workDays:days.size, workHours:worked/60, elapsedHours:(now-at)/60, phases};

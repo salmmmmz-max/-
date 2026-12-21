@@ -46,7 +46,10 @@ test('optional packs: membrane rolls, pipe lengths and boxes round up once, bulk
  assert.deepEqual([roll.need,roll.packs,roll.ordered,roll.surplus,roll.cost,roll.packLabel],[55,6,60,5,360,'عبوة']);
  assert.equal(calc({kind:'length',rows:[{l:25}],pack:6}).packs,5);
  assert.equal(calc({kind:'count',rows:[{n:25}],pack:12}).packs,3);
- assert.equal(calc({kind:'count',rows:[{n:25}],pack:1.5}).ok,false);
+ // D11 accepted these records, so an unusable pack size is ignored and reported.
+ for(const q of [{kind:'count',rows:[{n:25}],pack:1.5},{kind:'length',rows:[{l:25}],pack:'0'},{kind:'area',rows:[{l:5,w:5}],pack:'x'}]){
+  const r=calc(q);assert.deepEqual([r.ok,r.packs,r.buy,r.warnings[0].code],[true,null,25,'pack']);
+ }
  assert.equal(calc({kind:'area',rows:[{l:10,w:5}],pack:' '}).packs,null);
 });
 
@@ -56,6 +59,11 @@ test('repeated identical rooms deduct their openings in every room',()=>{
  assert.equal(calc(paint({rows:room({l:'٤٫٣',w:'3.7',h:'2.85',openings:[{w:'.9',h:'2.1',n:2}]}).rows})).net,41.82);
  for(const bad of [{...walls,h:0},{...walls,openings:[{area:54}]},{...walls,openings:[{w:1}]},{...walls,n:1.5},{},null])
   assert.equal(room(bad).ok,false);
+ assert.equal(room({l:'1,250',w:3,h:3}).warnings[0].other,1250);
+ // Whatever room returns, calc must read.
+ for(const o of [{w:.912345678,h:2.123456789},{w:.0003,h:.0003},{w:'0.1',h:'0.7',n:3}]){
+  const r=room({...walls,openings:[o]});assert.equal(r.ok,true);assert.equal(calc(paint({rows:r.rows})).ok,true);
+ }
 });
 
 test('a comma that may be a thousands mark is reported, its D11 value is kept',()=>{
@@ -64,7 +72,7 @@ test('a comma that may be a thousands mark is reported, its D11 value is kept',(
  assert.deepEqual(r.warnings,[{code:'separator',label:'الطول في السطر 1',raw:'1,250',read:1.25,other:1250}]);
  assert.equal(calc({kind:'length',rows:[{l:'١،٢٥٠'}]}).warnings[0].other,1250);
  for(const l of ['1.250','0,125','1,25','12,5','١٬٢٥٠','٢٫٧٥٠',1.25])assert.deepEqual(calc({kind:'length',rows:[{l}]}).warnings,[],String(l));
- assert.equal(calc(paint({price:'1,100'})).warnings[0].label,'السعر');
+ for(const key of ['price','thinnerPack','thinnerPrice'])assert.equal(calc(paint({[key]:'1,100'})).warnings.length,1,key);
 });
 
 test('explanation repeats the calculated numbers in order and reports errors',()=>{
@@ -72,6 +80,7 @@ test('explanation repeats the calculated numbers in order and reports errors',()
  for(const part of ['18 × 3 − 4 = 50 م²','50 × 2 أوجه ÷ 5 = 20 لتر','20 − 4 = 16 لتر','1 درام × 16 = 16','20 × 3 ÷ 16 = 3.75 لتر','1 عبوة × 20 لتر','90 ر.ق'])
   assert.ok(text.includes(part),part+'\n'+text);
  assert.equal(explain({kind:'paint',rows:[]}).ok,false);
+ assert.match(explain({kind:'count',rows:[{n:23}],waste:7.5,price:10}).lines.map(x=>x.text).join('\n'),/الشراء: 25 قطعة/);
 });
 
 test('8 divisible hours and 4 fixed: 12 for one technician, 8 for two',()=>{
@@ -104,7 +113,7 @@ test('schedule: outdoor midday pause, late start and invalid input',()=>{
  assert.equal(out('2026-07-01T07:00',{outdoor:false}).finish,'2026-07-01T11:00');
  assert.equal(out('2026-07-01T07:00',{from:'10:00',to:'15:00'}).ok,false);
  const ok={workers:1,start:'2026-12-21T07:00',phases:[{hours:1}]};
- for(const bad of [{workers:0},{start:'2026-02-30T07:00'},{start:''},{from:'09:00',to:'08:00'},{from:'25:00'},{off:[0,1,2,3,4,5,6]},{off:'x'},
+ for(const bad of [{workers:0},{workers:1e12},{start:'2026-02-30T07:00'},{start:''},{from:'09:00',to:'08:00'},{from:'25:00'},{off:[0,1,2,3,4,5,6]},{off:'x'},
   {phases:[]},{phases:[{hours:0}]},{phases:[{hours:1,wait:-1}]},{pause:{from:'06:00',to:'16:00'}}]){
   const x=schedule({...ok,...bad});assert.equal(x.ok,false,JSON.stringify(bad));assert.match(x.error,/[ء-ي]/);
  }
