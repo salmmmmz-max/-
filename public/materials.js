@@ -1,0 +1,364 @@
+/* Materials for one site: purchase plan, stock movements and approved documents.
+ * Pure data in, plain JSON out. No DOM, storage, network or messages, inputs are never changed.
+ * plan(entries, site, {review, confirmedStock}) needs a person to confirm every merge:
+ *   review[group.key] = {mode:'merge'|'separate'|'skip', stock?, omit?:[row positions]}.
+ * Group keys contain the exact inputs, so an edit always asks for a new review.
+ * Quantities are in the base unit (litres, m2, m3, m, pieces). Money is QAR. */
+(() => {
+ 'use strict';
+ const units={paint:'لتر',tile:'م²',area:'م²',concrete:'م³',length:'م',count:'قطعة',thinner:'لتر'};
+ const plainThinner='ثينر';
+ const blank=v=>v==null||String(v).trim()==='';
+ const clean=v=>String(v??'').replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
+ const val=(v,d=0)=>blank(v)?d:Q.num(v);
+ const copy=v=>JSON.parse(JSON.stringify(v));
+ const freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v)}return v};
+ const fail=(error,extra)=>({ok:false,error,...extra});
+ const ref=b=>[clean(b.place),clean(b.title)].filter(Boolean).join(' · ')||'بند بدون وصف';
+ // Stock identity. Pack size is left out: 4 L tins and 16 L drums fill the same shelf.
+ const key=(kind,name)=>JSON.stringify([kind,clean(name)]);
+ function parseKey(k){
+  try{const a=JSON.parse(k);return Array.isArray(a)&&a.length===2&&Object.hasOwn(units,a[0])&&clean(a[1])===a[1]&&a[1]&&key(...a)===k?{kind:a[0],name:a[1]}:null}
+  catch{return null}
+ }
+ // For questions only. Never used to decide that two products are the same.
+ const loose=s=>clean(s).normalize('NFKC').toLowerCase().replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16)).replace(/[^\p{L}\p{N}]/gu,'');
+
+ /* ---- quantities ---- */
+ // Restate "thinner per pack" as "per N litres" so paints with other packs add up exactly.
+ const mixBasis=q=>blank(q.thinnerPer)?(blank(q.pack)?16:q.pack):q.thinnerPer;
+ const ratio=q=>val(q.thinner)/Q.num(mixBasis(q));
+ const thinnerName=q=>clean(q.thinnerName)||plainThinner;
+ // Need of all rows, minus one stock, rounded to whole packs once.
+ function quantity(kind,items,{stock=0,price=null}={}){
+  if(kind!=='thinner')return Q.total(items,{stock,price});
+  const t=Q.total(items.map(q=>({...q,thinnerPer:mixBasis(q),pack:16})),{thinnerStock:stock,thinnerPrice:price,thinnerPack:items[0].thinnerPack});
+  if(!t.ok)return t;
+  return {ok:true,error:'',need:t.thinnerLiters,stock:val(stock),buy:t.thinnerBuy,packs:t.thinnerPacks,pack:t.thinnerPack,packLabel:'عبوة',
+   unit:units.thinner,ordered:t.thinnerOrdered,surplus:t.thinnerSurplus,cost:t.thinnerCost,thinnerLiters:0,warnings:[]};
+ }
+ const own=(kind,q)=>kind==='thinner'?{stock:q.thinnerStock,price:q.thinnerPrice}:{stock:q.stock,price:q.price};
+
+ /* ---- plan ---- */
+ function collect(list,siteName){
+  const entries=list.filter(b=>b&&!b.trashed&&typeof b.site==='string'&&b.site.trim());
+  const sites=[...new Set(entries.map(b=>b.site))];
+  const site=siteName||(sites.length===1?sites[0]:'');
+  const info={site,sites,groups:[],mixing:[],issues:[],questions:[],active:0,submitted:0};
+  if(!site)return info;
+  const seen=new Set(),buckets=new Map(),mixing=new Map();
+  const put=(map,signature,kind,name,row)=>{
+   if(!map.has(signature))map.set(signature,{name,kind,rows:[],pack:row.r.pack,unit:row.r.unit});
+   map.get(signature).rows.push(row);
+  };
+  for(const b of entries){
+   if(b.site!==site)continue;
+   if(b.state==='submitted')info.submitted++;
+   if(!['open','assigned'].includes(b.state))continue;
+   const source=ref(b),hold=reason=>info.issues.push({source,reason});
+   if(b.importedFrom||b.recoveredDraft||b.id&&seen.has(b.id)){
+    hold('نسخة مسترجعة أو مكررة، راجع الأصل أول');continue;
+   }
+   if(b.id)seen.add(b.id);
+   info.active++;
+   if(!Array.isArray(b.items)||!b.items.length){hold('ما فيه حصر');continue}
+   b.items.forEach((q,i)=>{
+    const r=Q.calc(q);
+    if(!r.ok)return hold('حصر '+(i+1)+' · '+r.error);
+    if(typeof q.name!=='string'||!clean(q.name))return hold('حصر '+(i+1)+' · اكتب اسم المادة في الحصر');
+    const row={source,q,r,id:b.id,index:i},kind=q.kind,name=clean(q.name);
+    // Coats, coverage and waste change how much is needed, not which product it is.
+    put(buckets,JSON.stringify([kind,name,r.pack,kind==='paint'?ratio(q):0]),kind,name,row);
+    if(r.thinnerLiters)put(mixing,JSON.stringify([thinnerName(q),r.thinnerPack]),'thinner',thinnerName(q),
+     {...row,r:quantity('thinner',[q],own('thinner',q))});
+   });
+  }
+  info.groups=[...buckets.values()];info.mixing=[...mixing.values()];
+  for(const g of [...info.groups,...info.mixing]){
+   g.key=JSON.stringify([site,g.kind,g.rows.map(x=>[x.id,x.index,x.source,x.q])]);
+   g.material=key(g.kind,g.name);
+   g.multiple=g.rows.length>1;
+   g.shared=g.multiple&&g.rows.some(x=>x.r.stock>0);
+   g.defaults=g.kind!=='thinner'&&g.rows.some(({q})=>q.kind==='paint'&&[q.pack,q.coverage,q.coats].some(blank)||q.kind==='tile'&&blank(q.pack));
+   g.varied=g.multiple&&new Set(g.rows.map(({q})=>JSON.stringify([val(q.waste),q.kind==='paint'&&[val(q.coats,2),val(q.coverage,5)]]))).size>1;
+  }
+  for(const [i,g] of info.groups.entries())for(const h of info.groups.slice(i+1)){
+   if(g.kind!==h.kind)continue;
+   if(g.name===h.name){g.different=h.different=true;info.questions.push({type:'spec',kind:g.kind,names:[g.name],packs:[g.pack,h.pack],keys:[g.key,h.key]})}
+   else if(loose(g.name)&&loose(g.name)===loose(h.name)){g.similar=h.similar=true;info.questions.push({type:'name',kind:g.kind,names:[g.name,h.name],packs:[g.pack,h.pack],keys:[g.key,h.key]})}
+  }
+  info.groups.sort((a,b)=>Number(b.multiple)-Number(a.multiple));
+  return info;
+ }
+ function resolve(info,options={}){
+  const lines=[],errors=[],skipped=[],excluded=[];
+  for(const group of [...info.groups,...info.mixing]){
+   const {name,kind,key,material}=group;
+   const choice=options.review?.[key]||{};
+   const omit=new Set(Array.isArray(choice.omit)?choice.omit:[]);
+   const rows=choice.mode==='skip'?[]:group.rows.filter((x,i)=>!omit.has(i));
+   for(const x of group.rows)if(!rows.includes(x))excluded.push({kind,id:x.id,index:x.index,source:x.source,q:x.q});
+   if(!rows.length){skipped.push(group);continue}
+   const line=(list,r,price,merged,saved=null)=>lines.push({key,material,name,kind,rows:list,r,price,merged,saved});
+   const multiple=rows.length>1,shared=multiple&&rows.some(x=>x.r.stock>0);
+   const reject=reason=>errors.push({key,reason:name+' · '+reason});
+   if(multiple&&!['merge','separate'].includes(choice.mode)){reject('اختر تجميع الطلب أو فصل المواد');continue}
+   if(multiple&&choice.mode==='merge'){
+    if(shared&&blank(choice.stock)){reject('أدخل رصيد واحد للمجموعة، حتى لو صفر');continue}
+    const prices=rows.map(x=>val(own(kind,x.q).price,null));
+    const price=prices.every(n=>n===prices[0])?prices[0]:null;
+    const r=quantity(kind,rows.map(x=>x.q),{stock:shared?choice.stock:0,price});
+    if(!r.ok){reject(r.error);continue}
+    line(rows,r,price,true,!shared&&r.packs!==null?rows.reduce((s,x)=>s+x.r.packs,0)-r.packs:null);
+   }else for(const x of rows)line([x],x.r,val(own(kind,x.q).price,null),false);
+  }
+  // Two separately applied credits in the same unit could refer to one shelf.
+  // Hold exports until the engineer confirms the allocations do not overlap.
+  const credits=lines.filter(x=>x.r.stock>0).map(x=>x.kind==='thinner'?x.kind:x.r.unit);
+  const needsStockCheck=new Set(credits).size<credits.length;
+  if(needsStockCheck&&options.confirmedStock!==true)errors.push({reason:'تأكّد إن أرصدة المخزن المنفصلة ما تتكرر.'});
+  const orders=lines.filter(x=>x.r.buy>0),priced=orders.filter(x=>x.r.cost!==null);
+  const total=priced.reduce((s,x)=>s+x.r.cost,0);
+  if(!Number.isFinite(total)||total>Number.MAX_SAFE_INTEGER)errors.push({reason:'المجموع كبير جدًا، راجع الحصر.'});
+  const ready=!!info.site&&!errors.length;
+  return {...info,lines,orders,errors,skipped,excluded,excludedRows:excluded.length,needsStockCheck,ready,canExport:ready&&orders.length>0,
+   total:ready&&priced.length?Math.round(total*1e6)/1e6:null,priced:priced.length,missingPrice:orders.length-priced.length};
+ }
+ const plan=(list,siteName='',options={})=>resolve(collect(list,siteName),options);
+
+ /* ---- stock movements ---- */
+ // Events: {id, at, site, key, type, qty, ref?, order?, note?}. ref = notebook item, order = id of an order event.
+ // The list is only ever added to. A mistake is corrected with an adjust event and a reason.
+ const types={order:'طلب',receive:'استلام',issue:'صرف',return:'إرجاع للمخزن','return-supplier':'إرجاع للمورد',adjust:'تسوية جرد'};
+ const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0};
+ const sum=list=>{const r=Q.sum(list);if(!r.ok)throw new RangeError(r.error);return r.value};
+ const minus=(a,b)=>sum([a,-b]);
+ const fields=['id','at','site','key','type','qty','ref','order','note'];
+ const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
+ function readEvent(e){
+  if(!e||typeof e!=='object')return fail('الحركة غير مكتملة.');
+  const material=typeof e.key==='string'&&parseKey(e.key);
+  if(typeof e.id!=='string'||!e.id.trim()||e.id.length>80)return fail('الحركة بدون رقم.');
+  if(!Number.isFinite(e.at)||e.at<0)return fail('راجع وقت الحركة.');
+  if(typeof e.site!=='string'||!e.site.trim())return fail('حدّد الموقع.');
+  if(!material)return fail('حدّد المادة.');
+  if(!Object.hasOwn(types,e.type))return fail('نوع الحركة غير معروف.');
+  const qty=Q.num(e.qty);
+  if(!Number.isFinite(qty)||qty===0||qty<0&&e.type!=='adjust')return fail('اكتب كمية أكبر من صفر.');
+  if(!Q.sum([qty]).ok)return fail('راجع دقة الكمية.');
+  if(material.kind==='count'&&!Number.isInteger(qty))return fail('العدد لازم يكون صحيح بدون كسور.');
+  for(const k of ['ref','order','note'])if(e[k]!=null&&(typeof e[k]!=='string'||e[k].length>1400))return fail('راجع بيانات الحركة.');
+  if(e.type==='adjust'&&!clean(e.note))return fail('اكتب سبب التسوية.');
+  if(e.order&&e.type!=='receive')return fail('رقم الطلب يخص الاستلام فقط.');
+  const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
+  for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
+  return {ok:true,event:out};
+ }
+ // Stored order and device clocks can differ, so totals never depend on list order.
+ // At one instant incoming comes first: a delivery and its issue share a timestamp.
+ const chronological=list=>list.slice().sort((a,b)=>a.at-b.at||(inward[b.type]*Math.sign(b.qty))-(inward[a.type]*Math.sign(a.qty))||(a.id<b.id?-1:a.id>b.id?1:0));
+ function unique(events){
+  const seen=new Map(),conflicts=[];
+  for(const e of events){
+   if(!seen.has(e.id))seen.set(e.id,e);
+   else if(!same(seen.get(e.id),e))conflicts.push(e.id);
+  }
+  return {events:[...seen.values()],conflicts};
+ }
+ function balance(k,list){
+  const {kind,name}=parseKey(k),of=type=>list.filter(e=>e.type===type),qty=l=>sum(l.map(e=>e.qty));
+  const orders=chronological(of('order')).map(e=>({id:e.id,at:e.at,ordered:e.qty,received:0,outstanding:e.qty,over:0}));
+  let unordered=0;
+  const receipts=chronological(of('receive')),linked=e=>orders.find(o=>o.id===e.order);
+  for(const e of receipts){const o=linked(e);if(o)o.received=sum([o.received,e.qty])}
+  for(const o of orders){const left=minus(o.ordered,o.received);o.outstanding=Math.max(0,left);o.over=Math.max(0,-left)}
+  // A delivery with no order number closes the oldest open order first.
+  for(const e of receipts)if(!linked(e)){
+   let left=e.qty;
+   for(const o of orders){
+    const take=Math.min(left,o.outstanding);if(!take)continue;
+    o.received=sum([o.received,take]);o.outstanding=minus(o.outstanding,take);left=minus(left,take);
+   }
+   unordered=sum([unordered,left]);
+  }
+  const items={};
+  for(const e of [...of('issue'),...of('return')]){
+   const it=items[e.ref||'']??={issued:0,returned:0,used:0};
+   const f=e.type==='issue'?'issued':'returned';
+   it[f]=sum([it[f],e.qty]);it.used=minus(it.issued,it.returned);
+  }
+  let running=0,negativeAt=null;
+  for(const e of chronological(list)){running=sum([running,inward[e.type]*e.qty]);if(running<0&&negativeAt===null)negativeAt=e.at}
+  // Bought directly with no order logged is normal, not an over-delivery.
+  const over=orders.length?sum([unordered,...orders.map(o=>o.over)]):0,warnings=[];
+  if(over)warnings.push({code:'over-delivery',qty:over,text:'وصل '+Q.fmt(over)+' '+units[kind]+' زيادة عن المطلوب.'});
+  if(running<0)warnings.push({code:'negative',qty:-running,text:'المصروف أكثر من الموجود بـ '+Q.fmt(-running)+' '+units[kind]+'. راجع الحركات أو سجّل جرد.'});
+  else if(negativeAt!==null)warnings.push({code:'late-entry',at:negativeAt,text:'فيه صرف مسجّل قبل وقت استلامه. راجع أوقات الحركات.'});
+  for(const [id,it] of Object.entries(items))if(it.used<0)warnings.push({code:'over-return',ref:id,qty:-it.used,text:'المرتجع أكثر من المصروف. راجع الحركات.'});
+  return {key:k,kind,name,unit:units[kind],onHand:running,ordered:qty(of('order')),received:qty(of('receive')),
+   outstanding:sum(orders.map(o=>o.outstanding)),issued:qty(of('issue')),returned:qty(of('return')),
+   returnedSupplier:qty(of('return-supplier')),adjusted:qty(of('adjust')),overDelivered:over,unordered,orders,items,warnings};
+ }
+ // {ok, materials:{[key]: balance}, conflicts:[ids], invalid:[ids]}. Bad rows are listed, never counted.
+ function ledger(events,site){
+  const good=[],invalid=[];
+  for(const e of Array.isArray(events)?events:[]){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
+  const u=unique(good),mine=u.events.filter(e=>e.site===site),materials=Object.create(null);
+  try{for(const k of new Set(mine.map(e=>e.key)))materials[k]=balance(k,mine.filter(e=>e.key===k))}
+  catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid});throw e}
+  return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid};
+ }
+ const empty=k=>balance(k,[]);
+ // Returns a new list, or a refusal that leaves the caller's list as it was.
+ function record(events,raw){
+  const r=readEvent(raw);
+  if(!r.ok)return r;
+  const e=r.event,old=events.find(x=>x.id===e.id);
+  if(old)return same(old,e)?{ok:true,error:'',events,duplicate:true,warnings:[]}:fail('رقم الحركة مستخدم لحركة ثانية.');
+  const now=ledger(events,e.site);
+  if(!now.ok)return now;
+  const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
+  if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
+  if(['issue','return-supplier'].includes(e.type)&&e.qty>b.onHand)
+   return fail('الموجود '+Q.fmt(Math.max(0,b.onHand))+u+' وطلبت '+(e.type==='issue'?'صرف ':'إرجاع ')+Q.fmt(e.qty)+u+'. سجّل الاستلام أول أو قلّل الكمية.');
+  if(e.type==='return'){
+   const used=b.items[e.ref||'']?.used??0;
+   if(e.qty>used)return fail('المصروف '+(e.ref?'لهذا البند ':'')+Q.fmt(Math.max(0,used))+u+' فقط، ما ينرجع '+Q.fmt(e.qty)+u+'.');
+  }
+  if(e.type==='adjust'&&e.qty<0&&-e.qty>b.onHand)return fail('التسوية تخلّي الرصيد أقل من صفر.');
+  const next=[...events,e],after=ledger(next,e.site);
+  if(!after.ok)return after;
+  const codes=new Set(b.warnings.map(w=>w.code+w.qty));
+  return {ok:true,error:'',events:next,duplicate:false,balance:after.materials[e.key],
+   warnings:after.materials[e.key].warnings.filter(w=>!codes.has(w.code+w.qty))};
+ }
+ // Restoring a backup: union by id. Same id with other content is reported, the local one stays.
+ function mergeEvents(local,incoming){
+  const invalid=[],good=[];
+  for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
+  const u=unique([...local,...good]);
+  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid};
+ }
+ // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
+ // Extra use on one item is reported and never covers another item's need.
+ function remaining(p,events){
+  const l=ledger(events,p.site);
+  if(!l.ok)return l;
+  const byKey=new Map();
+  for(const x of p.lines){if(!byKey.has(x.material))byKey.set(x.material,[]);byKey.get(x.material).push(x)}
+  const out=[];
+  for(const [k,list] of byKey){
+   const b=l.materials[k]||empty(k),kind=list[0].kind,rows=list.flatMap(x=>x.rows),packs=[...new Set(list.map(x=>x.r.pack))];
+   // The pack only matters for rounding, need is summed in the base unit.
+   const base=qs=>kind==='thinner'?qs:qs.map(q=>({...q,pack:rows[0].q.pack}));
+   const open=[],credit=[],over=[];
+   let used=0;
+   for(const id of new Set(rows.map(x=>x.id))){
+    const qs=base(rows.filter(x=>x.id===id).map(x=>x.q)),need=quantity(kind,qs).need,u=Math.max(0,b.items[id]?.used??0);
+    used=sum([used,u]);
+    if(u<need){open.push(...qs);credit.push(u)}
+    else if(u>need)over.push({id,need,used:u});
+   }
+   const need=quantity(kind,base(rows.map(x=>x.q)));
+   const stock=sum([...credit,Math.max(0,b.onHand),b.outstanding]);
+   const r=open.length?quantity(kind,open,{stock}):null;
+   if(r&&!r.ok)return fail(r.error);
+   out.push({key:k,kind,name:list[0].name,unit:units[kind],need:need.need,used,onHand:b.onHand,onOrder:b.outstanding,
+    toBuy:r?r.buy:0,packs:packs.length>1?null:r?r.packs:packs[0]===null?null:0,pack:packs.length>1?null:packs[0],over});
+  }
+  return {ok:true,error:'',site:p.site,lines:out};
+ }
+
+ /* ---- approved documents ---- */
+ const stamp=at=>Number.isFinite(at)&&at>=0;
+ // What was approved, enough to redo the sums later without the notebook.
+ function snapshot(p){
+  return {site:p.site,total:p.total,missingPrice:p.missingPrice,
+   lines:p.lines.map(({material,name,kind,rows,r,price,merged})=>({key:material,name,kind,merged,unit:r.unit,pack:r.pack,packLabel:r.packLabel,price,
+    need:r.need,stock:r.stock,buy:r.buy,packs:r.packs,ordered:r.ordered,surplus:r.surplus,cost:r.cost,
+    rows:rows.map(x=>({id:x.id,index:x.index,source:x.source,q:x.q,need:x.r.need}))})),
+   excluded:p.excluded.map(({kind,id,index,source,q})=>({kind,id,index,source,q}))};
+ }
+ function approve(p,{id,at,note=''}={}){
+  if(!p?.ready||!p.lines?.length)return fail(p?.errors?.[0]?.reason||'كمّل مراجعة المواد قبل الاعتماد.');
+  if(typeof id!=='string'||!id.trim())return fail('المستند بدون رقم.');
+  if(!stamp(at))return fail('راجع وقت الاعتماد.');
+  return {ok:true,error:'',doc:freeze(copy({format:'daftar-materials-1',id,version:1,at,note:clean(note),...snapshot(p),history:[]}))};
+ }
+ // A new version of the same document. Every earlier version stays readable inside it.
+ function revise(doc,p,{at,note=''}={}){
+  if(p?.site!==doc.site)return fail('المستند لموقع ثاني.');
+  if(!clean(note))return fail('اكتب سبب التعديل.');
+  if(stamp(at)&&at<doc.at)return fail('تاريخ الجهاز أقدم من آخر اعتماد. راجع الساعة.');
+  const next=approve(p,{id:doc.id,at,note});
+  if(!next.ok)return next;
+  const {history,...old}=doc;
+  return {ok:true,error:'',doc:freeze(copy({...next.doc,version:doc.version+1,history:[...history,old]}))};
+ }
+ // The part of an item that decides quantity. Renaming a wall or typing ٥ for 5 is no change.
+ function meaning(q){
+  const paint=q.kind==='paint',n=v=>Q.num(v);
+  return JSON.stringify([q.kind,clean(q.name),blank(q.pack)?null:n(q.pack),val(q.waste),paint&&[val(q.coats,2),val(q.coverage,5),val(q.thinner)&&[val(q.thinner),n(mixBasis(q))],val(q.thinnerPack,20)],
+   (q.rows||[]).map(r=>[r?.l,r?.w,r?.h,r?.n,r?.subtract].map((v,i)=>i===3?val(v,1):blank(v)?0:n(v)))]);
+ }
+ const belongs=(line,q)=>{
+  if(line.kind==='thinner')return q.kind==='paint'&&val(q.thinner)>0&&key('thinner',thinnerName(q))===line.key&&val(q.thinnerPack,20)===line.pack;
+  return q.kind===line.kind&&key(q.kind,q.name)===line.key&&val(q.pack,{paint:16,tile:1.44}[q.kind]??null)===line.pack;
+ };
+ // Items have no ids of their own, and deleting the first one shifts the rest. Match unchanged
+ // content first across the whole document, then position, then any item of the same material.
+ function pair(doc,live){
+  const slots=[...doc.lines.flatMap(line=>line.rows.map(row=>({line,row}))),...doc.excluded.map(row=>({row}))];
+  const found=new Map(),used=new Set(),cls=s=>(s.line||s.row).kind==='thinner'?'t':'m';
+  const material=(s,q)=>s.line?belongs(s.line,q):cls(s)==='t'?val(q.thinner)>0&&thinnerName(q)===thinnerName(s.row.q):key(q.kind,q.name)===key(s.row.q.kind,s.row.q.name);
+  const steps=[(s,q)=>meaning(q)===meaning(s.row.q),(s,q,i)=>i===s.row.index&&material(s,q),(s,q)=>!!s.line&&material(s,q)];
+  for(const step of steps)for(const s of slots){
+   if(found.has(s.row))continue;
+   const items=live.get(s.row.id)?.items||[],tag=i=>cls(s)+s.row.id+'#'+i;
+   const i=items.findIndex((q,i)=>q&&!used.has(tag(i))&&step(s,q,i));
+   if(i>=0){used.add(tag(i));found.set(s.row,items[i])}
+  }
+  return {found,used};
+ }
+ function impact(doc,entries){
+  const live=new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b]));
+  const {found,used}=pair(doc,live);
+  const lines=doc.lines.map(line=>{
+   const changes=[],now=[];
+   for(const row of line.rows){
+    const q=found.get(row),add=(type,extra)=>changes.push({type,id:row.id,source:row.source,oldNeed:row.need,newNeed:null,...extra});
+    if(!q){add('deleted',{newNeed:0});continue}
+    const r=quantity(line.kind,[q]);
+    if(!r.ok){add('invalid',{error:r.error});continue}
+    now.push(q);
+    if(r.need!==row.need)add('changed',{newNeed:r.need});
+   }
+   return {line,changes,now};
+  });
+  // New measurements of a material this document already covers. Rows left out at approval stay out.
+  for(const b of live.values()){
+   if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
+   for(const [i,q] of (b.items||[]).entries()){
+    if(!Q.calc(q).ok)continue;
+    for(const x of lines){
+     const tag=(x.line.kind==='thinner'?'t':'m')+b.id+'#'+i;
+     if(used.has(tag)||!belongs(x.line,q))continue;
+     used.add(tag);x.now.push(q);
+     x.changes.push({type:'added',id:b.id,source:ref(b),oldNeed:0,newNeed:quantity(x.line.kind,[q]).need});
+    }
+   }
+  }
+  const affected=lines.filter(x=>x.changes.length).map(({line,changes,now})=>{
+   const invalid=changes.some(c=>c.type==='invalid');
+   const r=invalid?null:now.length?quantity(line.kind,now,{stock:line.stock,price:line.price}):{need:0,buy:0,packs:line.packs===null?null:0,ordered:0,cost:line.price===null?null:0};
+   return {key:line.key,name:line.name,kind:line.kind,unit:line.unit,pack:line.pack,packLabel:line.packLabel,
+    oldNeed:line.need,newNeed:r?.need??null,oldPacks:line.packs,newPacks:r?.packs??null,oldOrdered:line.ordered,newOrdered:r?.ordered??null,
+    oldCost:line.cost,newCost:r?.cost??null,orderChanged:!r||r.ordered!==line.ordered,changes};
+  });
+  return {id:doc.id,version:doc.version,site:doc.site,affected:!!affected.length,orderChanged:affected.some(x=>x.orderChanged),lines:affected};
+ }
+ const affectedDocs=(docs,entries)=>docs.map(d=>impact(d,entries)).filter(x=>x.affected);
+
+ globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs});
+})();

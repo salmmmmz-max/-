@@ -83,72 +83,101 @@
       throw e;
     }
   }
-  function calc(item) {
+  // Consumption of one item as exact fractions, before any stock or purchase.
+  function measure(item) {
+    const k = item?.kind;
+    if (typeof k !== "string" || !Object.prototype.hasOwnProperty.call(units,k)) bad("اختر نوع العمل.");
+    if (!Array.isArray(item.rows) || !item.rows.length) bad("أضف قياسات العمل أولًا.");
+    const paint = k === "paint", count = k === "count";
+    // Rolls of membrane, pipe lengths or boxes of pieces: a pack is optional.
+    const packed = paint || k === "tile" || !blank(item.pack);
+    const warnings = [];
+    for (const [key,label] of [["waste","نسبة الهدر"],["stock","المتوفر"],["price","السعر"],["pack","حجم العبوة"],
+      ...(paint ? [["coverage","تغطية اللتر"],["thinner","الثينر"],["thinnerPer","أساس خلط الثينر"],["thinnerStock","المتوفر من الثينر"]] : [])])
+      doubt(item[key], label, warnings);
+    let net = zero;
+    const parts = [];
+    for (const [i,r] of item.rows.entries()) {
+      const row = " في السطر " + (i+1);
+      if (!r || typeof r !== "object" || Array.isArray(r)) bad("راجع القياسات" + row + ".");
+      for (const [key,label] of [["l","الطول"],["w","العرض"],["h","السماكة"],["n","العدد"],["subtract","الخصم"]])
+        doubt(r[key], label + row, warnings);
+      let part = read(r.n, "العدد" + row, 1, multiple);
+      if (!count) part = part.times(read(r.l, "الطول" + row, null, positive));
+      if (!count && k !== "length") part = part.times(read(r.w, "العرض" + row, null, positive));
+      if (k === "concrete") part = part.times(read(r.h, "السماكة" + row, null, positive));
+      part = part.minus(read(r.subtract, "الخصم" + row, 0, {integer:count}));
+      if (part.a <= 0n) bad("الخصم" + row + " لازم يكون أقل من الكمية.");
+      parts.push(part.value());
+      net = net.plus(part);
+    }
+    const waste = read(item.waste,"نسبة الهدر",0,{max:100});
+    const pack = packed ? read(item.pack, "حجم العبوة", paint ? 16 : 1.44, count ? multiple : positive) : null;
+    const base = paint ? net.times(read(item.coats, "عدد الأوجه",2,multiple))
+      .over(read(item.coverage, "تغطية اللتر",5,positive)) : net;
+    const need = base.times(hundred.plus(waste).over(hundred));
+    // Mixing need follows the paint consumed. Buying cans of thinner is a separate step.
+    const thinner = paint ? need.times(read(item.thinner,"الثينر لكل عبوة",0))
+      .over(blank(item.thinnerPer) ? pack : read(item.thinnerPer,"أساس خلط الثينر",null,positive)) : zero;
+    return {k, net, base, need, pack, thinner, parts, warnings};
+  }
+  // One stock is deducted once, then whole packs are rounded once.
+  function settle(m, from) {
+    const count = m.k === "count", {need, pack} = m;
+    const stock = read(from.stock,"المتوفر",0,{integer:count});
+    const price = blank(from.price) ? null : read(from.price,"السعر");
+    const shortfall = need.minus(stock), buy = shortfall.a < 0n ? zero : shortfall;
+    const packs = pack ? buy.over(pack).whole() : null;
+    const billable = packs ?? (count ? buy.whole() : buy);
+    const ordered = packs ? packs.times(pack) : billable;
+    const mix = m.k === "paint" ? thinnerPlan(from, m.thinner) : noThinner;
+    const cost = price ? billable.times(price) : null;
+    return {
+      ok:true, error:"", net:m.net.value(), base:m.base.value(), need:need.value(),
+      buy:buy.value(), packs:packs?.value() ?? null, unit:units[m.k], pack:pack?.value() ?? null,
+      packLabel:pack ? packLabels[m.k] || "عبوة" : null,
+      ordered:ordered.value(), surplus:stock.plus(ordered).minus(need).value(),
+      stock:stock.value(), thinnerLiters:m.thinner.value(), thinnerPacks:mix.packs.value(),
+      thinnerBuy:mix.buy.value(), thinnerPack:mix.pack.value(), thinnerOrdered:mix.packs.times(mix.pack).value(), thinnerSurplus:mix.surplus.value(),
+      thinnerCost:mix.cost?.value() ?? null,
+      cost:cost?.value() ?? null, parts:m.parts, warnings:m.warnings
+    };
+  }
+  const calc = item => checked(() => settle(measure(item), item));
+  // Several measurements of one product bought together. Each keeps its own coats,
+  // coverage and waste. Their own stock and price are ignored, pass one shared value:
+  // {stock, price, thinnerStock, thinnerPack, thinnerPrice}. parts = need per item.
+  function total(items, shared = {}) {
     return checked(() => {
-      const k = item?.kind;
-      if (typeof k !== "string" || !Object.prototype.hasOwnProperty.call(units,k)) bad("اختر نوع العمل.");
-      if (!Array.isArray(item.rows) || !item.rows.length) bad("أضف قياسات العمل أولًا.");
-      const paint = k === "paint", count = k === "count";
-      // Rolls of membrane, pipe lengths or boxes of pieces: a pack is optional.
-      const packed = paint || k === "tile" || !blank(item.pack);
-      const warnings = [];
-      for (const [key,label] of [["waste","نسبة الهدر"],["stock","المتوفر"],["price","السعر"],["pack","حجم العبوة"],
-        ...(paint ? [["coverage","تغطية اللتر"],["thinner","الثينر"],["thinnerPer","أساس خلط الثينر"],["thinnerStock","المتوفر من الثينر"]] : [])])
-        doubt(item[key], label, warnings);
-      let net = zero;
-      const parts = [];
-      for (const [i,r] of item.rows.entries()) {
-        const row = " في السطر " + (i+1);
-        if (!r || typeof r !== "object" || Array.isArray(r)) bad("راجع القياسات" + row + ".");
-        for (const [key,label] of [["l","الطول"],["w","العرض"],["h","السماكة"],["n","العدد"],["subtract","الخصم"]])
-          doubt(r[key], label + row, warnings);
-        let part = read(r.n, "العدد" + row, 1, multiple);
-        if (!count) part = part.times(read(r.l, "الطول" + row, null, positive));
-        if (!count && k !== "length") part = part.times(read(r.w, "العرض" + row, null, positive));
-        if (k === "concrete") part = part.times(read(r.h, "السماكة" + row, null, positive));
-        part = part.minus(read(r.subtract, "الخصم" + row, 0, {integer:count}));
-        if (part.a <= 0n) bad("الخصم" + row + " لازم يكون أقل من الكمية.");
-        parts.push(part.value());
-        net = net.plus(part);
-      }
-      const waste = read(item.waste,"نسبة الهدر",0,{max:100});
-      const stock = read(item.stock,"المتوفر",0,{integer:count});
-      const price = blank(item.price) ? null : read(item.price,"السعر");
-      const pack = packed ? read(item.pack, "حجم العبوة", paint ? 16 : 1.44, count ? multiple : positive) : null;
-      const base = paint ? net.times(read(item.coats, "عدد الأوجه",2,multiple))
-        .over(read(item.coverage, "تغطية اللتر",5,positive)) : net;
-      const need = base.times(hundred.plus(waste).over(hundred));
-      const shortfall = need.minus(stock);
-      const buy = shortfall.a < 0n ? zero : shortfall;
-      const packs = packed ? buy.over(pack).whole() : null;
-      const billable = packs ?? (count ? buy.whole() : buy);
-      const ordered = packs ? packs.times(pack) : billable;
-      const mix = paint ? thinnerPlan(item, need, pack) : noThinner;
-      const cost = price ? billable.times(price) : null;
-      return {
-        ok:true, error:"", net:net.value(), base:base.value(), need:need.value(),
-        buy:buy.value(), packs:packs?.value() ?? null, unit:units[k], pack:pack?.value() ?? null,
-        packLabel:packed ? packLabels[k] || "عبوة" : null,
-        ordered:ordered.value(), surplus:stock.plus(ordered).minus(need).value(),
-        stock:stock.value(), thinnerLiters:mix.need.value(), thinnerPacks:mix.packs.value(),
-        thinnerBuy:mix.buy.value(), thinnerPack:mix.pack.value(), thinnerSurplus:mix.surplus.value(),
-        thinnerCost:mix.cost?.value() ?? null,
-        cost:cost?.value() ?? null, parts, warnings
-      };
+      if (!Array.isArray(items) || !items.length) bad("أضف قياسات العمل أولًا.");
+      const list = items.map(measure), first = list[0], same = (x,y) => x === y || !!x && !!y && x.a === y.a && x.b === y.b;
+      if (!list.every(m => m.k === first.k && same(m.pack,first.pack))) bad("ما ينجمع إلا نفس النوع ونفس حجم العبوة.");
+      const add = key => list.reduce((q,m) => q.plus(m[key]), zero);
+      return settle({k:first.k, pack:first.pack, net:add("net"), base:add("base"), need:add("need"), thinner:add("thinner"),
+        parts:list.map(m => m.need.value()), warnings:list.flatMap(m => m.warnings)}, shared);
     });
   }
-  const noThinner = {need:zero, buy:zero, packs:zero, pack:new Qty(20n), surplus:zero, cost:null};
-  // Mixing need follows the paint consumed. Buying cans of thinner is a separate step.
-  function thinnerPlan(item, need, pack) {
-    const rate = read(item.thinner,"الثينر لكل عبوة",0);
-    const per = blank(item.thinnerPer) ? pack : read(item.thinnerPer,"أساس خلط الثينر",null,positive);
+  // Exact signed sum of plain decimals, for stock movements.
+  function sum(values) {
+    return checked(() => {
+      let out = zero;
+      for (const raw of values) {
+        const v = num(raw);
+        if (!Number.isFinite(v)) bad("راجع الكميات.");
+        const q = read(Math.abs(v),"الكمية");
+        out = v < 0 ? out.minus(q) : out.plus(q);
+      }
+      return {ok:true, error:"", value:out.value()};
+    });
+  }
+  const noThinner = {buy:zero, packs:zero, pack:new Qty(20n), surplus:zero, cost:null};
+  function thinnerPlan(item, used) {
     const can = read(item.thinnerPack,"حجم عبوة الثينر",20,positive);
     const stock = read(item.thinnerStock,"المتوفر من الثينر",0);
     const price = blank(item.thinnerPrice) ? null : read(item.thinnerPrice,"سعر عبوة الثينر");
-    const used = need.times(rate).over(per), short = used.minus(stock);
-    const buy = short.a < 0n ? zero : short, packs = buy.over(can).whole();
-    return {need:used, buy, packs, pack:can, cost:price && rate.a ? packs.times(price) : null,
-      surplus:rate.a ? stock.plus(packs.times(can)).minus(used) : zero};
+    const short = used.minus(stock), buy = short.a < 0n ? zero : short, packs = buy.over(can).whole();
+    return {buy, packs, pack:can, cost:price && used.a ? packs.times(price) : null,
+      surplus:used.a ? stock.plus(packs.times(can)).minus(used) : zero};
   }
 
   // Wall rows for one or more identical rooms. In a plain row the deduction applies once
@@ -270,5 +299,5 @@
       return {ok:true, error:"", finish:stamp(now), workDays:days.size, workHours:worked/60, elapsedHours:(now-at)/60, phases};
     });
   }
-  globalThis.Q = Object.freeze({num, calc, crew, fmt, room, explain, schedule});
+  globalThis.Q = Object.freeze({num, calc, crew, fmt, room, explain, schedule, total, sum});
 })();

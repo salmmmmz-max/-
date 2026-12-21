@@ -4,7 +4,7 @@ process.env.TZ='Asia/Qatar';
 const src=n=>fs.readFileSync(path.join(__dirname,'..','public',n+'.js'),'utf8');
 function make(){
  const c=vm.createContext({document:{querySelector:()=>({})},window:{},console});
- for(const f of ['flow','calc','ui','visual-core','field-guide','orders','guard','lessons','scan','store','round11','quick11','dispatch11','daylog11','supply11','walk11','takeoff'])vm.runInContext(src(f),c,{filename:f+'.js'});
+ for(const f of ['flow','calc','ui','visual-core','field-guide','orders','guard','lessons','scan','store','round11','quick11','dispatch11','daylog11','materials','supply11','walk11','takeoff'])vm.runInContext(src(f),c,{filename:f+'.js'});
  return vm.runInContext('({Quick11,Round11,Guard,DB,Walk11,Flow,Daylog11,Dispatch11,dimension11,Q,roundFilters})',c);
 }
 const {Quick11:D,Round11:P,Guard:G,DB,Walk11:W,Flow:F,Daylog11:J,Dispatch11:T,dimension11,Q,roundFilters}=make();
