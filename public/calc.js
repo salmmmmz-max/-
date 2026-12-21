@@ -215,13 +215,16 @@
   // overnight and on days off. crew() keeps its simple "working hours" answer.
   // phases: [{hours, wait}] in order, hours = person-hours for that phase.
   // start "YYYY-MM-DDTHH:MM" is local wall time. off = weekday numbers, Friday is 5.
-  // pause {from,to} blocks part of each day, e.g. an outdoor midday stop.
+  // pause {from,to} blocks part of every day. outdoor:true applies Qatar's summer rule
+  // (Ministerial Decision 17 of 2021): no outdoor work 10:00-15:30, 1 June to 15 September.
+  // The separate 32.1 WBGT stop depends on a site reading and is not modelled.
   const DAY = 1440;
   const clock = (raw,label) => {
     const m = /^(\d{2}):(\d{2})$/.exec(String(raw ?? "")), t = m ? m[1]*60 + +m[2] : NaN;
     if (!(m && m[2] < 60 && t <= DAY)) bad("راجع الوقت في " + label + ".");
     return t;
   };
+  const summer = day => { const d = new Date(day*DAY*60000), m = d.getUTCMonth()*100 + d.getUTCDate(); return m >= 501 && m <= 815; };
   const stamp = t => new Date(t*60000).toISOString().slice(0,16);
   function schedule(input) {
     return checked(() => {
@@ -232,13 +235,16 @@
       if (to <= from) bad("نهاية الدوام لازم تكون بعد بدايته.");
       const off = input.off ?? [5];
       if (!Array.isArray(off) || !off.every(d => Number.isInteger(d) && d >= 0 && d < 7) || new Set(off).size > 6) bad("راجع أيام الإجازة.");
-      let windows = [[from,to]];
+      const without = (list,a,b) => list.flatMap(([x,y]) => [[x,Math.min(y,a)],[Math.max(x,b),y]].filter(([p,q]) => q > p));
+      let normal = [[from,to]];
       if (input.pause) {
         const a = clock(input.pause.from,"بداية التوقف"), b = clock(input.pause.to,"نهاية التوقف");
         if (b <= a) bad("راجع وقت التوقف.");
-        windows = [[from,Math.min(to,a)],[Math.max(from,b),to]].filter(([x,y]) => y > x);
-        if (!windows.length) bad("وقت التوقف يغطي الدوام كله.");
+        normal = without(normal,a,b);
+        if (!normal.length) bad("وقت التوقف يغطي الدوام كله.");
       }
+      const hot = input.outdoor ? without(normal,600,930) : normal;
+      if (!hot.length) bad("الدوام كله داخل وقت منع العمل الخارجي بالصيف. غيّر ساعات الدوام.");
       if (!Array.isArray(input.phases) || !input.phases.length || input.phases.length > 50) bad("أضف مراحل الشغل.");
       let now = at, worked = 0;
       const days = new Set(), phases = [];
@@ -250,7 +256,7 @@
         worked += left;
         while (left > 0) {
           const day = Math.floor(now/DAY), t = now - day*DAY;
-          const w = off.includes(new Date(day*DAY*60000).getUTCDay()) ? null : windows.find(([,y]) => t < y);
+          const w = off.includes(new Date(day*DAY*60000).getUTCDay()) ? null : (summer(day) ? hot : normal).find(([,y]) => t < y);
           if (!w) { now = (day+1)*DAY; continue; }
           now = day*DAY + Math.max(t,w[0]);
           begin ??= now;

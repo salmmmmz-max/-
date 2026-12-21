@@ -96,6 +96,13 @@ test('schedule: outdoor midday pause, late start and invalid input',()=>{
  const r=schedule({workers:1,start:'2026-07-01T06:00',from:'06:00',to:'18:00',pause:{from:'10:00',to:'15:30'},phases:[{hours:5}]});
  assert.equal(r.finish,'2026-07-01T16:30');
  assert.equal(schedule({workers:1,start:'2026-12-21T16:00',phases:[{hours:1}]}).phases[0].start,'2026-12-22T07:00');
+ // Qatar: outdoor work stops 10:00-15:30 from 1 June to 15 September, inclusive.
+ const out=(start,extra)=>schedule({workers:1,start,to:'17:00',outdoor:true,off:[],phases:[{hours:4}],...extra});
+ assert.equal(out('2026-06-01T07:00').finish,'2026-06-01T16:30');
+ assert.equal(out('2026-09-15T07:00').finish,'2026-09-15T16:30');
+ for(const day of ['2026-05-31','2026-09-16'])assert.equal(out(day+'T07:00').finish,day+'T11:00');
+ assert.equal(out('2026-07-01T07:00',{outdoor:false}).finish,'2026-07-01T11:00');
+ assert.equal(out('2026-07-01T07:00',{from:'10:00',to:'15:00'}).ok,false);
  const ok={workers:1,start:'2026-12-21T07:00',phases:[{hours:1}]};
  for(const bad of [{workers:0},{start:'2026-02-30T07:00'},{start:''},{from:'09:00',to:'08:00'},{from:'25:00'},{off:[0,1,2,3,4,5,6]},{off:'x'},
   {phases:[]},{phases:[{hours:0}]},{phases:[{hours:1,wait:-1}]},{pause:{from:'06:00',to:'16:00'}}]){
