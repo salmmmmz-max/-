@@ -283,17 +283,27 @@
  function mergeEvents(local,incoming){
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
-  // Two people decided differently on the same held movement: the local decision and balance stay, and the
-  // clash is reported. An incoming decision made after seeing the local one is a correction, so it is taken.
-  const mine=verdicts(local),ids=new Set(good.map(e=>e.id)),decisions=[];
-  const kept=good.filter(e=>{
-   const v=e.type==='settle'&&mine.get(e.ref);
-   if(!v||v.id===e.id||v.use===e.use||ids.has(v.id))return true;
-   if(!local.some(x=>x.id===e.id))decisions.push(e.ref);
-   return false;
-  });
-  const u=unique([...local,...kept]);
-  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...new Set(decisions)],invalid,held:sift(u.events).held.map(e=>e.id)};
+  // Two notebooks can decide differently on one held delivery. The local balance never moves on such a clash:
+  // the incoming movements that would move it wait aside for the person. A decision made after seeing the
+  // local one is a correction, so it is taken, unless stock already issued here depends on the old one.
+  const has=new Set(local.map(e=>e.id)),ids=new Set(good.map(e=>e.id)),mine=verdicts(local),theirs=verdicts(good),decisions=new Set(),aside=new Set();
+  const wait=(list,ref)=>{decisions.add(ref);for(const e of list)if(!has.has(e.id))aside.add(e.id)};
+  for(const [ref,t] of theirs){const v=mine.get(ref);if(v&&!has.has(t.id)&&v.use!==t.use&&!ids.has(v.id))wait(good.filter(e=>e.type==='settle'&&e.ref===ref),ref)}
+  const join=()=>unique([...local,...good.filter(e=>!aside.has(e.id))]);
+  const decided=new Map();
+  for(const e of join().events)if(e.type==='settle'){const d=decided.get(e.ref)||{site:e.site,key:e.key,uses:new Set()};d.uses.add(e.use);decided.set(e.ref,d)}
+  const onHand=(list,d)=>{const l=ledger(list,d.site);return l.ok?l.materials[d.key]?.onHand??0:0};
+  for(const [ref,d] of decided){
+   if(d.uses.size<2||onHand(local,d)<0||onHand(join().events,d)>=0)continue;
+   const here=e=>e.site===d.site&&e.key===d.key&&!has.has(e.id)&&!aside.has(e.id);
+   const changed=good.filter(e=>here(e)&&e.type==='settle'&&e.ref===ref);
+   // Either the decision is the news, or the issued stock is.
+   wait(changed.length&&mine.has(ref)&&verdicts(join().events).get(ref).use!==mine.get(ref).use?changed
+    :good.filter(e=>here(e)&&(['issue','return','return-supplier'].includes(e.type)||e.type==='adjust'&&e.qty<0)),ref);
+  }
+  const u=join();
+  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
+   pending:good.filter(e=>aside.has(e.id)),invalid,held:sift(u.events).held.map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
@@ -438,14 +448,18 @@
  // A damaged file must be refused as a whole. Never throws.
  function valid(state){
   try{return state==null||typeof state==='object'&&!Array.isArray(state)&&Array.isArray(state.events)&&state.events.every(e=>readEvent(e).ok)&&!unique(state.events).conflicts.length
-   &&Array.isArray(state.docs)&&state.docs.every(validDoc)&&new Set(state.docs.map(d=>d.id)).size===state.docs.length}
+   &&Array.isArray(state.docs)&&state.docs.every(validDoc)&&new Set(state.docs.map(d=>d.id)).size===state.docs.length
+   &&(state.pending==null||Array.isArray(state.pending)&&state.pending.every(x=>x&&readEvent(x.event).ok&&typeof x.done==='boolean')&&new Set(state.pending.map(x=>x.event.id)).size===state.pending.length)}
   catch{return false}
  }
  const none=()=>({events:[],docs:[]});
  // Restore: nothing local is replaced by unrelated content, and a second restore adds nothing.
  function mergeState(local,incoming){
-  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...m.conflicts,...m.decisions];
-  let added=m.added;
+  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...new Set([...m.conflicts,...m.decisions])];
+  let added=m.added,waiting=0;
+  // done: the person already looked at it and kept the local record. It is remembered, so it is not asked again.
+  const taken=new Set(m.events.map(e=>e.id)),pending=(a.pending||[]).filter(x=>!taken.has(x.event.id)),seen=new Set(pending.map(x=>x.event.id));
+  for(const x of [...m.pending.map(event=>({event,done:false})),...(b.pending||[])])if(!taken.has(x.event.id)&&!seen.has(x.event.id)){seen.add(x.event.id);pending.push(x);if(!x.done)waiting++;added++}
   const put=d=>{docs.push(d);added++};
   for(const d of b.docs){
    const i=docs.findIndex(x=>x.id===d.id),mine=docs[i];
@@ -458,7 +472,21 @@
    conflicts.push(d.id);
    if(!docs.some(x=>x.id===id))put(copyDoc);
   }
-  return {state:{events:m.events,docs},added,conflicts,decisions:m.decisions};
+  return {state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions};
+ }
+ // Movements set aside by a restore. take=true records them under the normal rules, all or nothing;
+ // take=false keeps the local record.
+ function review(state,ids,take,{at,eventId}){
+  const list=chronological((state.pending||[]).filter(x=>ids.includes(x.event.id)).map(x=>x.event));
+  let events=state.events;
+  if(take)for(const e of list){
+   // A decision is taken again here, by this person, now.
+   const r=record(events,e.type==='settle'?{...e,id:eventId(),at}:e);
+   if(!r.ok)return fail(r.error);
+   events=r.events;
+  }
+  const pending=state.pending.flatMap(x=>!ids.includes(x.event.id)?[x]:take&&x.event.type!=='settle'?[]:[{...x,done:true}]);
+  return {ok:true,error:'',state:{...state,events,pending}};
  }
  // The live document of a site: the newest approval that is not a restored copy.
  const current=(docs,site)=>docs.filter(d=>d.site===site&&!d.id.includes('~')).sort((x,y)=>y.at-x.at)[0]||null;
@@ -506,7 +534,7 @@
     events=r.events;
    }
   }
-  return {ok:true,error:'',doc:made.doc,state:{events,docs:[...s.docs.filter(d=>d!==old),made.doc]}};
+  return {ok:true,error:'',doc:made.doc,state:{...s,events,docs:[...s.docs.filter(d=>d!==old),made.doc]}};
  }
  // Text for the supplier: quantities asked for now, no prices, places or stock. lines: [{key,name,qty}].
  function supplierText(site,lines,packs,date=''){
@@ -545,5 +573,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
+ globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
 })();

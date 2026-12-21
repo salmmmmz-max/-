@@ -36,9 +36,9 @@
  const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site));
  // events: pass the stock log to export the additional order instead of the first draft.
  function csv(p,demo=false,date='',events=null){
-  if(!p.canExport)return '';
-  const extra=events&&Materials.purchase(p,events);
-  if(extra&&!extra.ok)return '';
+  // With a stock log the real balance decides. The stock typed in the takeoff can be old.
+  const extra=events&&p.ready&&Materials.purchase(p,events);
+  if(events?!extra||!extra.ok||!p.lines.length:!p.canExport)return '';
   const rows=[['المسودة','نوع الحصر','المادة','البنود','الاحتياج مع الهدر','الوحدة','المخزون','الناقص','الشراء','كمية الطلب','وحدة الطلب','حجم العبوة','سعر الوحدة ر.ق','قيمة تقديرية ر.ق','طريقة الطلب','الباقي بعد الشغل','إجمالي التوريد',...(extra?['بالطريق','المصروف على البنود']:[])]];
   if(extra)for(const x of extra.lines)rows.push([header(p,demo,date,'طلب شراء إضافي'),kinds[x.kind],x.name,x.source,x.need,x.unit,x.onHand,x.toBuy,
    x.qty===null?'عبوات مختلفة، حدّد الكمية':x.qty===0?'المتوفر واللي بالطريق يكفي':x.packs!==null?x.packs+' '+x.packLabel+' × '+x.pack+' '+x.unit:x.qty+' '+x.unit,
@@ -94,7 +94,7 @@
  function summary(p,demo){
   if(!p.groups.length)return '<div class="advise">ما فيه مواد جاهزة للطلب. أضف حصر باسم المادة في البند المفتوح.</div>';
   if(!p.ready)return `<div class="alert">باقي ${p.errors.length} للمراجعة قبل تجهيز المسودة.<br>${E(p.errors[0].reason)}</div>`;
-  if(!p.orders.length)return `<div class="advise">${p.excludedRows?'ما بقي طلب بعد الاستبعاد.':'المتوفر يكفي كل المواد المحسوبة.'}</div>`;
+  if(!p.lines.length||!tracked(p)&&!p.orders.length)return `<div class="advise">${p.excludedRows?'ما بقي طلب بعد الاستبعاد.':'المتوفر يكفي كل المواد المحسوبة.'}</div>`;
   const live=tracked(p),doc=live&&Materials.current(saved().docs,p.site),offer=live&&Materials.purchase(p,saved().events);
   if(live&&!offer.ok)return `<div class="alert">${E(offer.error)}</div>`;
   if(live&&!offer.asked)return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+(doc&&Materials.impact(doc,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
@@ -163,7 +163,7 @@
    });
    current={...resolve(info,{review,confirmedStock:verify.checked}),list};
    const byKey=new Map();
-   const whole=tracked(current)?'<small>حساب الحصر كامل. اللي ينطلب الحين تحت.</small>':'';
+   const whole=tracked(current)?'<small>حساب الحصر حسب الرصيد المكتوب فيه. اللي ينطلب الحين تحت.</small>':'';
    current.lines.forEach(x=>byKey.set(x.key,(byKey.get(x.key)||whole)+lineResult(x)));
    current.errors.forEach(x=>{if(x.key)byKey.set(x.key,'<small class="s11-warn">'+E(x.reason)+'</small>')});
    groups.forEach((g,i)=>$('#s11result'+i).innerHTML=byKey.get(g.key)||'<small>مستبعد من الطلب</small>');
@@ -173,7 +173,7 @@
   modal('طلب مواد الموقع',html,'',null,async(a,v)=>{
    if(a==='s11shelf'&&stores[+v])return stock(list,stores[+v]);
    if(a==='s11stock')return stock(list,info.site);
-   if(!current.canExport)return;
+   if(!(tracked(current)?current.ready&&current.lines.length:current.canExport))return;
    if(a==='s11approve')return approve(list,info.site,current);
    if(a==='s11copy')return copyText($('#message').value);
    if(a==='s11csv')return fileLink(new Blob([csv(current,demo,today(),tracked(current)?saved().events:null)],{type:'text/csv;charset=utf-8'}),'daftar-'+(demo?'demo-':'')+'materials-'+today()+'.csv');
@@ -221,11 +221,15 @@
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
   const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
+  const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
     ${held.map((e,i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small><div class="row wrapline">${e.type==='receive'?btn('s11count','وصلت فعلًا، احسبها','check','pale small',i):''}${btn('s11skip','لا تحسبها','x','quiet small',i)}</div></div>`).join('')}</section>`:''}
+   ${batches.map((list,i)=>`<section class="alert"><b>حركات من نسخة ثانية تخالف سجلك</b><p>رصيدك ما تغيّر. راجع اللي صار فعلًا ثم قرّر.</p>
+    ${list.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}<small>${e.type==='settle'?(e.use==='count'?'قرارها: محسوبة':'قرارها: غير محسوبة')+' · ':''}${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}
+    <div class="row wrapline">${btn('s11take','خذها من النسخة','check','pale small',i)}${btn('s11keep','خل سجلي مثل ما هو','x','quiet small',i)}</div></section>`).join('')}
    ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>موجود ${E(format(x.onHand))} ${x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
@@ -236,6 +240,11 @@
    ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
     if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
+    if(['s11take','s11keep'].includes(a)&&batches[v]){
+     const r=Materials.review(state,batches[v].map(e=>e.id),a==='s11take',{at:T(),eventId:uid});
+     if(!r.ok)return warn(r.error);
+     return save(r.state,()=>stock(list,siteName));
+    }
     const flip=a==='s11flip'&&settled[v];
     if(flip||['s11count','s11skip'].includes(a)&&held[v]){
      const e=flip?flip.e:held[v],use=flip?(flip.use==='count'?'skip':'count'):a==='s11count'?'count':'skip';
