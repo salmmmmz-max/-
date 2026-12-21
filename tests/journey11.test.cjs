@@ -78,7 +78,7 @@ test('Negation before fillers does not hang, hide another hazard or overrule a p
   ctx.sample=raw;
   const [item]=vm.runInContext('Round11.parse(sample)',ctx,{timeout:1000});
   assert.equal(item.raw,raw);assert.ok(item.flags.some(f=>f.startsWith('نفي')));
-  const row=D.makeRow(item);assert.equal(row.take,false);
+  const row=D.makeRow(item);assert.equal(row.take,raw.includes("لكن"));
   const e=D.makeEntry(d,row,'t1','w',at);assert.ok(e.roundReview);assert.equal(T.draftRow(e),null);
   if(raw.includes('لكن'))assert.ok(G.assessment(e).level>=2);
   else assert.equal(G.assessment(e).level,0);

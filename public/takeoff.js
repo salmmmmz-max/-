@@ -109,6 +109,7 @@ function quantities(b,index){
  const readRows=()=>$$('.measure').map(e=>Object.fromEntries([...e.querySelectorAll('input')].map(x=>[x.name==='rowname'?'name':x.name,x.value.trim()])));
  function read(){
   const item={kind:k,rows:readRows(),tools:tools.filter((z,i)=>field('tool'+i)?.checked)};
+  if(edit&&k==="paint"&&q.kind===k&&typeof q.thinnerName==="string")item.thinnerName=q.thinnerName;
   for(const key of ['name','coats','coverage','pack','waste','stock','price','thinner','thinnerPer','thinnerPack','thinnerStock','thinnerPrice'])if(field(key))item[key]=field(key).value.trim();
   return item;
  }
