@@ -90,5 +90,5 @@ function proofLabel(b){
  return 'توثيق قديم أو ناقص يحتاج مراجعة';
 }
 function missed(b){return !!b.hidden&&!!b.covered&&!proofValid(b)}
-globalThis.Flow=Object.freeze({fresh,states,types,methods,move,missed,proofLabel,proofValid,proofPresent});
+globalThis.Flow=Object.freeze({fresh,states,types,methods,move,validRetest,missed,proofLabel,proofValid,proofPresent});
 })();

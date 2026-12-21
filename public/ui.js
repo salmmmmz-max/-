@@ -87,7 +87,7 @@ function log(b,patch,text,photo=''){
  const at=Date.now(),archive=b.roundPhotoLive&&Object.hasOwn(patch,'before')&&patch.before!==b.before;
  // Keep the original round photo on the day it was attached, even after replacement.
  const history=archive?b.history.map((h,i)=>i?h:{...h,photo:b.before}):b.history;
- return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:at,history:[...history,{at,text,photo:archive?'':photo}]};
+ return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:Math.max(at,b.updated,b.created),history:[...history,{at,text,photo:archive?'':photo}]};
 }
 let beforeDetail=0;
 function home(t='home'){Walk11.reset();beforeDetail=0;tab=t;filter='active';needle='';focusId='';render();window.scrollTo(0,0)}

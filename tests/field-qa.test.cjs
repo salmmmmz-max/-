@@ -123,3 +123,16 @@ test('D6 home, report and detail preserve the chosen site after moving a round e
   assert.equal(markup,null);
  }
 });
+test('D3 lam plus definite article and complete alphanumeric site codes',()=>{
+ for(const name of ['للفيلا','وللفيلا','وللشقة']){
+  assert.ok(FieldCapture.parse(name+' ١٣ المطبخ فيه تسريب').site);
+  assert.ok(FieldCapture.parse('فيلا ١٢، المجلس رطب، '+name+' ١٣ السطح فيه تسريب').mixed);
+ }
+ for(const suffix of ['B','','-B','/B','ب']){
+  assert.ok(FieldCapture.parse('فيلا 12A، المجلس رطب، وفيلا 12'+suffix+' السطح فيه تسريب').mixed);
+ }
+ const same=FieldCapture.parse('فيلا 12A، المجلس فيه رطوبة، وفيلا١٢A السطح فيه تسريب');
+ assert.equal(same.site,'فيلا 12A');
+ assert.ok(FieldCapture.sameSite('فيلا١٢A',same.site));
+ assert.ok(!FieldCapture.sameSite('فيلا 12',same.site));
+});

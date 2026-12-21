@@ -38,7 +38,7 @@ function cardText(b){
   accepted?'تاريخ الاستلام — '+when(b.closed||b.updated):'',
   accepted&&b.inspectionResult?'نتيجة المختص — '+b.inspectionResult:'',
   b.reason&&!accepted?'سبب الإرجاع — '+b.reason:'',
-  b.alt?'التحقق البديل — '+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
+  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
    const r=Q.calc(q);
    return [q.name||Flow.types[q.kind],order(q,r),thinnerText(r),q.tools?.join('، ')].filter(Boolean).join(' · ');
   }).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
@@ -113,7 +113,7 @@ async function printBook(list,title){
 }
 function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
- const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:real,draft:draft||null,round:Quick11.snapshot().data};
+ const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
  fileLink(new Blob([JSON.stringify(obj)],{type:'application/json'}),'Daftar-'+today()+'.json');
  toast('النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
@@ -126,7 +126,8 @@ function restore(raw){
  const round=Quick11.snapshot(),incoming=raw.round||null;
  const roundMode=!incoming?'none':DB.equal(round.data,incoming)?'same':round.data?'conflict':'restore';
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
- const info=`<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
+ const checks=[...p.additions,...conflicts].filter(b=>b.state==='submitted'&&b.history.at(-1)?.previousClose).length;
+ const info=`${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
  ${conflicts.length?`<div class="advise"><b>${conflicts.length} بند بنفس الرقم ومحتوى مختلف</b>${names(conflicts)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>إذا ما اخترتها، تبقى بنودك الحالية فقط.</small></div>`:''}
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}

@@ -112,3 +112,40 @@ test('A round draft and a note draft coexist. Stale saves and failed batch write
  assert.equal((await a.load()).entries.length,2);assert.equal((await a.read('round11')).data,null);
  assert.equal(await a.read('draft'),draft);await assert.rejects(()=>b.walk({rev:1,data:d}),/الجولة/);
 });
+test('D7 review historical alternative signoffs without losing evidence or duplicating on replay',()=>{
+ const submitted=new Date(2026,11,22,11,2).getTime(),closed=submitted+60000;
+ const ok={...item,id:'ok',hidden:true,covered:submitted,submitted,closed,updated:closed,state:'accepted',
+  alt:Flow.methods[0],reference:'TEST-1',retestDate:'2026-12-22',retestResult:'سليم',before,after:before,
+  history:[...item.history,{at:closed,text:'استلام',photo:before}]};
+ const legacy={...ok,id:'legacy'};
+ delete legacy.retestDate;delete legacy.retestResult;
+ const entries=[ok,item,legacy,{...ok,id:'blank',retestResult:' '},...['2026-12-21','2026-12-23','2026-02-30'].map((retestDate,i)=>({...ok,id:'bad'+i,retestDate}))];
+ const raw=JSON.parse(JSON.stringify(backup({sites:['أ'],entries})));
+ const empty={sites:[],entries:[],rev:0};
+ const result=DB.merge(empty,DB.plan(raw,empty),false,false,()=>assert.fail()).next;
+ assert.equal(result.entries[0].state,'accepted');
+ assert.equal(result.entries[1].state,'open');
+ for(const b of result.entries.slice(2)){
+  assert.equal(b.state,'submitted');
+  assert.equal(b.history[1].photo,before);
+  assert.equal(b.reference,'TEST-1');
+  assert.equal(b.after,before);
+  assert.equal(Flow.move(b,{type:'accept',confirm:true},closed+1).ok,false);
+ }
+ assert.ok(DB.validate(backup(result)));
+ assert.equal(DB.plan(raw,result).same,entries.length);
+ assert.equal(raw.book.entries[2].state,'accepted');
+});
+test('clock rollback preserves the real event time and exportable measurements including old saves',()=>{
+ const log=vm.runInNewContext(src('ui')+'\nlog',{document:{querySelector:()=>({})},Date:{now:()=>5}});
+ const b=log(item,{items:[{kind:'paint',rows:[{l:50,w:1}]}]},'حصر');
+ assert.equal(b.history.at(-1).at,5);
+ assert.ok(DB.validate(backup({...local,entries:[b]})));
+ const broken={...b,updated:5};
+ const raw=backup({...local,entries:[broken]});
+ const repaired=DB.prepare(raw.book);
+ assert.ok(DB.validate(backup(repaired)));
+ assert.equal(repaired.entries[0].updated,12);
+ assert.equal(repaired.entries[0].history.at(-1).at,5);
+ assert.equal(DB.plan(raw,repaired).same,1);
+});

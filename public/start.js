@@ -61,7 +61,7 @@ document.addEventListener('click',e=>{
 });
 (async()=>{
  demoBook=sample();
- try{await DB.open();real=await DB.load()||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
+ try{await DB.open();real=DB.prepare(await DB.load())||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
  catch(err){console.error(err)}
  render();
  if('serviceWorker'in navigator&&window.isSecureContext){

@@ -121,13 +121,15 @@ jobs:
               page.locator('[data-a=quick11]:visible').first.click()
               page.locator('[name=qsite]').fill('QA')
               page.locator('[name=qmemo]').fill('المجلس فيه رطوبة')
-              page.wait_for_function("Quick11.snapshot().data?.memo==='المجلس فيه رطوبة'")
+              page.wait_for_function("async () => { const d=(await DB.read('round11'))?.data; return d?.site==='QA' && d.memo==='المجلس فيه رطوبة' }")
               page.wait_for_function("document.querySelector('#q11save')?.textContent.includes('على هالجهاز')")
               page.close()
               page=ctx.new_page()
               page.goto(url)
               page.wait_for_selector('[data-a=quick11]')
-              assert page.evaluate("Quick11.snapshot().data?.memo==='المجلس فيه رطوبة'")
+              page.locator('[data-a=quick11]:visible').first.click()
+              assert page.locator('[name=qsite]').input_value() == 'QA'
+              assert page.locator('[name=qmemo]').input_value() == 'المجلس فيه رطوبة'
               print('Offline reopen and draft passed on WebKit',browser.version)
               browser.close()
           PY

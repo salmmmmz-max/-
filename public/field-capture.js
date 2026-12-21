@@ -1,10 +1,10 @@
 (function(root){'use strict';
-const sitePattern='(?:ال)?(?:فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)\\s*(?:رقم\\s*)?[0-9٠-٩۰-۹]{1,8}(?![0-9٠-٩۰-۹])';
+const sitePattern='(?:ال)?(?:فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)\\s*(?:رقم\\s*)?[0-9٠-٩۰-۹]{1,8}(?![0-9٠-٩۰-۹])[\\p{L}\\p{N}]*(?:[-_./][\\p{L}\\p{N}]+)*';
 const head=new RegExp('^\\s*('+sitePattern+')(?:\\s*[،,:：]\\s*|\\s+)(?=\\S)','u');
-const sites=new RegExp('(?:^|[^\\p{L}\\p{N}])(?:و|ب|ل|وب)?\\s*('+sitePattern+')','gu');
+const sites=new RegExp('(?:^|[^\\p{L}\\p{N}])(?:وب|ولل|ول|لل|و|ب|ل)?\\s*('+sitePattern+')','gu');
 const norm=s=>s.normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا');
-const siteKey=s=>norm(s).trim().replace(/^(?:و)?(?:ب)?ال(?=فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)/u,'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
- .replace(/\s*(?:رقم\s*)?(?=\d+$)/u,'').replace(/\s+/g,' ');
+const siteKey=s=>norm(s).trim().replace(/^(?:و)?(?:بال|ال|لل)(?=فيلا|فل[ةه]|شقة|مبنى|بلوك|عمارة|برج)/u,'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))
+ .replace(/\s*(?:رقم\s*)?(?=\d)/u,'').replace(/\s+/g,' ');
 const sameSite=(left,right)=>siteKey(left)===siteKey(right);
 const tomorrow=/(?:^|\s)(?:و)?(?:باجر|باكر|بكره|بكرة|غدا)(?=\s|$)/u;
 const coverLead=/^(?:و\s*)?(?:(?:باجر|باكر|بكره|بكرة|غدا)\s+)?(?:ب?يغطون|ب?يسكرون|ب?يقفلون|ب?يتغطى|ب?ينغطى)(?=\s|$)/u;

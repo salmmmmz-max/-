@@ -134,6 +134,27 @@ const DB=(()=>{
    &&Array.isArray(b.items)&&b.items.every(i=>Q.calc(i).ok&&(!i.tools||Array.isArray(i.tools)&&i.tools.every(txt)))
    &&['due','who','point','criterion','note','reason','review','alt','reference'].every(k=>b[k]==null||txt(b[k])));
  }
+ // Normalize a copy on every entry path. Never manufacture a retest date
+ // from the import time, or change the timestamps in the original history.
+ function prepare(book){
+  if(!Array.isArray(book?.entries))return book;
+  const entries=book.entries.map(original=>{
+   let b=original;
+   if(!b||!Array.isArray(b.history))return b;
+   if(Number.isFinite(b.updated)&&Number.isFinite(b.created)){
+    const latest=b.history.reduce((t,h)=>Number.isFinite(h?.at)?Math.max(t,h.at):t,Math.max(b.created,b.updated));
+    if(latest!==b.updated)b={...b,updated:latest};
+   }
+   if(b.state!=='accepted'||!b.hidden||!b.covered||Flow.proofValid(b))return b;
+   if(Flow.methods.includes(b.alt)&&b.reference?.trim?.()&&b.retestResult?.trim?.()&&
+       Flow.validRetest(b.retestDate,b.submitted,b.closed))return b;
+   const text='استلام سابق يحتاج مراجعة · تحقق بديل ناقص أو تاريخه غير صالح';
+   const event={at:b.updated,text,previousClose:b.closed,method:b.alt,reference:b.reference,
+    retestDate:b.retestDate,retestResult:b.retestResult};
+   return {...b,state:'submitted',closed:0,history:[...b.history,event]};
+  });
+  return {...book,entries};
+ }
  function validate(raw){try{return !!check(raw)}catch{return false}}
  // Compare imported content as persisted JSON, regardless of key order.
  function equal(a,b){
@@ -147,6 +168,7 @@ const DB=(()=>{
   return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
  }
  function plan(raw,book,localDraft){
+  raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
@@ -180,5 +202,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
  }
- return {open,read,draft,load,put,walk,validate,plan,merge,equal};
+ return {open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();
