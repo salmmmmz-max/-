@@ -94,3 +94,54 @@ test('a tiny shift with huge hours answers at once with an Arabic error',()=>{
  assert.ok(Date.now()-at<500);
  assert.equal(schedule({workers:4,start:'2026-12-22T07:00',phases:[{hours:2000}]}).ok,true);
 });
+
+const M=globalThis.Materials,key=M?.key('paint','A');
+const room=[entry(1,{kind:'paint',name:'A',rows:[{l:50,w:1}],coats:2,coverage:5,pack:16})];
+const move=(id,at,type,qty,extra)=>({id,at,site:'أ',key,type,qty,...extra});
+test('C5 an old unlinked delivery never settles a later order',()=>{
+ const add=(list,e)=>{const r=M.record(list,e);assert.equal(r.ok,true,r.error);return r.events};
+ const early=add(add([],move('r',1,'receive',10)),move('o',2,'order',10));
+ for(const list of [early,[...early].reverse()]){
+  const [x]=M.remaining(plan(room),list).lines;
+  assert.deepEqual([x.onHand,x.onOrder,x.toBuy,x.packs],[10,10,0,0]);
+ }
+ const late=add(add([],move('o',2,'order',20)),move('r',3,'receive',10));
+ assert.deepEqual([M.remaining(plan(room),late).lines[0].onHand,M.remaining(plan(room),late).lines[0].onOrder],[10,10]);
+});
+test('C6 a restored movement linked to another site, material or a missing order is held, not counted',()=>{
+ const R=move('R',3,'receive',10,{order:'O'}),O=move('O',2,'order',10);
+ const hand=l=>M.ledger(l,'أ').materials[key]?.onHand??0;
+ for(const o of [{...O,site:'ب'},{...O,key:M.key('paint','B')},null])for(const file of [[R,o],[o,R]].map(l=>l.filter(Boolean))){
+  const m=M.mergeEvents([],file);
+  assert.deepEqual(m.held,['R']);assert.equal(hand(m.events),0);assert.deepEqual(M.ledger(m.events,'أ').held,['R']);
+ }
+ for(const file of [[R,O],[O,R]]){const m=M.mergeEvents([],file);assert.deepEqual(m.held,[]);assert.equal(hand(m.events),10)}
+});
+test('C7 swapping the thinner product flags the approved order even at the same quantity',()=>{
+ const q=name=>[entry(1,{...room[0].items[0],thinner:3,thinnerPer:16,thinnerPack:1,thinnerName:name})];
+ const {doc}=M.approve(plan(q('T1')),{id:'D',at:5});
+ const hit=M.impact(doc,q('T2'));
+ assert.equal(hit.affected,true);assert.equal(hit.orderChanged,true);
+ assert.deepEqual(hit.lines.map(x=>[x.name,x.oldNeed,x.newNeed]),[['T1',3.75,0]]);
+ assert.deepEqual(hit.uncovered.map(x=>[x.name,x.need]),[['T2',3.75]]);
+ const same=M.impact(doc,q('T1'));assert.deepEqual([same.affected,same.uncovered.length],[false,0]);
+});
+test('C8 a failed upgrade leaves the installed version complete, a retry moves all files together',async()=>{
+ const vm=require('node:vm'),code=fs.readFileSync(path.join(dir,'sw.js'),'utf8');
+ const D11='daftar-20261221-d11-11',stores=new Map([[D11,new Map([['https://x/field10.js','old'],['https://x/vision-client.js','old']])]]);
+ const open=async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u),put:async(u,v)=>{m.set(u,v)},delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url}))}};
+ let blocked='https://x/field10.js';const on={};
+ const res=url=>({ok:true,redirected:false,headers:{get:()=>''},clone:()=>({text:async()=>'sheetTitle'}),url});
+ const self={registration:{scope:'https://x/'},location:{origin:'https://x'},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
+ vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),Response,
+  fetch:async u=>{if(u===blocked)throw Error('offline');return res(u)}}));
+ const fire=n=>{let p;on[n]({waitUntil:x=>p=x});return p};
+ await assert.rejects(fire('install'));
+ assert.deepEqual([...stores.get(D11).values()],['old','old']);
+ blocked='';await fire('install');await fire('activate');
+ assert.equal(stores.has(D11),false);
+ const shell=[...stores].find(([n])=>n!=='daftar-vision-1')[1];
+ for(const f of ['field10.js','vision-client.js','materials.js','supply11.js'])assert.ok(shell.has('https://x/'+f),f);
+ const page=fs.readFileSync(path.join(dir,'notebook.html'),'utf8');
+ assert.ok(page.indexOf('materials.js')<page.indexOf('supply11.js'));
+});

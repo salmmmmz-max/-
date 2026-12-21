@@ -175,10 +175,10 @@
   for(const e of receipts){const o=linked(e);if(o)o.received=sum([o.received,e.qty])}
   for(const e of of('cancel')){const o=linked(e);if(o)o.cancelled=sum([o.cancelled,e.qty])}
   for(const o of orders){const left=sum([o.ordered,-o.cancelled,-o.received]);o.outstanding=Math.max(0,left);o.over=Math.max(0,-left)}
-  // A delivery with no order number closes the oldest open order first.
+  // A delivery with no order number closes the oldest open order placed before it, never a later one.
   for(const e of receipts)if(!linked(e)){
    let left=e.qty;
-   for(const o of orders){
+   for(const o of orders.filter(o=>o.at<=e.at)){
     const take=Math.min(left,o.outstanding);if(!take)continue;
     o.received=sum([o.received,take]);o.outstanding=minus(o.outstanding,take);left=minus(left,take);
    }
@@ -202,14 +202,21 @@
    outstanding:sum(orders.map(o=>o.outstanding)),issued:qty(of('issue')),returned:qty(of('return')),
    returnedSupplier:qty(of('return-supplier')),adjusted:qty(of('adjust')),overDelivered:over,unordered,orders,items,warnings};
  }
- // {ok, materials:{[key]: balance}, conflicts:[ids], invalid:[ids]}. Bad rows are listed, never counted.
+ // {ok, materials:{[key]: balance}, conflicts:[ids], invalid:[ids], held:[ids]}. Listed rows are never counted.
+ // A movement that names an order must match that order's site and material. Otherwise it is held for
+ // review and not counted: a restored file can carry links that record() would have refused.
+ function detached(list){
+  const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e]));
+  return list.filter(e=>{const o=e.order&&orders.get(e.order);return e.order&&!(o&&o.site===e.site&&o.key===e.key)});
+ }
  function ledger(events,site){
   const good=[],invalid=[];
   for(const e of Array.isArray(events)?events:[]){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
-  const u=unique(good),mine=u.events.filter(e=>e.site===site),materials=Object.create(null);
+  const u=unique(good),off=new Set(detached(u.events)),mine=u.events.filter(e=>e.site===site&&!off.has(e)),materials=Object.create(null);
+  const held=[...off].filter(e=>e.site===site).map(e=>e.id);
   try{for(const k of new Set(mine.map(e=>e.key)))materials[k]=balance(k,mine.filter(e=>e.key===k))}
-  catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid});throw e}
-  return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid};
+  catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held});throw e}
+  return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid,held};
  }
  const empty=k=>balance(k,[]);
  // Returns a new list, or a refusal that leaves the caller's list as it was.
@@ -244,7 +251,7 @@
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
   const u=unique([...local,...good]);
-  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid};
+  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid,held:detached(u.events).map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
@@ -305,7 +312,7 @@
  // The part of an item that decides quantity. Renaming a wall or typing ٥ for 5 is no change.
  function meaning(q){
   const paint=q.kind==='paint',n=v=>Q.num(v);
-  return JSON.stringify([q.kind,clean(q.name),blank(q.pack)?null:n(q.pack),val(q.waste),paint&&[val(q.coats,2),val(q.coverage,5),val(q.thinner)&&[val(q.thinner),n(mixBasis(q))],val(q.thinnerPack,20)],
+  return JSON.stringify([q.kind,clean(q.name),blank(q.pack)?null:n(q.pack),val(q.waste),paint&&[val(q.coats,2),val(q.coverage,5),val(q.thinner)&&[val(q.thinner),n(mixBasis(q)),thinnerName(q)],val(q.thinnerPack,20)],
    (q.rows||[]).map(r=>[r?.l,r?.w,r?.h,r?.n,r?.subtract].map((v,i)=>i===3?val(v,1):blank(v)?0:n(v)))]);
  }
  const belongs=(line,q)=>{
@@ -355,6 +362,16 @@
     }
    }
   }
+  // Measured after approval and not in this order at all, a swapped product for example.
+  const uncovered=[];
+  for(const b of live.values()){
+   if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
+   for(const [i,q] of (b.items||[]).entries()){
+    if(!Q.calc(q).ok||!clean(q.name))continue;
+    for(const [t,kind,name] of [['m',q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['t','thinner',thinnerName(q)]]:[])])
+     if(!used.has(t+b.id+'#'+i))uncovered.push({key:key(kind,name),kind,name,id:b.id,source:ref(b),unit:units[kind],need:quantity(kind,[q]).need});
+   }
+  }
   const affected=lines.filter(x=>x.changes.length).map(({line,changes,now})=>{
    const invalid=changes.some(c=>c.type==='invalid');
    const r=invalid?null:now.length?quantity(line.kind,now,{stock:line.stock,price:line.price}):{need:0,buy:0,packs:line.packs===null?null:0,ordered:0,cost:line.price===null?null:0};
@@ -362,7 +379,7 @@
     oldNeed:line.need,newNeed:r?.need??null,oldPacks:line.packs,newPacks:r?.packs??null,oldOrdered:line.ordered,newOrdered:r?.ordered??null,
     oldCost:line.cost,newCost:r?.cost??null,orderChanged:!r||r.ordered!==line.ordered,changes};
   });
-  return {id:doc.id,version:doc.version,site:doc.site,affected:!!affected.length,orderChanged:affected.some(x=>x.orderChanged),lines:affected};
+  return {id:doc.id,version:doc.version,site:doc.site,affected:!!affected.length,orderChanged:affected.some(x=>x.orderChanged),lines:affected,uncovered};
  }
  const affectedDocs=(docs,entries)=>docs.map(d=>impact(d,entries)).filter(x=>x.affected);
 

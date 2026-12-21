@@ -167,9 +167,11 @@
   if(!doc)return '';
   const now=Materials.impact(doc,list);
   const head=`<small>آخر طلب معتمد · نسخة ${doc.version} · ${E(when(doc.at))}</small>`;
+  const extra=now.uncovered.length?`<p><b>خارج الطلب المعتمد</b><br>${now.uncovered.map(x=>E(x.name+' · '+format(x.need)+' '+x.unit+' · '+x.source)).join('<br>')}</p>`:'';
+  if(!now.affected&&extra)return `<div class="alert">${head}${extra}</div>`;
   if(!now.affected)return `<div class="advise">${head}<br>القياسات ما تغيّرت من وقت الاعتماد. لا تكرر الطلب.</div>`;
   return `<div class="alert"><b>تغيّر الحصر بعد الاعتماد</b><br>${head}${now.lines.map(x=>`<p><b>${E(x.name)}</b> · ${x.newNeed===null?'حساب غير مكتمل':E(format(x.oldNeed))+' ← '+E(format(x.newNeed))+' '+x.unit}${x.orderChanged&&x.newOrdered!==null?' · الطلب '+E(format(x.oldOrdered))+' ← '+E(format(x.newOrdered))+' '+x.unit:' · الطلب نفسه'}
-    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source)).join('<br>')}</small></p>`).join('')}</div>`;
+    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source)).join('<br>')}</small></p>`).join('')}${extra}</div>`;
  }
  async function save(state,then){
   await commit({materials:state});then();
@@ -198,6 +200,7 @@
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
+   ${l.held.length?`<div class="alert">${l.held.length} حركة مربوطة بطلب ناقص أو لمادة أو موقع ثاني. ما انحسبت بالرصيد. إذا المادة وصلت فعلًا، سجّل استلامها من جديد.</div>`:''}
    ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>موجود ${E(format(x.onHand))} ${x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
@@ -229,7 +232,7 @@
    if(type==='adjust'&&diff===0)return warn('العدد مطابق للسجل، ما يحتاج تسوية.');
    if(type==='adjust'&&typed<0)return warn('العدد الفعلي ما يكون أقل من صفر.');
    const r=Materials.record(state.events,{id:uid(),at:T(),site:siteName,key:x.key,type,qty:diff,note:v.s11note||'',ref:v.s11ref||'',
-    order:type==='cancel'?v.s11order:type==='receive'&&waiting.length>1?v.s11order:''});
+    order:type==='cancel'?v.s11order:type==='receive'?waiting.find(o=>o.id===(v.s11order||waiting[0].id)&&typed<=o.outstanding)?.id||'':''});
    if(!r.ok)return warn(r.error);
    await save({...state,events:r.events},()=>{stock(list,siteName);if(r.warnings.length)warn(r.warnings.map(w=>w.text).join(' '))});
   },a=>{if(a==='s11back')stock(list,siteName)},el=>{
