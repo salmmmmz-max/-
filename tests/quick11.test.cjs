@@ -4,7 +4,7 @@ const src=name=>fs.readFileSync(path.join(__dirname,'../public',name+'.js'),'utf
 for(const k of ['visual-core','flow','field-guide','guard','orders','calc','lessons'])require('../public/'+k+'.js');
 const {Flow,Guard,VisualCore,Guide,Lessons,Q,Orders}=globalThis;
 const ctx=vm.createContext({document:{querySelector:()=>({})},Flow,Guard,VisualCore,Guide,Lessons,Q,Orders,console});
-const quick=vm.runInContext(src('ui')+'\n'+src('scan')+'\n'+src('quick11')+'\nQuick11',ctx);
+const quick=vm.runInContext(src('round11')+'\n'+src('ui')+'\n'+src('scan')+'\n'+src('quick11')+'\nQuick11',ctx);
 const DB=vm.runInContext(src('store')+'\nDB',ctx);
 const valid=b=>DB.validate({format:'daftar-field-1',book:{sites:[b.site],entries:[b]}});
 const row=(title,place='',kind='paint',flags=[])=>quick.makeRow({title,raw:title,place,kind,flags});
@@ -146,5 +146,25 @@ test('only positive wire hazards travel with the round after backup and restore'
   const {next}=DB.merge(empty,DB.plan(raw,empty,null),false,false,()=>assert.fail());
   assert.equal(next.entries.length,take?2:1);
   assert.equal(next.entries.some(x=>!!x.fieldWarning),risk,text);
+ }
+});
+test('negated wires cannot hide another confirmed hazard in either clause order, even on manual selection',()=>{
+ require('../public/round11.js');require('../public/field-capture.js');
+ for(const text of ['السلم بدون درابزين وبدون أسلاك مكشوفة','المدخل بدون أسلاك مكشوفة وفيه حفرة بدون غطاء',
+  'المدخل فيه حفرة بدون غطاء وبدون أسلاك مكشوفة','السلم بدون أسلاك مكشوفة وبدون درابزين']){
+  const rows=FieldCapture.parse('فيلا ١٢، المجلس فيه رطوبة، '+text).items.map(quick.makeRow);
+  assert.equal(rows.length,2,text);
+  assert.ok(rows[1].take,text);
+  for(const manual of [false,true]){
+   if(manual){rows[1].take=false;rows[1].take=true}
+   const entries=rows.filter(r=>r.take).map((r,i)=>({...make(r),id:'row'+i}));
+   const raw=JSON.parse(JSON.stringify({format:'daftar-field-1',book:{sites:[d.site],entries}}));
+   const empty={sites:[],entries:[],rev:0};
+   const {next}=DB.merge(empty,DB.plan(raw,empty,null),false,false,()=>assert.fail());
+   const b=next.entries[1];
+   assert.ok(b.fieldWarning&&b.roundReview,text);
+   assert.ok(Guard.assessment(b).level>=2,text);
+   assert.ok(!Flow.move(b,{type:'assign',who:'فني',criterion:'فحص'}).ok);
+  }
  }
 });

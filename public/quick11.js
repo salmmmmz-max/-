@@ -16,8 +16,14 @@ const Quick11=(()=>{
  function signals(r){
   const text=clean(r.raw+' '+r.title);
   const hold=r.flags?.some(t=>/شغل بينغط|عمل مخفي/.test(t))||/تغطي|تغطيه|قبل (?:الصب(?!غ)|الدفن|الردم|التبليط|الاغلاق|القفل)|بيتغط|مخفي|تحت البلاط|قبل ما (?:نصب|نغطي|نسكر)/.test(text);
-  const noWires=/بدون (?:اي )?(?:اسلاك|سلك) (?:كهرب(?:اء)? )?(?:مكشوف|عاري)/.test(text);
-  const risk=Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||!noWires&&(r.flags?.some(t=>t.includes('خطر محتمل'))||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(text));
+  // Only remove the negated phrase from classification. Keep the full original
+  // note for review and re-evaluate independent hazards on either side.
+  const negatedWire=/بدون (?:اي )?(?:اسلاك|سلك) (?:كهرب(?:اء)? )?(?:مكشوف|عاري)ه?/gu;
+  const remaining=text.replace(negatedWire,' ');
+  const danger=flag=>flag.includes('خطر محتمل');
+  const flagged=remaining===text?r.flags?.some(danger):
+   Round11.parse(remaining).some(part=>part.flags.some(danger));
+  const risk=Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||flagged||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(remaining);
   return {hold,risk};
  }
  function duplicate(d,r,index,entries){
