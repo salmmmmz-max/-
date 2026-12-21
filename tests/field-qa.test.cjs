@@ -171,3 +171,16 @@ test('D8 room separators are not site suffixes, distinct building codes stay int
   assert.equal(x.site,'فيلا '+code);
  }
 });
+test('D3 isolated code letters differ from bare numbers but are not room names',()=>{
+ for(const [a,b] of [['أ','ب'],['A','B']])for(const space of ['',' ','–','—']){
+  const prefix='فيلا ١٢'+space+a;
+  assert.ok(FieldCapture.parse(prefix+'، المجلس رطب، وفيلا ١٢'+space+b+' السطح تسريب').mixed);
+  assert.ok(FieldCapture.parse(prefix+'، المجلس فيه رطوبة، وفيلا 12 ' +b+' السطح فيه تسريب').mixed);
+  const x=FieldCapture.parse(prefix+'، المجلس فيه رطوبة، وفيلا 12'+space.trim()+a+' السطح فيه تسريب');
+  assert.equal(x.site,prefix);
+  assert.ok(FieldCapture.sameSite(x.site,'فيلا12'+space.trim()+a));
+  assert.ok(!FieldCapture.sameSite(x.site,'فيلا 12'));
+ }
+ for(const room of ['المجلس فيه رطوبة','WC فيه تسريب','AC ما يبرد','و المجلس فيه رطوبة'])
+  assert.equal(FieldCapture.parse('فيلا 12 '+room).site,'فيلا 12');
+});
