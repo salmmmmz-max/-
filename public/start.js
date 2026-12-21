@@ -30,7 +30,7 @@ async function click(a,v,el){
  case 'nav':return home(v);
  case 'back':focusId='';render();window.scrollTo(0,beforeDetail);return Walk11.resume();
  case 'quick11':return Quick11.open();
- case 'round11':return Quick11.summary(v);
+ case 'round11':return Quick11.summary(v,el.dataset.site);
  case 'walk11':return Walk11.open(inSite(),site);
  case 'daily11':return Daylog11.open(inSite(),site);
  case 'dispatch11':return Dispatch11.open(inSite(),site);

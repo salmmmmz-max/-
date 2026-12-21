@@ -80,7 +80,7 @@ def run(browser, device):
     click(page, "quick11")
     memo = page.locator("[name=qmemo]")
     page.locator("[name=qsite]").fill("فيلا ١٢")
-    memo.fill("فيلا ١٣ المطبخ فيه تسريب")
+    memo.fill("الفيلا ١٣ المطبخ فيه تسريب")
     submit(page)
     page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
     assert not snap(page)["rows"]
@@ -129,6 +129,27 @@ def run(browser, device):
     page.wait_for_function("all().length===3")
     assert page.evaluate("all().every(b=>b.site==='فيلا ١٢') && all()[2].roundHold")
     assert page.evaluate("all()[0].before") == original["rows"][0]["before"]
+    page.locator("#form [data-a=view]").first.click()
+    click(page, "edit")
+    page.locator("[name=site]").fill("فيلا ١٣")
+    submit(page)
+    page.wait_for_function("all()[0].site==='فيلا ١٣'")
+    click(page, "round11")
+    assert page.locator("#form [data-a=view]").count() == 1
+    click(page, "close")
+    click(page, "back")
+    page.locator("#scope").select_option("فيلا ١٢")
+    click(page, "round11")
+    assert page.locator("#form [data-a=view]").count() == 2
+    click(page, "close")
+    page.locator('[data-a=nav][data-v=report]').first.click()
+    click(page, "round11")
+    assert page.locator("#form [data-a=view]").count() == 2
+    page.evaluate("() => { window.print = () => window.printed=true }")
+    click(page, "print")
+    page.wait_for_function("window.printed === true")
+    assert page.locator("#paper img").count() == 0
+    assert "فيلا ١٣" not in page.locator("#paper").text_content()
     page.context.close()
 
 

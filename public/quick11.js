@@ -57,18 +57,20 @@ const Quick11=(()=>{
   const latest=list.filter(b=>b.roundId&&!b.importedFrom).sort((a,b)=>b.created-a.created)[0];
   return (!activeDemo&&problem?'<div class="alert" role="alert">ما انحفظت آخر تغييرات مسوّدة الجولة على الجهاز. لا تحدّث الصفحة. ارجع للجولة واحفظ البنود أو انسخ نصّك. '+E(problem.message)+'</div>':'')+`<div class="q11tools">${link('walk11','المسار','pin','فحوص كل غرفة')}${link('dispatch11','التكليف','user','حسب المسؤول')}${link('supply11','المواد','box','طلب المشتريات')}${link('daily11','اليومية','report','تقرير كل يوم')}</div>
   <div class="q11links">${report?btn('quick11',hasDraft()?'كمّل الجولة':'جولة سريعة','home','pale small'):btn('new','ملاحظة جديدة','plus','pale small')}
-  ${latest?btn('round11','آخر جولة · '+list.filter(x=>x.roundId===latest.roundId&&x.site===latest.site).length,'hist','quiet small',latest.roundId):hasDraft()?`<small>مسوّدة · ${E(data().site||'بدون موقع')}</small>`:`<small>${report?'الأدوات تشمل كل حالات الموقع':'سجّل عدّة بنود من «جولة سريعة»'}</small>`}</div>`;
+  ${latest?btn('round11','آخر جولة · '+list.filter(x=>x.roundId===latest.roundId&&x.site===latest.site).length,'hist','quiet small',latest.roundId,'data-site="'+E(latest.site)+'"'):hasDraft()?`<small>مسوّدة · ${E(data().site||'بدون موقع')}</small>`:`<small>${report?'الأدوات تشمل كل حالات الموقع':'سجّل عدّة بنود من «جولة سريعة»'}</small>`}</div>`;
  }
  function context(b){
-  return `<div class="q11src">${btn('round11','بنود نفس الجولة','home','pale small',b.roundId)}
+  return `<div class="q11src">${btn('round11','بنود نفس الجولة','home','pale small',b.roundId,'data-site="'+E(b.site)+'"')}
    ${b.roundReview?`<p class="alert">راجع الملاحظة قبل التكليف. ${E(b.roundFlags)}</p>`:''}
    ${b.roundHold&&b.state==='open'?'<p class="advise">تذكّر فحص العمل قبل التغطية.</p>':''}
    ${b.roundRaw&&b.note!==b.roundRaw?`<details><summary>النص الأصلي</summary>${E(b.roundRaw)}</details>`:''}</div>`;
  }
- function summary(id,justSaved=false){
-  const rows=all().filter(b=>b.roundId===id&&!b.importedFrom),first=rows.find(b=>b.id===focusId)||rows[0];
-  if(!first)return toast('ما فيه بنود أصلية لهالجولة.');
-  const group=rows.filter(b=>b.site===first.site),n=group.filter(b=>b.state!=='accepted'&&Guard.assessment(b).level).length;
+ function summary(id,owner,justSaved=false){
+  // A round can span sites after an edit. Never infer its owner from row order.
+  const group=all().filter(b=>owner&&id&&b.site===owner&&b.roundId===id&&!b.importedFrom);
+  const first=group[0];
+  if(!first)return toast('ما فيه بنود أصلية لهالجولة في الموقع المحدّد.');
+  const n=group.filter(b=>b.state!=='accepted'&&Guard.assessment(b).level).length;
   const make=(a,t,icon)=>btn(a,t,icon,'pale small');
   modal(justSaved?'انحفظت الجولة':'بنود الجولة',`<section class="q11stat"><b>${E(first.site)} · البنود ${group.length}</b><small>${when(first.created)}</small>
    <p>الأماكن ${new Set(group.map(b=>norm(b.place)).filter(Boolean)).size} · مراجعة النص ${group.filter(b=>b.roundReview).length} · التنبيهات ${n}</p></section>
@@ -79,7 +81,7 @@ const Quick11=(()=>{
    ${btn('print','طباعة الجولة أو PDF','report','outline full')}`,'',null,(a,v)=>{
     if(a==='print'){closeSheet();return printBook(group,first.site)}
     closeSheet();
-    if(a==='view')return openEntry(v);
+    if(a==='view')return group.some(b=>b.id===v)?openEntry(v):undefined;
     const ls=all().filter(x=>x.site===first.site);
     if(a==='send')return Dispatch11.open(group,first.site,group.map(x=>x.id));
     if(a==='daily')return Daylog11.open(ls,first.site);
@@ -367,7 +369,7 @@ const Quick11=(()=>{
     progress('أحفظ الجولة…');await stage();
     await commit({entries:[...entries,...book().entries],sites:[...new Set([owner,...book().sites])]},false,{rev,data:next});
     if(!demo){rev++;problem=null}
-    ending=true;setData(next);closeSheet();site=owner;home();summary(id,true);
+    ending=true;setData(next);closeSheet();site=owner;home();summary(id,owner,true);
    }finally{writing=false;if(lock&&!ending)finish(-1)}
   }
   draw();if(!demo&&problem)touched();

@@ -82,3 +82,44 @@ for(const [size,packs,expected] of [[1,4,'4 عبوة × 1 لتر'],[20,1,'1 عب
   }
  });
 }
+test('D3 Arabic articles and attached conjunctions cannot hide a different villa',()=>{
+ for(const word of ['الفيلا','والفيلا','بالفيلا','وبالفيلا']){
+  assert.equal(FieldCapture.parse('فيلا ١٢، المجلس فيه رطوبة، '+word+' ١٣ السطح فيه تسريب').mixed,true);
+  const single=FieldCapture.parse(word+' ١٣ المطبخ فيه تسريب');
+  assert.ok(FieldCapture.sameSite(single.site,'فيلا13'));
+  assert.ok(!FieldCapture.sameSite(single.site,'فيلا12'));
+  assert.ok(!FieldCapture.sameSite(single.site,'برج13'));
+ }
+});
+test('D6 home, report and detail preserve the chosen site after moving a round entry',async()=>{
+ const entries=['A','B'].map((id,index)=>({...job,id,roundId:'round',site:'فيلا '+(13-index),title:id,
+  before:id+'Primary',history:[{text:'صورة إضافية من الجولة',photo:id+'Extra'}]}));
+ for(const list of [entries,[...entries].reverse()]){
+  let route,handle,markup,packet;
+  const paper={},empty=()=>'';
+  const ctx={activeDemo:false,all:()=>list,focusId:'',Flow,Guard,E:String,I:empty,when:empty,day:empty,norm:String,
+   toast:empty,closeSheet:empty,entryRow:b=>b.id,btn:(a,t,i,c,v,extra)=>{if(a==='round11')route={v,extra};return ''},
+   modal:(title,html,x,y,callback)=>{markup=html;handle=callback},
+   Dispatch11:{open:(group,site,ids)=>{packet={group,site,ids}}},
+   $:()=>paper,$$:()=>[],window:{print:empty},countState:()=>0};
+  const quick=vm.runInNewContext(['quick11','out'].map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n')+'\nQuick11',ctx);
+  for(const target of entries)for(const from of ['home','report','detail']){
+   route=undefined;
+   if(from==='detail')quick.context(target);else quick.panel([target],from==='report');
+   const chosen=/data-site="([^"]+)"/.exec(route.extra)?.[1];
+   quick.summary(route.v,chosen);
+   assert.ok(markup.includes(target.site));
+   assert.equal(chosen,target.site);
+   handle('send');
+   assert.equal(packet.site,target.site);
+   assert.deepEqual(Array.from(packet.ids),[target.id]);
+   await handle('print');
+   for(const b of entries)for(const image of [b.before,b.history[0].photo])
+    assert.equal(paper.innerHTML.includes(image),b===target);
+  }
+  markup=null;
+  quick.summary('round','missing');
+  quick.summary('round');
+  assert.equal(markup,null);
+ }
+});
