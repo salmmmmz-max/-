@@ -59,5 +59,30 @@ function apply(b,v){
  return Fusion8.protect(b,{...b,tag:key,first:key,second:second||null,caution:caution===key?null:caution,
   findings,duel:null,rule:'d10-field'});
 }
-globalThis.Field10=Object.freeze({read,needs,apply});
+// D12. Do not name a sign that the whole-image reader itself ranks below "no sign".
+// Plain concrete with air holes, tie holes or board joints was often named honeycomb or
+// broken tile this way. The result is a question that keeps the sign first, never a clearance.
+// Cracks and peeling keep their own readers, and any hazard candidate leaves this rule unused.
+const doubtful=new Set(['honeycomb','brokenTile','mold','efflorescence','stain','corrosion']);
+const equipment=['socket','panel','pump','hvac'];
+const clean=b=>!!b&&!b.manual&&!b.danger&&!b.retake&&!b.answer&&!b.marks?.length&&!b.caution&&!b.review&&
+ ![b.tag,b.first,b.second].some(k=>hazard(k)||equipment.includes(k))&&!(b.findings||[]).some(f=>f.risk);
+function doubt(b,v,maps){
+ if(!clean(b)||!finite(v))return b;
+ // The local crack map uses its own calibrated "high" level. A visible line stays on the result
+ // when a whole-image reader calls the wall plain or names another surface sign instead.
+ const line=(maps||[]).find(m=>m.key==='crack'&&m.value>=m.high&&Field7.validBox(m.box));
+ const mark=line&&{key:'crack',box:{...line.box},risk:false};
+ if(b.tag==='unsure'&&b.first==='crack'&&line)
+  return {...b,tag:'crack',duel:null,findings:[{...mark,status:'matches-tag',review:false}],rule:'d12-line'};
+ if(!doubtful.has(b.tag))return b;
+ if(v.control>v[b.tag]){
+  const second=line?b.tag:b.second&&b.second!==b.tag?b.second:'other';
+  return {...b,tag:'unsure',first:line?'crack':b.tag,second,duel:null,findings:line?[{...mark,status:'suspected',review:true}]:[],rule:'d12-doubt'};
+ }
+ const old=b.findings||[];
+ if(!line||old.length>=3||old.some(f=>f.key==='crack'))return b;
+ return {...b,findings:[...old,{...mark,status:'suspected',review:true}]};
+}
+globalThis.Field10=Object.freeze({read,needs,apply,doubt});
 })();

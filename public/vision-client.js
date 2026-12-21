@@ -48,18 +48,9 @@ const Vision=(()=>{
    if(parts.length===3&&parts.every(Number.isFinite))r.detail={result:Expert.decide(r.scores,parts),regions:r.regions};
    else r.incomplete=true;
   }
-  r.previous=Expert.verdict(r.scores,r.detail,null);
-  r.result=FieldVote.select(r.previous,r.wider);
-  r.baseline=Gulf.apply(r.result,r.regional);
-  r.d7=Field7.apply(r.baseline,r.regional,r.spatial);
-  r.d8=Fusion8.apply(r.d7,r.fusion,r.spatial);
-  r.version=r.reduced?'D7':r.fine?'D9.1':r.paired?'D9':'D8';
-  r.d9=r.paired?Decision9.apply(r.d8,r.paired,r.spatial):r.d8;
-  r.result=r.fine?Detail91.apply(r.d9,r.fine,r.spatial?.maps||r.detailMaps):r.d9;
-  r.d91=r.result;
-  if(r.fine&&r.scene){
+  assess(r);
+  if(r.whole10){
    const parts=[];
-   r.whole10=Field10.apply(r.d91,r.scene);
    // Only the two wide-view candidates use the extra passes. A manual crop
    // uses coordinates relative to itself and never starts another scout.
    if(!focus&&!r.regions?.length&&Math.min(w,h)>=260&&Field10.needs(r.d91,r.scene)){
@@ -84,21 +75,38 @@ const Vision=(()=>{
     }catch{r.incomplete=true;parts.length=0}
     finally{if(work)work.width=work.height=1}
    }
-   r.version='D10';
-   const anchorBase=r.whole10.findings==null?{...r.whole10,findings:[]}:r.whole10;
-   const anchored=parts.length?Anchor10.attach(anchorBase,parts):anchorBase;
-   r.result=anchored===anchorBase?r.whole10:anchored;
-   const areas=parts.map(p=>p.box);
-   if(areas.length)r.detail={result:r.result,regions:areas,automatic:true};
+   anchor(r,parts);
   }
-  delete r.scene;
-  delete r.detailMaps;delete r.fine;
-  delete r.paired;
-  delete r.fusion;
-  delete r.spatial;
-  delete r.regional;
+  return finish(r);
+ }
+ // The decision chain has no DOM or worker calls, so tests can replay saved scores.
+ // Every stage may only relabel within its own guards. The whole image names the sign.
+ function assess(r){
+  r.previous=Expert.verdict(r.scores,r.detail,null);
+  r.result=FieldVote.select(r.previous,r.wider);
+  r.baseline=Gulf.apply(r.result,r.regional);
+  r.d7=Field7.apply(r.baseline,r.regional,r.spatial);
+  r.d8=Fusion8.apply(r.d7,r.fusion,r.spatial);
+  r.version=r.reduced?'D7':r.fine?'D9.1':r.paired?'D9':'D8';
+  r.d9=r.paired?Decision9.apply(r.d8,r.paired,r.spatial):r.d8;
+  r.result=r.fine?Detail91.apply(r.d9,r.fine,r.spatial?.maps||r.detailMaps):r.d9;
+  r.d91=r.result;
+  if(r.fine&&r.scene)r.whole10=Field10.doubt(Field10.apply(r.d91,r.scene),r.scene,r.spatial?.maps||r.detailMaps);
+  return r;
+ }
+ // Crops may add a box to the whole-image result, never a different name.
+ function anchor(r,parts){
+  r.version='D10';
+  const anchorBase=r.whole10.findings==null?{...r.whole10,findings:[]}:r.whole10;
+  const anchored=parts.length?Anchor10.attach(anchorBase,parts):anchorBase;
+  r.result=anchored===anchorBase?r.whole10:anchored;
+  const areas=parts.map(p=>p.box);
+  if(areas.length)r.detail={result:r.result,regions:areas,automatic:true};
+  return r;
+ }
+ function finish(r){
   if(r.result!==r.previous)r.detail={...r.detail,result:r.result};
-  delete r.wider;
+  for(const k of ['scene','detailMaps','fine','paired','fusion','spatial','regional','wider'])delete r[k];
   return r;
  }
  async function online(feat){
@@ -110,5 +118,5 @@ const Vision=(()=>{
    VisualCore.rank(r.scores);return r.scores;
   }finally{clearTimeout(timer)}
  }
- return Object.freeze({inspect,online,release});
+ return Object.freeze({inspect,online,release,assess,anchor,finish});
 })();
