@@ -241,10 +241,10 @@ const Quick11=(()=>{
    if(!d.memo.trim())return warn('اكتب ملاحظاتك أو اختر صور من الألبوم.');
    const capture=typeof FieldCapture==='undefined'?{site:'',items:Round11.parse(d.memo)}:FieldCapture.parse(d.memo);
    if(capture.mixed)return warn('في النص أكثر من موقع. قسّمه على جولتين قبل الحفظ.');
-   if(capture.site&&d.site.trim()&&clean(d.site).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))!==clean(capture.site).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15))){
+   if(capture.site&&d.site.trim()&&!FieldCapture.sameSite(d.site,capture.site)){
     field('qsite').focus();return warn('النص يقول «'+capture.site+'». راجع خانة الموقع أو عدّل النص؛ ما حفظنا أي بند.');
    }
-   if(capture.site&&!d.site.trim())d.site=capture.site;
+   if(capture.site&&!d.site.trim())d.site=book().sites.find(s=>FieldCapture.sameSite(s,capture.site))||capture.site;
    const parsed=capture.items;
    if(!parsed.length)return warn('ما وضح النص. اكتب كل ملاحظة بسطر.');
    if(parsed.length+d.rows.length>70)return warn('خلّ الجولة إلى ٧٠ بند. جزّئ النص على جولتين، ما حذفنا شي.');

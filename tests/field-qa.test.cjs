@@ -54,3 +54,31 @@ test('Print only extra photos attached to this round entry, not historical evide
  const b={history:[{text:'صورة إضافية من الجولة',photo:'a'},{text:'إرجاع',photo:'private'},{text:'صورة إضافية من الجولة',photo:'b'}]};
  assert.deepEqual(Array.from(photos(b)),['a','b']);
 });
+test('D3 identify compact and unpunctuated sites, deduplicate by type and digits',()=>{
+ assert.equal(FieldCapture.parse('فيلا١٢، المجلس فيه رطوبة، وفيلا١٣ السطح فيه تسريب').mixed,true);
+ assert.equal(FieldCapture.parse('فيلا ١٣ المطبخ فيه تسريب').site,'فيلا ١٣');
+ const same=FieldCapture.parse('فيلا 12، المجلس فيه رطوبة، وفيلا ١٢ السطح فيه تسريب');
+ assert.equal(same.site,'فيلا 12');
+ assert.equal(same.items.length,2);
+ assert.ok(FieldCapture.sameSite('فيلا 12','فيلا۱۲'));
+ assert.ok(!FieldCapture.sameSite('فيلا 12','برج 12'));
+ assert.ok(!FieldCapture.sameSite('فيلا 12','فيلا ١٣'));
+});
+require('../public/calc.js');
+for(const [size,packs,expected] of [[1,4,'4 عبوة × 1 لتر'],[20,1,'1 عبوة × 20 لتر'],[1,0,'المتوفر يكفي'],[undefined,1,'1 عبوة × 20 لتر']]){
+ test('D5 summary, report and card share thinner purchase '+size+' / '+packs,()=>{
+  const q={kind:'paint',rows:[{l:50,w:1}],coats:2,coverage:5,pack:16,thinner:3};
+  const calc=()=>({...Q.calc(q),thinnerPack:size,thinnerPacks:packs});
+  const b={...job,items:[q]},app={},empty=()=>'';
+  const src=['takeoff','out'].map(name=>fs.readFileSync('public/'+name+'.js','utf8')).join('\n');
+  const [summary,share]=vm.runInNewContext(src+'\nreports();[summaryQty(q),cardText(b)]',{
+   Q:{calc,fmt:Q.fmt},Flow,Guard,app,b,q,inSite:()=>[b],site:'',siteSelect:empty,btn:empty,E:String,
+   countState:()=>0,awaitingCover:()=>false,I:empty,entryRow:empty,Quick11:{panel:empty}
+  });
+  for(const text of [app.innerHTML,summary,share]){
+   assert.ok(text.includes(expected),text);
+   assert.ok(text.includes('3.75'),text);
+   if(size===1)assert.ok(!text.includes('20 لتر'),text);
+  }
+ });
+}

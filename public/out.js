@@ -38,7 +38,10 @@ function cardText(b){
   accepted?'تاريخ الاستلام — '+when(b.closed||b.updated):'',
   accepted&&b.inspectionResult?'نتيجة المختص — '+b.inspectionResult:'',
   b.reason&&!accepted?'سبب الإرجاع — '+b.reason:'',
-  b.alt?'التحقق البديل — '+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>(q.name||Flow.types[q.kind])+' · '+order(q)+(q.thinner&&Q.calc(q).thinnerLiters?' + '+Q.calc(q).thinnerPacks+' عبوة ثينر':'')+(q.tools?.length?' · '+q.tools.join('، '):'')).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
+  b.alt?'التحقق البديل — '+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
+   const r=Q.calc(q);
+   return [q.name||Flow.types[q.kind],order(q,r),thinnerText(r),q.tools?.join('، ')].filter(Boolean).join(' · ');
+  }).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
 }
 async function shareCard(b){
  const photo=b.state==='accepted'?b.after:await markedPhoto(b);
@@ -81,7 +84,7 @@ function reports(){
  <small>يشمل التقرير الصور ونتائج الفحص والحصر وسجل المتابعة. راجع التفاصيل قبل مشاركته.</small></div>
  ${fieldStats(list)}
  <div class="panel space"><h3>${I('box')} الحصر لكل بند</h3>
- ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(q.name||Flow.types[q.kind])}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${r.thinnerLiters?`<small>ثينر · ${r.thinnerPacks} عبوة من 20 لتر</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${r.cost!==null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
+ ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(q.name||Flow.types[q.kind])}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${r.thinnerLiters?`<small>${E(thinnerText(r))}</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${r.cost!==null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
  ${lines.length?`<div class="line"><b>إجمالي المسعّر (${prices.length} من ${lines.length})</b><b>${fm(prices.reduce((a,l)=>a+l.r.cost,0))} ر.ق</b></div><small>كل حسبة مستقلة. راجع المخزون المشترك قبل الطلب. الإجمالي للمواد الرئيسية المسعّرة فقط.</small>`:''}</div>
  <div class="list">${list.map(b=>entryRow(b)).join('')}</div>`:`<div class="panel empty">${I('report',34)}ما فيه بنود ضمن اختيارك.${btn('nav','الرجوع للمتابعة','','pale','home')}</div>`}`;
 }

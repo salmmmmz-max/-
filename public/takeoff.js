@@ -8,9 +8,15 @@ function order(q,r=Q.calc(q)){
  if(!r.ok)return r.error;
  return !r.buy?'المتوفر يكفي':r.packs!==null?fm(r.packs)+' '+(r.packLabel||packName(q.kind))+' × '+fm(r.pack)+' '+r.unit:fm(q.kind==='count'?Math.ceil(r.buy):r.buy)+' '+r.unit;
 }
+function thinnerText(r){
+ if(!r.thinnerLiters)return '';
+ // D11 always purchased 20 L. New engines return the product's pack size.
+ const purchase=r.thinnerPacks?fm(r.thinnerPacks)+' عبوة × '+fm(r.thinnerPack??20)+' لتر':'المتوفر يكفي';
+ return 'خلط الثينر '+fm(r.thinnerLiters)+' لتر · الشراء '+purchase;
+}
 function summaryQty(q){
  const r=Q.calc(q);if(!r.ok)return r.error;
- return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),r.thinnerLiters?'ثينر '+fm(r.thinnerLiters)+' لتر ('+r.thinnerPacks+' × '+(r.thinnerPack??20)+' لتر)':'',r.cost!==null?fm(r.cost)+' ر.ق':''].filter(Boolean).join(' — ');
+ return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),thinnerText(r),r.cost!==null?fm(r.cost)+' ر.ق':''].filter(Boolean).join(' — ');
 }
 function crewText(v){
  const c=Q.crew(v);if(!c.ok)return c.error;
@@ -117,7 +123,7 @@ function quantities(b,index){
   $('#result').innerHTML=r.ok?`<div class="row"><strong>المطلوب للشراء</strong><b>${E(order(v,r))}</b></div>
    <p>الصافي ${E(fm(r.net))} ${measured(k)} · الاستهلاك مع الهدر ${E(fm(r.need))} ${r.unit} · المتوفر ${E(fm(r.stock))} ${r.unit} · الناقص ${E(fm(r.buy))} ${r.unit}</p>
    ${r.surplus!=null?`<p>الفائض بعد الاستخدام ${E(fm(r.surplus))} ${r.unit}</p>`:''}
-   ${r.thinnerLiters?`<p>خلط الثينر ${E(fm(r.thinnerLiters))} لتر · الشراء ${E(fm(r.thinnerPacks))} عبوة × ${E(fm(r.thinnerPack??20))} لتر${r.thinnerCost!=null?' · '+E(fm(r.thinnerCost))+' ر.ق':''}</p>`:''}
+   ${r.thinnerLiters?`<p>${E(thinnerText(r))}${r.thinnerCost!=null?' · '+E(fm(r.thinnerCost))+' ر.ق':''}</p>`:''}
    ${warnings.length?`<p class="alert">راجع الفاصلة: ${warnings.map(w=>E(w.label+' = '+w.raw)).join('، ')}. استخدم النقطة أو الفاصلة العشرية «٫».</p>`:''}
    ${explanation?.ok?`<details><summary>كيف طلع الحساب؟</summary>${explanation.lines.map(l=>'<p>'+E(l.text)+'</p>').join('')}</details>`:''}
    ${r.cost!==null?`<p>قيمة المادة الرئيسية ${E(fm(r.cost))} ر.ق</p>`:''}`:'النتيجة تظهر بعد إكمال القياسات الصحيحة.';

@@ -79,7 +79,12 @@ def run(browser, device):
     page = prepared(browser, device)
     click(page, "quick11")
     memo = page.locator("[name=qmemo]")
-    memo.fill("فيلا ١٢ المجلس رطوبة وفيلا 13 السطح تسريب")
+    page.locator("[name=qsite]").fill("فيلا ١٢")
+    memo.fill("فيلا ١٣ المطبخ فيه تسريب")
+    submit(page)
+    page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
+    assert not snap(page)["rows"]
+    memo.fill("فيلا١٢، المجلس فيه رطوبة، وفيلا١٣ السطح فيه تسريب")
     submit(page)
     page.get_by_text("أكثر من موقع", exact=False).first.wait_for()
     memo.fill("فيلا ١٢، المجلس صبغه يتقشر، غرفة ٣ فيها رطوبة، وباكر بيغطون تمديدات حمام الدور الأول")
