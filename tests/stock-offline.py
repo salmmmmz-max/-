@@ -14,7 +14,7 @@ with helpers["sync_playwright"]() as pw:
         const r=e('R',3,'receive',10,{order:'O'}),c=e('C',4,'settle',10,{ref:'R',use:'count'});
         const skip=e('S',7,'settle',10,{ref:'R',use:'skip'}),issue=e('I',6,'issue',4,{ref:'i'});
         const item=Flow.fresh({id:'i',site:'أ',place:'المجلس',kind:'paint',title:'صبغ'},3);
-        item.items=[{name:'A',kind:'paint',rows:[{l:30,w:1}],coats:2,coverage:5,pack:16}];
+        item.items=[{name:'A',kind:'paint',thinnerName:'T-17',rows:[{l:30,w:1}],coats:2,coverage:5,pack:16}];
         const file=events=>({format:'daftar-field-1',book:{sites:['أ'],entries:[item],materials:{docs:[],events}}});
         return [file([r,c,skip]),file([r,c,issue])];
     }""")
@@ -53,6 +53,11 @@ with helpers["sync_playwright"]() as pw:
     submit=helpers['submit']
     del local['book']['materials']
     restore(page, local, 'بنضيف')
+    page.evaluate('quantities(all()[0],0)')
+    submit(page)
+    page.wait_for_function("all()[0].items[0].coats==='2'")
+    page.reload()
+    page.wait_for_function("all()[0]?.items[0]?.thinnerName==='T-17'")
     click(page,'supply11')
     if page.locator('[data-a=s11site]').count():click(page,'s11site')
     if page.locator('[name=s11verified]').is_visible():page.locator('[name=s11verified]').check()

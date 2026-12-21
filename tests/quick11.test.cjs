@@ -168,3 +168,27 @@ test('negated wires cannot hide another confirmed hazard in either clause order,
   }
  }
 });
+test('a denial applies to its own observation, never the next explicit finding',()=>{
+ require('../public/round11.js');
+ for(const [raw,take,risk] of [
+  ['المطبخ ما فيه ريحة غاز وفيه أسلاك مكشوفة',true,true],
+  ['المطبخ ما فيه تسريب وفيه سلك محروق',true,true],
+  ['المطبخ ما فيه تسريب لكن فيه ريحة غاز',true,true],
+  ['المجلس ما فيه تقشر وفيه حفرة بدون غطاء',true,true],
+  ['الحمام ما فيه تسريب وفيه شرخ بالجدار',true,false],
+  ['المطبخ فيه أسلاك مكشوفة وما فيه ريحة غاز',true,true],
+  ['المطبخ ما فيه ريحة غاز',false,false],
+  ['المطبخ ما فيه تسريب ولا ريحة غاز',false,false],
+  ['المطبخ ما فيه تسريب وما فيه ريحة غاز',false,false],
+  ['المطبخ ما فيه تسريب بس فيه ريحة غاز',true,true]
+ ]){
+  const r=quick.makeRow(Round11.parse(raw)[0]);
+  assert.equal(r.take,take,raw);
+  r.take=true;
+  const b=JSON.parse(JSON.stringify(make(r)));
+  assert.equal(!!b.fieldWarning,risk,raw);
+  assert.equal(Guard.assessment(b).level>=2,risk,raw);
+  assert.equal(b.roundRaw,raw);
+  assert.ok(valid(b));
+ }
+});

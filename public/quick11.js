@@ -13,15 +13,24 @@ const Quick11=(()=>{
  const blank=s=>({site:s,shared:'',memo:'',due:'',rows:[]});
  const realPlace=(r,d)=>r.place.trim()||(!r.local?d.shared.trim():'');
  const clean=x=>norm(x).replace(/[\u064b-\u065f\u0640]/g,'').replace(/ة/g,'ه').replace(/[.,،:!؛\-_\s]+/g,' ').trim();
+ // Keep the full note in the journal. For mixed observations evaluate each
+ // independent assertion. "ولا" continues a denial rather than starting a finding.
+ const denial=/(?:^|\s)(?:ما ?فيه?|ما شفت|لا يوجد|لا توجد|مافيش)(?=\s|$)/;
+ function clauses(text){
+  if(!denial.test(text))return [text];
+  return text.split(/\s+(?:و\s*|(?:ولكن|لكن|بس)\s+)(?=(?:فيه?|عليه|فيها|ما ?فيه?|لا يوجد|لا توجد|ما شفت|مافيش)\s)/u)
+   .filter(part=>!denial.test(part));
+ }
  function signals(r){
   const text=clean(r.raw+' '+r.title);
+  const positive=[...new Set([clean(r.raw),clean(r.title)])].flatMap(clauses).join(' ');
   const hold=r.flags?.some(t=>/شغل بينغط|عمل مخفي/.test(t))||/تغطي|تغطيه|قبل (?:الصب(?!غ)|الدفن|الردم|التبليط|الاغلاق|القفل)|بيتغط|مخفي|تحت البلاط|قبل ما (?:نصب|نغطي|نسكر)/.test(text);
   // Only remove the negated phrase from classification. Keep the full original
   // note for review and re-evaluate independent hazards on either side.
   const negatedWire=/بدون (?:اي )?(?:اسلاك|سلك) (?:كهرب(?:اء)? )?(?:مكشوف|عاري)ه?/gu;
-  const remaining=text.replace(negatedWire,' ');
+  const remaining=positive.replace(negatedWire,' ');
   const danger=flag=>flag.includes('خطر محتمل');
-  const flagged=remaining===text?r.flags?.some(danger):
+  const flagged=!denial.test(text)&&remaining===positive?r.flags?.some(danger):
    Round11.parse(remaining).some(part=>part.flags.some(danger));
   const risk=Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||flagged||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(remaining);
   return {hold,risk};
@@ -43,9 +52,10 @@ const Quick11=(()=>{
    flags.splice(flags.findIndex(t=>t.startsWith('خطر محتمل')),1,'نفي: تأكد قبل اعتماده');
   }
   const missingInsulation=/(?:اسلاك|سلك|كيبل|كابل|سطح) (?:كهرب(?:اء)? )?بدون عزل/.test(text);
-  const neg=flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||
+  const hasFinding=denial.test(text)&&clauses(text).some(part=>/(?:^| )(?:فيه?|فيها|عليه) (?!بدون |لا |ما )\S/.test(part));
+  const neg=!hasFinding&&(flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||
    /(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|مب|مو|ما عاد|مافيش) /.test(text)||
-   (!alert.risk&&!alert.hold&&!missingInsulation&&/(^| )بدون /.test(text));
+   (!alert.risk&&!alert.hold&&!missingInsulation&&/(^| )بدون /.test(text)));
   return {raw,title:(x.title||raw).slice(0,160),place:x.place||'',kind:Object.hasOwn(known,x.kind)?x.kind:'tool',
    flags,...(x.dateHint?{dateHint:x.dateHint}:{}),take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
  }
