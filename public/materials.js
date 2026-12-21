@@ -217,27 +217,29 @@
  // review and not counted: a restored file can carry links that record() would have refused.
  // A person settles a held movement once: count it without the order, or never count it. The decision
  // stays with that movement, so a later, fuller restore cannot add the same delivery a second time.
+ // The person can change the decision. The latest one holds.
+ const verdicts=list=>{const m=new Map();for(const e of chronological(list))if(e.type==='settle')m.set(e.ref,e);return m};
  function sift(list){
-  const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e])),verdict=new Map(),held=[];
-  for(const e of chronological(list))if(e.type==='settle')verdict.set(e.ref,e);
+  const orders=new Map(list.filter(e=>e.type==='order').map(e=>[e.id,e])),verdict=verdicts(list),held=[],settled=[];
   const counted=list.flatMap(e=>{
    const v=verdict.get(e.id),use=v&&v.site===e.site&&v.key===e.key&&v.qty===e.qty?v.use:'';
+   if(use)settled.push({id:e.id,site:e.site,use});
    if(use==='skip')return [];
    const o=e.order&&orders.get(e.order);
    if(!e.order||o&&o.site===e.site&&o.key===e.key)return [e];
    if(use==='count'&&e.type==='receive'){const {order,...rest}=e;return [rest]}
    held.push(e);return [];
   });
-  return {counted,held};
+  return {counted,held,settled};
  }
  function ledger(events,site){
   const good=[],invalid=[];
   for(const e of Array.isArray(events)?events:[]){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
   const u=unique(good),parts=sift(u.events),mine=parts.counted.filter(e=>e.site===site),materials=Object.create(null);
-  const held=parts.held.filter(e=>e.site===site).map(e=>e.id);
+  const held=parts.held.filter(e=>e.site===site).map(e=>e.id),settled=parts.settled.filter(e=>e.site===site).map(({id,use})=>({id,use}));
   try{for(const k of new Set(mine.map(e=>e.key)))materials[k]=balance(k,mine.filter(e=>e.key===k))}
-  catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held});throw e}
-  return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid,held};
+  catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held,settled});throw e}
+  return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid,held,settled};
  }
  const empty=k=>balance(k,[]);
  // Returns a new list, or a refusal that leaves the caller's list as it was.
@@ -252,7 +254,11 @@
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
   if(e.type==='settle'){
    const x=events.find(x=>x.id===e.ref);
-   if(!x||!now.held.includes(e.ref)||x.key!==e.key||x.qty!==e.qty)return fail('الحركة مو معلّقة أو تغيّرت. افتح المخزن من جديد.');
+   const before=now.settled.find(v=>v.id===e.ref);
+   if(!x||!before&&!now.held.includes(e.ref)||x.key!==e.key||x.qty!==e.qty)return fail('الحركة مو معلّقة أو تغيّرت. افتح المخزن من جديد.');
+   if(before?.use===e.use)return fail('هذا هو القرار المسجّل من قبل.');
+   // A new decision must hold even when the phone clock went back since the first one.
+   if(before)e.at=Math.max(e.at,verdicts(events).get(e.ref).at+1);
    if(e.use==='count'&&x.type!=='receive')return fail('هالحركة تنشال من الحساب فقط.');
   }
   if(e.type==='cancel'){
@@ -268,6 +274,7 @@
   if(e.type==='adjust'&&e.qty<0&&-e.qty>b.onHand)return fail('التسوية تخلّي الرصيد أقل من صفر.');
   const next=[...events,e],after=ledger(next,e.site);
   if(!after.ok)return after;
+  if(e.type==='settle'&&b.onHand>=0&&(after.materials[e.key]?.onHand??0)<0)return fail('انصرف من هالكمية. سجّل جرد أول بدل ما تشيلها.');
   const codes=new Set(b.warnings.map(w=>w.code+w.qty));
   return {ok:true,error:'',events:next,duplicate:false,balance:after.materials[e.key]||empty(e.key),
    warnings:(after.materials[e.key]?.warnings||[]).filter(w=>!codes.has(w.code+w.qty))};
@@ -276,8 +283,17 @@
  function mergeEvents(local,incoming){
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
-  const u=unique([...local,...good]);
-  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,invalid,held:sift(u.events).held.map(e=>e.id)};
+  // Two people decided differently on the same held movement: the local decision and balance stay, and the
+  // clash is reported. An incoming decision made after seeing the local one is a correction, so it is taken.
+  const mine=verdicts(local),ids=new Set(good.map(e=>e.id)),decisions=[];
+  const kept=good.filter(e=>{
+   const v=e.type==='settle'&&mine.get(e.ref);
+   if(!v||v.id===e.id||v.use===e.use||ids.has(v.id))return true;
+   if(!local.some(x=>x.id===e.id))decisions.push(e.ref);
+   return false;
+  });
+  const u=unique([...local,...kept]);
+  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...new Set(decisions)],invalid,held:sift(u.events).held.map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
@@ -428,7 +444,7 @@
  const none=()=>({events:[],docs:[]});
  // Restore: nothing local is replaced by unrelated content, and a second restore adds nothing.
  function mergeState(local,incoming){
-  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...m.conflicts];
+  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...m.conflicts,...m.decisions];
   let added=m.added;
   const put=d=>{docs.push(d);added++};
   for(const d of b.docs){
@@ -442,7 +458,7 @@
    conflicts.push(d.id);
    if(!docs.some(x=>x.id===id))put(copyDoc);
   }
-  return {state:{events:m.events,docs},added,conflicts};
+  return {state:{events:m.events,docs},added,conflicts,decisions:m.decisions};
  }
  // The live document of a site: the newest approval that is not a restored copy.
  const current=(docs,site)=>docs.filter(d=>d.site===site&&!d.id.includes('~')).sort((x,y)=>y.at-x.at)[0]||null;
@@ -457,6 +473,21 @@
    const qty=!known?sum(mine.map(q=>q.r.ordered)):x.toBuy===0?0:mine.length>1&&new Set(mine.map(q=>q.r.pack)).size>1?null:x.packs===null?(x.kind==='count'?Math.ceil(x.toBuy):x.toBuy):Q.num(x.packs)*x.pack;
    return {...x,known,typed,qty};
   })};
+ }
+ // The same offer with packs and money, so the screen, the supplier text and the file ask for one quantity.
+ function purchase(p,events){
+  const offer=proposal(p,events);
+  if(!offer.ok)return offer;
+  const lines=offer.lines.map(x=>{
+   const mine=p.lines.filter(q=>q.material===x.key),one=f=>{const v=[...new Set(mine.map(f))];return v.length===1?v[0]:null};
+   const pack=one(q=>q.r.pack),price=one(q=>q.price),onHand=x.known?x.onHand:x.typed;
+   const packs=pack===null||x.qty===null?null:Number.isInteger(x.qty/pack)?x.qty/pack:null,units=pack===null?x.qty:packs;
+   return {...x,onHand,pack,packs,packLabel:pack===null?'':one(q=>q.r.packLabel)||'',price,
+    cost:x.qty===0?0:price===null||units===null?null:Math.round(units*price*1e6)/1e6,
+    surplus:x.qty===null?null:Math.max(0,sum([x.used,onHand,x.onOrder,x.qty,-x.need])),source:[...new Set(mine.flatMap(q=>q.rows.map(r=>r.source)))].join(' | ')};
+  });
+  const asked=lines.filter(x=>x.qty!==0),priced=asked.filter(x=>x.cost!==null);
+  return {ok:true,error:'',lines,asked:asked.length,priced:priced.length,total:priced.length?Math.round(priced.reduce((s,x)=>s+x.cost,0)*1e6)/1e6:null};
  }
  // Approve or revise, log the typed stock once as the opening balance, and log the orders. All or nothing.
  function commitOrder(state,p,{id,at,note='',quantities={},eventId}){
@@ -514,5 +545,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,commitOrder,supplierText,orderedText,request});
+ globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
 })();

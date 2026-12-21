@@ -25,17 +25,25 @@
   if(r.packs!==null)return r.packs+' '+packName(r)+' × '+r.pack+' '+r.unit;
   return (kind==='count'?Math.ceil(r.buy):r.buy)+' '+r.unit;
  }
- const header=(p,demo,date)=>[demo?'مثال تجريبي فقط':'','مسودة طلب مواد',clean(p.site),clean(date)].filter(Boolean).join(' · ');
+ const header=(p,demo,date,title='مسودة طلب مواد')=>[demo?'مثال تجريبي فقط':'',title,clean(p.site),clean(date)].filter(Boolean).join(' · ');
  function draft(p,demo=false,date=''){
   if(!p.canExport)return '';
   return [header(p,demo,date),...p.orders.map((x,i)=>
     (i+1)+'. '+(x.kind==='thinner'?'':kinds[x.kind]+' · ')+x.name+' — '+orderText(x)+(x.merged?' (طلب موحّد)':'')),
     (p.orders.some(x=>x.kind==='thinner')?'المواد الرئيسية والثينر.':'المواد الرئيسية فقط.')+' يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
- function csv(p,demo=false,date=''){
+ // Once a site has an approved order or logged stock, only what is still missing is a request.
+ const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site));
+ // events: pass the stock log to export the additional order instead of the first draft.
+ function csv(p,demo=false,date='',events=null){
   if(!p.canExport)return '';
-  const rows=[['المسودة','نوع الحصر','المادة','البنود','الاحتياج مع الهدر','الوحدة','المخزون','الناقص','الشراء','كمية الطلب','وحدة الطلب','حجم العبوة','سعر الوحدة ر.ق','قيمة تقديرية ر.ق','طريقة الطلب','الباقي بعد الشغل','إجمالي التوريد']];
-  for(const x of p.lines){
+  const extra=events&&Materials.purchase(p,events);
+  if(extra&&!extra.ok)return '';
+  const rows=[['المسودة','نوع الحصر','المادة','البنود','الاحتياج مع الهدر','الوحدة','المخزون','الناقص','الشراء','كمية الطلب','وحدة الطلب','حجم العبوة','سعر الوحدة ر.ق','قيمة تقديرية ر.ق','طريقة الطلب','الباقي بعد الشغل','إجمالي التوريد',...(extra?['بالطريق','المصروف على البنود']:[])]];
+  if(extra)for(const x of extra.lines)rows.push([header(p,demo,date,'طلب شراء إضافي'),kinds[x.kind],x.name,x.source,x.need,x.unit,x.onHand,x.toBuy,
+   x.qty===null?'عبوات مختلفة، حدّد الكمية':x.qty===0?'المتوفر واللي بالطريق يكفي':x.packs!==null?x.packs+' '+x.packLabel+' × '+x.pack+' '+x.unit:x.qty+' '+x.unit,
+   x.qty===null?'':x.packs??x.qty,x.packs!==null?x.packLabel||x.unit:x.unit,x.pack??'',x.price??'',x.cost??'غير مسعّر','إضافي',x.surplus??'',x.qty??'',x.onOrder,x.used]);
+  else for(const x of p.lines){
    rows.push([header(p,demo,date),kinds[x.kind],x.name,x.rows.map(y=>y.source).join(' | '),x.r.need,x.r.unit,x.r.stock,x.r.buy,
     orderText(x),x.r.packs??(x.kind==='count'?Math.ceil(x.r.buy):x.r.buy),packName(x.r)||x.r.unit,
     x.r.pack??'',x.price??'',x.r.cost??'غير مسعّر',x.merged?'موحّد':'منفصل',x.r.surplus,x.r.ordered]);
@@ -87,17 +95,19 @@
   if(!p.groups.length)return '<div class="advise">ما فيه مواد جاهزة للطلب. أضف حصر باسم المادة في البند المفتوح.</div>';
   if(!p.ready)return `<div class="alert">باقي ${p.errors.length} للمراجعة قبل تجهيز المسودة.<br>${E(p.errors[0].reason)}</div>`;
   if(!p.orders.length)return `<div class="advise">${p.excludedRows?'ما بقي طلب بعد الاستبعاد.':'المتوفر يكفي كل المواد المحسوبة.'}</div>`;
-  const live=keeps()&&Materials.current(saved().docs,p.site),offer=live&&Materials.proposal(p,saved().events);
-  if(live&&offer.ok&&offer.lines.every(x=>x.qty===0))return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+(Materials.impact(live,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
-  const text=live&&offer.ok?Materials.supplierText(p.site,offer.lines,p.lines.map(x=>({key:x.material,pack:x.r.pack,packLabel:x.r.packLabel})),today()):draft(p,demo,today());
-  const estimate=p.total===null?'ما فيه أسعار مسجلة':format(p.total)+' ر.ق';
+  const live=tracked(p),doc=live&&Materials.current(saved().docs,p.site),offer=live&&Materials.purchase(p,saved().events);
+  if(live&&!offer.ok)return `<div class="alert">${E(offer.error)}</div>`;
+  if(live&&!offer.asked)return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+(doc&&Materials.impact(doc,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
+  const text=live?Materials.supplierText(p.site,offer.lines,p.lines.map(x=>({key:x.material,pack:x.r.pack,packLabel:x.r.packLabel})),today()):draft(p,demo,today());
+  const sums=live?offer:{total:p.total,priced:p.priced,asked:p.orders.length};
+  const estimate=sums.total===null?'ما فيه أسعار مسجلة':format(sums.total)+' ر.ق';
   return `<div class="s11-total">
-   <div class="row"><b>قيمة المسعّر فقط</b><strong>${E(estimate)}</strong></div>
-   <small>تقدير ${p.priced} من ${p.orders.length} سطر شراء · ${p.missingPrice} بدون سعر</small>
+   <div class="row"><b>${live?'قيمة الطلب الإضافي':'قيمة المسعّر فقط'}</b><strong>${E(estimate)}</strong></div>
+   <small>تقدير ${sums.priced} من ${sums.asked} سطر شراء · ${sums.asked-sums.priced} بدون سعر</small>
    ${p.excludedRows?`<small>استبعدت ${p.excludedRows} من الحصر.</small>`:''}
    </div>
-   ${live?'<small>النص تحت يطلب الناقص فقط، بعد الموجود واللي بالطريق.</small>':''}
-   ${live&&offer.ok&&offer.lines.some(x=>x.qty===null)?'<small class="s11-warn">فيه مادة بعبوات مختلفة. حدّد كميتها وقت الاعتماد.</small>':''}
+   ${live?'<small>النص والملف والقيمة للناقص فقط، بعد الموجود واللي بالطريق.</small>':''}
+   ${live&&offer.lines.some(x=>x.qty===null)?'<small class="s11-warn">فيه مادة بعبوات مختلفة. حدّد كميتها وقت الاعتماد.</small>':''}
    <label>نص المورد بدون الأسعار أو تفاصيل البنود
     <textarea id="message" rows="5" readonly>${E(text)}</textarea>
    </label>
@@ -109,10 +119,14 @@
  function open(list,siteName=''){
   const info=collect(list,siteName);
   const demo=typeof activeDemo!=='undefined'&&activeDemo;
+  // Material left in the store outlives the items it was bought for.
+  const stores=keeps()?[...new Set(saved().events.map(e=>e.site))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
+  const shelves=stores.length?'<p>مواقع ما فيها شغل مفتوح ولها مخزن مسجّل</p>'+stores.map((s,i)=>btn('s11shelf','مخزن '+s,'box','pale full',i)).join(''):'';
   if(!info.site){
    const pick=info.sites.map((s,i)=>btn('s11site',s,'site','pale full',i)).join('');
-   return modal('طلب المواد',pick?'<p>اختر موقع واحد عشان ما تختلط الأرصدة.</p>'+pick:'<p>ابدأ بإضافة بند وحصر المواد.</p>','',null,(a,v)=>{
+   return modal('طلب المواد',(pick?'<p>اختر موقع واحد عشان ما تختلط الأرصدة.</p>'+pick:'<p>ابدأ بإضافة بند وحصر المواد.</p>')+shelves,'',null,(a,v)=>{
     if(a==='s11site'&&info.sites[+v])open(list,info.sites[+v]);
+    if(a==='s11shelf'&&stores[+v])stock(list,stores[+v]);
    });
   }
   const groups=[...info.groups,...info.mixing];
@@ -128,7 +142,7 @@
    ${info.mixing.length?'<h3>ثينر الخلط</h3>'+info.mixing.map((g,i)=>formGroup(g,info.groups.length+i)).join(''):''}
    <div id="s11verify" class="alert" hidden>${check('s11verified','راجعت المخزون لكل طلب وأكّدت إن الأرصدة المنفصلة ما تتكرر.')}<small>لو الرصيد مشترك، اجمع المواد المتطابقة أو عدّل تخصيصه في الحصر.</small></div>
    <div id="s11out" class="s11-sheet" aria-live="polite"></div>
-   <small>هذي معاينة مؤقتة للمواد. اختياراتك ما تغيّر الحصر وتنمسح إذا سكّرت.</small></div>`;
+   <small>هذي معاينة مؤقتة للمواد. اختياراتك ما تغيّر الحصر وتنمسح إذا سكّرت.</small>${shelves}</div>`;
   let current;
   function refresh(target){
    const review=Object.create(null),verify=field('s11verified');
@@ -149,18 +163,20 @@
    });
    current={...resolve(info,{review,confirmedStock:verify.checked}),list};
    const byKey=new Map();
-   current.lines.forEach(x=>byKey.set(x.key,(byKey.get(x.key)||'')+lineResult(x)));
+   const whole=tracked(current)?'<small>حساب الحصر كامل. اللي ينطلب الحين تحت.</small>':'';
+   current.lines.forEach(x=>byKey.set(x.key,(byKey.get(x.key)||whole)+lineResult(x)));
    current.errors.forEach(x=>{if(x.key)byKey.set(x.key,'<small class="s11-warn">'+E(x.reason)+'</small>')});
    groups.forEach((g,i)=>$('#s11result'+i).innerHTML=byKey.get(g.key)||'<small>مستبعد من الطلب</small>');
    $('#s11verify').hidden=!current.needsStockCheck;
    $('#s11out').innerHTML=summary(current,demo);
   }
-  modal('طلب مواد الموقع',html,'',null,async a=>{
+  modal('طلب مواد الموقع',html,'',null,async(a,v)=>{
+   if(a==='s11shelf'&&stores[+v])return stock(list,stores[+v]);
    if(a==='s11stock')return stock(list,info.site);
    if(!current.canExport)return;
    if(a==='s11approve')return approve(list,info.site,current);
    if(a==='s11copy')return copyText($('#message').value);
-   if(a==='s11csv')return fileLink(new Blob([csv(current,demo,today())],{type:'text/csv;charset=utf-8'}),'daftar-'+(demo?'demo-':'')+'materials-'+today()+'.csv');
+   if(a==='s11csv')return fileLink(new Blob([csv(current,demo,today(),tracked(current)?saved().events:null)],{type:'text/csv;charset=utf-8'}),'daftar-'+(demo?'demo-':'')+'materials-'+today()+'.csv');
   },refresh);
   refresh();
  }
@@ -205,6 +221,7 @@
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
   const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
+  const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
@@ -214,12 +231,15 @@
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
     <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust','جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
    ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
+   ${settled.length?`<details><summary>حركات قرّرت عليها · ${settled.length}</summary>${settled.map(({e,use},i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${use==='count'?'محسوبة':'غير محسوبة'} · ${E(when(e.at))}</small>${e.type==='receive'?btn('s11flip',use==='count'?'لا تحسبها':'احسبها','edit','quiet small',i):''}</div>`).join('')}</details>`:''}
    ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(sent)}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
    ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
     if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
-    if(['s11count','s11skip'].includes(a)&&held[v]){
-     const e=held[v],r=Materials.record(state.events,{id:uid(),at:T(),site:siteName,key:e.key,type:'settle',qty:e.qty,ref:e.id,use:a==='s11count'?'count':'skip'});
+    const flip=a==='s11flip'&&settled[v];
+    if(flip||['s11count','s11skip'].includes(a)&&held[v]){
+     const e=flip?flip.e:held[v],use=flip?(flip.use==='count'?'skip':'count'):a==='s11count'?'count':'skip';
+     const r=Materials.record(state.events,{id:uid(),at:T(),site:siteName,key:e.key,type:'settle',qty:e.qty,ref:e.id,use});
      if(!r.ok)return warn(r.error);
      return save({...state,events:r.events},()=>stock(list,siteName));
     }
