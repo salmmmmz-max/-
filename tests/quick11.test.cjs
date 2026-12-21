@@ -133,3 +133,18 @@ test('missing inspection, ventilation or protection never drops the flagged seco
  assert.ok(!quick.makeRow(Round11.parse('الحمام بدون تسريب')[0]).take);
  assert.ok(!quick.makeRow(Round11.parse('ما فيه حفرة بدون غطاء')[0]).take);
 });
+test('only positive wire hazards travel with the round after backup and restore',()=>{
+ require('../public/round11.js');require('../public/field-capture.js');
+ for(const [text,take,risk] of [['المطبخ: أسلاك بدون عازل',true,true],['المطبخ بدون أسلاك مكشوفة',false,false],['السطح بدون عزل',true,false],['اللوحة مفتوحة بدون قفل',true,true],['الحفرة ما عليها غطا',true,true]]){
+  const rows=FieldCapture.parse('فيلا ١٢، المجلس فيه رطوبة، '+text).items.map(quick.makeRow);
+  assert.equal(rows.length,2,text);
+  assert.equal(rows[1].take,take,text);
+  assert.equal(quick.signals(rows[1]).risk,risk,text);
+  const entries=rows.filter(r=>r.take).map((r,i)=>({...make(r),id:'entry'+i}));
+  const raw=JSON.parse(JSON.stringify({format:'daftar-field-1',book:{sites:[d.site],entries}}));
+  const empty={sites:[],entries:[],rev:0};
+  const {next}=DB.merge(empty,DB.plan(raw,empty,null),false,false,()=>assert.fail());
+  assert.equal(next.entries.length,take?2:1);
+  assert.equal(next.entries.some(x=>!!x.fieldWarning),risk,text);
+ }
+});

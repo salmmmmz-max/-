@@ -16,7 +16,8 @@ const Quick11=(()=>{
  function signals(r){
   const text=clean(r.raw+' '+r.title);
   const hold=r.flags?.some(t=>/شغل بينغط|عمل مخفي/.test(t))||/تغطي|تغطيه|قبل (?:الصب(?!غ)|الدفن|الردم|التبليط|الاغلاق|القفل)|بيتغط|مخفي|تحت البلاط|قبل ما (?:نصب|نغطي|نسكر)/.test(text);
-  const risk=r.flags?.some(t=>t.includes('خطر محتمل'))||Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(text);
+  const noWires=/بدون (?:اي )?(?:اسلاك|سلك) (?:كهرب(?:اء)? )?(?:مكشوف|عاري)/.test(text);
+  const risk=Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||!noWires&&(r.flags?.some(t=>t.includes('خطر محتمل'))||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(text));
   return {hold,risk};
  }
  function duplicate(d,r,index,entries){
@@ -32,6 +33,9 @@ const Quick11=(()=>{
   const flags=[...(x.flags||[])],raw=x.raw||'';
   // "بدون فحص" qualifies an actual job. It does not negate the cover alert.
   const text=clean(raw),alert=signals({raw,title:x.title||'',flags});
+  if(!alert.risk&&flags.some(t=>t.startsWith('خطر محتمل'))){
+   flags.splice(flags.findIndex(t=>t.startsWith('خطر محتمل')),1,'نفي: تأكد قبل اعتماده');
+  }
   const missingInsulation=/(?:اسلاك|سلك|كيبل|كابل|سطح) (?:كهرب(?:اء)? )?بدون عزل/.test(text);
   const neg=flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||
    /(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|مب|مو|ما عاد|مافيش) /.test(text)||

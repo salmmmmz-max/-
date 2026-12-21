@@ -184,3 +184,18 @@ test('D3 isolated code letters differ from bare numbers but are not room names',
  for(const room of ['المجلس فيه رطوبة','WC فيه تسريب','AC ما يبرد','و المجلس فيه رطوبة'])
   assert.equal(FieldCapture.parse('فيلا 12 '+room).site,'فيلا 12');
 });
+test('D3 horizontal spaces around code delimiters do not collapse separate sites',()=>{
+ for(const gap of [' ','\u00a0','\u202f','\t'])for(const mark of ['-','–','/','']){
+  const sep=mark?gap+mark+gap:gap;
+  for(const [a,b] of [['أ','ب'],['A','B']]){
+   const site='فيلا ١٢'+sep+a;
+   assert.equal(FieldCapture.parse(site+'، المجلس فيه رطوبة، وفيلا ١٢'+sep+b+' السطح فيه تسريب').mixed,true);
+   const x=FieldCapture.parse(site+'، المجلس فيه رطوبة');
+   assert.ok(!FieldCapture.sameSite(x.site,'فيلا ١٢'));
+   assert.ok(FieldCapture.sameSite(x.site,'فيلا 12'+mark+a));
+  }
+  const room=FieldCapture.parse('فيلا ١٢'+sep+'المجلس فيه رطوبة');
+  assert.equal(room.site,'فيلا ١٢');
+  assert.equal(room.items[0].place,'المجلس');
+ }
+});
