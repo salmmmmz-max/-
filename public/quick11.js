@@ -30,7 +30,8 @@ const Quick11=(()=>{
  }
  function makeRow(x){
   const flags=[...(x.flags||[])],raw=x.raw||'';
-  const neg=flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||/(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|بدون|مب|مو|ما عاد|مافيش) /.test(clean(raw));
+  const missingGuard=flags.some(t=>t.startsWith("خطر محتمل"))&&/بدون (?:غطا|درابزين|حمايه|سياج)/.test(clean(raw));
+  const neg=!missingGuard&&(flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||/(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|بدون|مب|مو|ما عاد|مافيش) /.test(clean(raw)));
   return {raw,title:(x.title||raw).slice(0,160),place:x.place||'',kind:Object.hasOwn(known,x.kind)?x.kind:'tool',
    flags,...(x.dateHint?{dateHint:x.dateHint}:{}),take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
  }

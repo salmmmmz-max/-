@@ -32,6 +32,10 @@ function move(b,a,at=Date.now()){
   if(!['assigned','submitted'].includes(state)||!b.hidden||b.covered)return fail('انتهى وقت التوثيق قبل التغطية.');
   if(a.seen!==true||!['pass','fail','pending'].includes(a.outcome)||!(has(a.result)||has(a.live))||(a.outcome==='pass'&&!has(a.result)))return fail('حدّد نتيجة الفحص ووثّقها وأكّد أن العمل مكشوف. نجاح الفحص يحتاج نتيجة مكتوبة.');
   return ok({coverState:'visible',proof:{at,cycle:b.cycle,outcome:a.outcome,result:a.result||'',photo:a.live||''}},'فحص قبل التغطية · '+({pass:'ناجح',fail:'مرفوض',pending:'معلّق'}[a.outcome])+' • '+b.point+' — '+(a.result||'صورة مباشرة'),a.live);
+ case 'expose':
+  if(state!=='assigned'||!b.hidden||!b.covered||b.cycle<2||!has(b.reason)||a.seen!==true||!has(a.result))
+   return fail('بعد الإرجاع، أكّد المعاينة واكتب وش انكشف قبل الفحص الجديد.');
+  return ok({coverState:'visible',covered:0,proof:null,start:at},'إعادة كشف بالموقع بعد الإرجاع · '+a.result);
  case 'cover':
   if(!['assigned','submitted'].includes(state)||!b.hidden||b.covered)return fail('سبق تسجيل التغطية أو ما فيه أعمال مخفية.');
   return ok({covered:at,coverState:'covered'},'تغطية العمل'+(proofValid(b)?' بعد فحص ناجح':' بلا فحص ناجح موثّق'));

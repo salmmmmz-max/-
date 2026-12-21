@@ -107,3 +107,11 @@ test('Detaching the first photo promotes the next one without reusing its predec
  assert.equal(b.before,next);
  assert.ok(valid(b));
 });
+test('missing protection stays selected, a negated leak stays unselected',()=>{
+ require('../public/round11.js');
+ for(const raw of ['حفرة بدون غطا','السلم بدون درابزين','سقالة بدون حماية','طبلون بدون غطا','اسلاك كهرب عارية','الجدار مايل وبيطيح']){
+  const r=quick.makeRow(Round11.parse(raw)[0]);
+  assert.ok(r.take&&quick.signals(r).risk,raw);
+ }
+ assert.equal(quick.makeRow(Round11.parse('الحمام بدون تسريب')[0]).take,false);
+});

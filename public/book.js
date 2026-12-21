@@ -94,6 +94,7 @@ function detail(b){
  ${b.hidden?`<div class="hold"><b>قبل التغطية · ${E(b.point)}</b>
  ${Flow.proofPresent(b)?`<div class="row">${b.proof.photo?`<button data-a="zoom" data-v="proof"><img class="thumb" src="${b.proof.photo}" alt="قبل التغطية"></button>`:''}<span>${E(({pass:'ناجح',fail:'مرفوض',pending:'معلّق'}[b.proof.outcome]||'توثيق قديم يحتاج مراجعة')+' · '+(b.proof.result||'صورة مباشرة'))} · ${when(b.proof.at)}</span></div>`:''}
  ${b.covered?`<small>${!b.coverState&&b.covered===b.submitted?'وقت التغطية مسجّل آليًا بالنسخة السابقة، راجعه':'تأكّدت التغطية'} · ${when(b.covered)}</small>`:pending?`<p>${b.coverState==='visible'?'العمل ما زال مكشوفًا.':'الفني قال تم. الشغل الحين مكشوف أو تغطّى؟'}</p>`:''}
+ ${assigned&&b.covered&&b.cycle>1&&b.reason?btn('expose','انكشف العمل من جديد','hist','outline small'):''}
  ${(assigned||pending)&&!b.covered?`<div class="row wrapline">${pending&&Flow.proofValid(b)&&b.coverState!=='visible'?btn('visible','ما زال مكشوف','','primary small'):btn('proof',Flow.proofValid(b)?'تحديث التوثيق':pending?'مكشوف · وثّق الفحص':'وثّق قبل التغطية','camera',Flow.proofValid(b)?'pale small':'primary small')}${btn('cover','تغطّى العمل','','quiet small')}</div>`:missed&&!done?'<p class="alert">فات التوثيق. صورة التشطيب ما تكفي للاستلام.</p>':b.alt?`<p>${E(b.alt)} · ${E(b.reference)}</p>`:''}</div>`:''}
  ${done?`<p class="sub">${when(b.closed||b.updated)} · دورة ${b.cycle}</p>${b.inspectionResult?`<p>مرجع المختص · ${E(b.inspectionResult)}</p>`:''}${b.alt?`<p>${E(b.alt)} · ${E(b.reference)}</p>`:''}`:''}
  ${done&&b.verdict&&Object.hasOwn(Guard.verdicts,b.verdict)?`<p>تقييمك للقراءة · ${E(Guard.verdicts[b.verdict])}</p>`:''}
@@ -126,6 +127,10 @@ function step(b,type){
    area('task','وش المطلوب من المختص؟',b.task||(hasField?suggestion.task:''),'وصف المهمة أو الفحص المطلوب')+
    area('criterion','وش يثبت إن الشغل تم؟',b.criterion||(hasField?suggestion.criterion:''),'حدّد النتيجة اللي بتعاينها وقت الاستلام')+date()+
    check('hidden','فيه شغل بيتغطّى ويحتاج فحص قبله',!!b.roundHold)+`<div id="point" ${b.roundHold?'':'hidden'}>${input('point','وش تفحص قبل التغطية؟',hasField?suggestion.point:'','مثل الوصلة خلف الجدار','maxlength="180"')}</div>`;break;
+  case 'expose':
+   title='إعادة كشف العمل';save='سجّل الكشف للفحص';
+   body=area('result','وش انكشف بالموقع؟','','حدّد الموضع اللي صار متاح للفحص')+
+    check('seen','عاينت العمل مكشوفًا من جديد. ما زال يلزم فحص موثّق قبل التغطية.');break;
   case 'proof':
    title='فحص قبل التغطية';save='حفظ التوثيق';body=`<b>${E(b.point)}</b><div id="live">${btn('live','التقط صورة مباشرة','camera','pale full')}</div>`+
    select('outcome','نتيجة الفحص',{'':'اختر النتيجة',pass:'ناجح',fail:'مرفوض',pending:'معلّق'},'')+area('result','سجّل نتيجة الفحص','','النتيجة ومرجعها إن وجد')+check('seen','عاينت الشغل وهو مكشوف قبل التغطية');break;
@@ -165,7 +170,7 @@ function record(b){
 }
 function confirmAction(title,body,save,fn){modal(title,`<p>${E(body)}</p>`,save,fn)}
 async function detailAction(a,v,b){
- if(['assign','submit','accept','return','reopen','proof','cover','visible'].includes(a))return step(b,a);
+ if(['assign','submit','accept','return','reopen','expose','proof','cover','visible'].includes(a))return step(b,a);
  switch(a){
  case 'edit':return newEntry(b);
  case 'record':return record(b);

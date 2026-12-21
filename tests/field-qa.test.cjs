@@ -136,3 +136,38 @@ test('D3 lam plus definite article and complete alphanumeric site codes',()=>{
  assert.ok(FieldCapture.sameSite('فيلا١٢A',same.site));
  assert.ok(!FieldCapture.sameSite('فيلا 12',same.site));
 });
+test('burial and pouring tomorrow need review before coverage, with no inferred deadline',()=>{
+ for(const text of ['الحوش: باجر الصبح بيدفنون مواسير الحوش','بكرا بيصبون السقف']){
+  const r=FieldCapture.parse(text).items[0];
+  assert.equal(r.dateHint,'tomorrow');
+  assert.ok(r.flags.some(x=>x.startsWith('شغل بينغطى')));
+  assert.ok(!r.flags.some(x=>x.startsWith('سطر مكان')));
+  assert.equal(r.due,undefined);
+ }
+});
+test('actual re-exposure after a return preserves the refusal and demands fresh evidence',()=>{
+ const failed=step(job,{type:'proof',outcome:'fail',seen:true,result:'مرفوض'},t-1);
+ const returned=step(report(failed),{type:'return',reason:'إعادة كشف'},t+1);
+ const expose={type:'expose',seen:true,result:'كشف كامل للوصول للفحص'};
+ assert.ok(!Flow.move(returned,{...expose,seen:false},t+2).ok);
+ assert.ok(!Flow.move(returned,{...expose,result:''},t+2).ok);
+ assert.ok(!Flow.move(report(failed),expose,t+2).ok);
+ const open=step(returned,expose,t+2);
+ assert.ok(!open.covered&&!Flow.proofValid(open));
+ assert.ok(open.history.some(x=>x.text.includes('مرفوض')));
+ const again=step(open,{type:'submit',coverState:'visible'},t+3);
+ assert.ok(!Flow.move(again,{type:'accept',confirm:true},t+4).ok);
+ const passed=step(again,{type:'proof',seen:true,outcome:'pass',result:'تم الاختبار'},t+5);
+ assert.ok(Flow.proofValid(passed));
+});
+test('D8 room separators are not site suffixes, distinct building codes stay intact',()=>{
+ for(const separator of ['-','/','.','_','–','']){
+  const x=FieldCapture.parse('فيلا ١٢'+separator+'المجلس صبغه يتقشّر');
+  assert.equal(x.site,'فيلا ١٢');
+  assert.equal(x.items[0].place,'المجلس');
+ }
+ for(const code of ['12A','12-A','12A-2','١٢ب','3/B']){
+  const x=FieldCapture.parse('فيلا '+code+'، المجلس صبغه يتقشر');
+  assert.equal(x.site,'فيلا '+code);
+ }
+});
