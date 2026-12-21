@@ -130,8 +130,8 @@
  /* ---- stock movements ---- */
  // Events: {id, at, site, key, type, qty, ref?, order?, note?}. ref = notebook item, order = id of an order event.
  // The list is only ever added to. A mistake is corrected with an adjust event and a reason.
- const types={order:'طلب',receive:'استلام',issue:'صرف',return:'إرجاع للمخزن','return-supplier':'إرجاع للمورد',adjust:'تسوية جرد'};
- const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0};
+ const types={order:'طلب',receive:'استلام',issue:'صرف',return:'إرجاع للمخزن','return-supplier':'إرجاع للمورد',adjust:'تسوية جرد',cancel:'إلغاء الباقي من الطلب'};
+ const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0,cancel:0};
  const sum=list=>{const r=Q.sum(list);if(!r.ok)throw new RangeError(r.error);return r.value};
  const minus=(a,b)=>sum([a,-b]);
  const fields=['id','at','site','key','type','qty','ref','order','note'];
@@ -150,7 +150,8 @@
   if(material.kind==='count'&&!Number.isInteger(qty))return fail('العدد لازم يكون صحيح بدون كسور.');
   for(const k of ['ref','order','note'])if(e[k]!=null&&(typeof e[k]!=='string'||e[k].length>1400))return fail('راجع بيانات الحركة.');
   if(e.type==='adjust'&&!clean(e.note))return fail('اكتب سبب التسوية.');
-  if(e.order&&e.type!=='receive')return fail('رقم الطلب يخص الاستلام فقط.');
+  if(e.order&&!['receive','cancel'].includes(e.type))return fail('رقم الطلب يخص الاستلام أو الإلغاء فقط.');
+  if(e.type==='cancel'&&!e.order)return fail('حدّد الطلب اللي تلغي باقيه.');
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
   for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
   return {ok:true,event:out};
@@ -168,11 +169,12 @@
  }
  function balance(k,list){
   const {kind,name}=parseKey(k),of=type=>list.filter(e=>e.type===type),qty=l=>sum(l.map(e=>e.qty));
-  const orders=chronological(of('order')).map(e=>({id:e.id,at:e.at,ordered:e.qty,received:0,outstanding:e.qty,over:0}));
+  const orders=chronological(of('order')).map(e=>({id:e.id,at:e.at,ordered:e.qty,received:0,cancelled:0,outstanding:e.qty,over:0}));
   let unordered=0;
   const receipts=chronological(of('receive')),linked=e=>orders.find(o=>o.id===e.order);
   for(const e of receipts){const o=linked(e);if(o)o.received=sum([o.received,e.qty])}
-  for(const o of orders){const left=minus(o.ordered,o.received);o.outstanding=Math.max(0,left);o.over=Math.max(0,-left)}
+  for(const e of of('cancel')){const o=linked(e);if(o)o.cancelled=sum([o.cancelled,e.qty])}
+  for(const o of orders){const left=sum([o.ordered,-o.cancelled,-o.received]);o.outstanding=Math.max(0,left);o.over=Math.max(0,-left)}
   // A delivery with no order number closes the oldest open order first.
   for(const e of receipts)if(!linked(e)){
    let left=e.qty;
@@ -220,6 +222,10 @@
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
+  if(e.type==='cancel'){
+   const left=b.orders.find(o=>o.id===e.order)?.outstanding??0;
+   if(e.qty>left)return fail('الباقي من الطلب '+Q.fmt(left)+u+' فقط.');
+  }
   if(['issue','return-supplier'].includes(e.type)&&e.qty>b.onHand)
    return fail('الموجود '+Q.fmt(Math.max(0,b.onHand))+u+' وطلبت '+(e.type==='issue'?'صرف ':'إرجاع ')+Q.fmt(e.qty)+u+'. سجّل الاستلام أول أو قلّل الكمية.');
   if(e.type==='return'){
@@ -360,5 +366,95 @@
  }
  const affectedDocs=(docs,entries)=>docs.map(d=>impact(d,entries)).filter(x=>x.affected);
 
- globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs});
+ /* ---- saved state: {events, docs} kept with the notebook ---- */
+ const canonical=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+ const num=v=>typeof v==='number'&&Number.isFinite(v),text=(v,max=1400)=>typeof v==='string'&&v.length<=max;
+ function validVersion(d){
+  return !!d&&typeof d==='object'&&d.format==='daftar-materials-1'&&text(d.id,120)&&!!d.id.trim()&&Number.isInteger(d.version)&&d.version>=1&&stamp(d.at)&&text(d.note)&&text(d.site,1400)&&!!d.site.trim()
+   &&(d.total===null||num(d.total))&&Array.isArray(d.excluded)&&d.excluded.every(x=>x&&typeof x==='object')
+   &&Array.isArray(d.lines)&&d.lines.length>0&&d.lines.every(x=>x&&!!parseKey(x.key)&&text(x.name)&&[x.need,x.stock,x.buy,x.ordered,x.surplus].every(num)&&(x.packs===null||num(x.packs))&&(x.cost===null||num(x.cost))
+    &&Array.isArray(x.rows)&&x.rows.every(w=>w&&text(w.source,4000)&&num(w.need)&&Q.calc(w.q).ok));
+ }
+ const validDoc=d=>validVersion(d)&&Array.isArray(d.history)&&d.history.every(h=>validVersion(h)&&h.id===d.id&&h.version<d.version);
+ // A damaged file must be refused as a whole. Never throws.
+ function valid(state){
+  try{return state==null||typeof state==='object'&&!Array.isArray(state)&&Array.isArray(state.events)&&state.events.every(e=>readEvent(e).ok)&&!unique(state.events).conflicts.length
+   &&Array.isArray(state.docs)&&state.docs.every(validDoc)&&new Set(state.docs.map(d=>d.id)).size===state.docs.length}
+  catch{return false}
+ }
+ const none=()=>({events:[],docs:[]});
+ // Restore: nothing local is replaced by unrelated content, and a second restore adds nothing.
+ function mergeState(local,incoming){
+  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...m.conflicts];
+  let added=m.added;
+  const put=d=>{docs.push(d);added++};
+  for(const d of b.docs){
+   const i=docs.findIndex(x=>x.id===d.id),mine=docs[i];
+   if(i<0){put(d);continue}
+   if(canonical(mine)===canonical(d))continue;
+   const holds=(big,small)=>{const {history,...now}=small,old=big.history.find(h=>h.version===small.version);return !!old&&canonical(old)===canonical(now)};
+   if(holds(mine,d))continue;
+   if(holds(d,mine)){docs[i]=d;added++;continue}
+   const id=(d.id+'~'+d.version+'.'+d.at).slice(-120),copyDoc={...d,id,history:d.history.map(h=>({...h,id}))};
+   conflicts.push(d.id);
+   if(!docs.some(x=>x.id===id))put(copyDoc);
+  }
+  return {state:{events:m.events,docs},added,conflicts};
+ }
+ // The live document of a site: the newest approval that is not a restored copy.
+ const current=(docs,site)=>docs.filter(d=>d.site===site&&!d.id.includes('~')).sort((x,y)=>y.at-x.at)[0]||null;
+
+ /* ---- approving an order ---- */
+ // What to order now for each material: the plan minus used, on hand and on the way. qty null = the person decides.
+ function proposal(p,events){
+  const l=ledger(events,p.site),left=remaining(p,events);
+  if(!l.ok||!left.ok)return l.ok?left:l;
+  return {ok:true,error:'',lines:left.lines.map(x=>{
+   const known=!!l.materials[x.key],mine=p.lines.filter(q=>q.material===x.key),typed=known?0:sum(mine.map(q=>q.r.stock));
+   const qty=!known?sum(mine.map(q=>q.r.ordered)):x.toBuy===0?0:mine.length>1&&new Set(mine.map(q=>q.r.pack)).size>1?null:x.packs===null?(x.kind==='count'?Math.ceil(x.toBuy):x.toBuy):Q.num(x.packs)*x.pack;
+   return {...x,known,typed,qty};
+  })};
+ }
+ // Approve or revise, log the typed stock once as the opening balance, and log the orders. All or nothing.
+ function commitOrder(state,p,{id,at,note='',quantities={},eventId}){
+  const s=state||none(),old=current(s.docs,p.site),offer=proposal(p,s.events);
+  if(!offer.ok)return offer;
+  const made=old?revise(old,p,{at,note}):approve(p,{id,at,note});
+  if(!made.ok)return made;
+  let events=s.events;
+  for(const x of offer.lines){
+   const raw=Object.hasOwn(quantities,x.key)?quantities[x.key]:x.qty,qty=blank(raw)?NaN:Q.num(raw);
+   if(!Number.isFinite(qty)||qty<0)return fail(x.name+' · اكتب كمية الطلب، أو صفر إذا ما تبي تطلب.');
+   for(const [type,n,extra] of [['adjust',x.typed,{note:'رصيد مكتوب في الحصر وقت الاعتماد'}],['order',qty,{note:made.doc.id+' · نسخة '+made.doc.version}]]){
+    if(!n)continue;
+    const r=record(events,{id:eventId(),at,site:p.site,key:x.key,type,qty:n,...extra});
+    if(!r.ok)return fail(x.name+' · '+r.error);
+    events=r.events;
+   }
+  }
+  return {ok:true,error:'',doc:made.doc,state:{events,docs:[...s.docs.filter(d=>d!==old),made.doc]}};
+ }
+ // A storekeeper gets the item, the place and quantities. No prices, no other site.
+ function request(b,events=[]){
+  const l=ledger(events,b.site),byKey=new Map();
+  for(const q of b.items||[]){
+   if(!Q.calc(q).ok||!clean(q.name))continue;
+   for(const [kind,name] of [[q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['thinner',thinnerName(q)]]:[])]){
+    const k=key(kind,name);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(q);
+   }
+  }
+  const lines=[...byKey].map(([k,qs])=>{
+   const {kind,name}=parseKey(k),r=quantity(kind,kind==='thinner'?qs:qs.map(q=>({...q,pack:qs[0].pack}))),stock=l.ok&&l.materials[k];
+   const done=Math.max(0,stock?.items?.[b.id]?.used??0);
+   if(!r.ok)return null;
+   const need=Math.max(0,minus(r.need,done)),short=stock?Math.max(0,minus(need,Math.max(0,stock.onHand))):null;
+   return {key:k,kind,name,unit:units[kind],need,issued:done,onHand:stock?stock.onHand:null,short};
+  }).filter(x=>x&&x.need>0);
+  if(!lines.length)return {lines,text:''};
+  const up=x=>Q.fmt(x.kind==='count'?Math.ceil(x.need):Math.ceil(x.need*100-1e-7)/100);
+  return {lines,text:['طلب صرف مواد · '+clean(b.site),ref(b),...lines.map((x,i)=>(i+1)+'. '+x.name+' — '+up(x)+' '+x.unit+(x.short?' (الناقص بالمخزن '+Q.fmt(x.short)+' '+x.unit+')':'')),
+   'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
+ }
+
+ globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,commitOrder,request});
 })();
