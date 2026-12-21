@@ -84,7 +84,7 @@ def run(browser, device):
     submit(page)
     page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
     assert not snap(page)["rows"]
-    for code in ["١٢ أ", "12 A"]:
+    for code in ["١٢ أ", "12 A", "١٢ – ب", "12\u202fA"]:
         memo.fill("فيلا " + code + "، المجلس فيه رطوبة")
         submit(page)
         page.get_by_text("راجع خانة الموقع", exact=False).first.wait_for()
