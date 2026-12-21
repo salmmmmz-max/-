@@ -148,8 +148,8 @@
   if(b.state==='accepted')return 10;
   const risk=assessment(b).level;
   if(risk>=2)return 3-risk;
-  if(b.hidden&&b.state!=='open'&&!b.covered&&(!b.proof||b.state==='submitted'&&b.coverState!=='visible'))return 2;
-  if(risk===1||b.hidden&&b.covered&&!b.proof)return 3;
+  if(b.hidden&&b.state!=='open'&&!b.covered&&(!Flow.proofValid(b)||b.state==='submitted'&&b.coverState!=='visible'))return 2;
+  if(risk===1||b.hidden&&b.covered&&!Flow.proofValid(b))return 3;
   if(b.due&&b.due<today)return 4;
   return b.state==='submitted'?5:b.due===today?6:7;
  }

@@ -7,6 +7,17 @@ const has=v=>typeof v==='string' && v.trim().length>0;
 function fresh(props,at=Date.now()){
  return {...props,state:'open',items:[],created:at,updated:at,history:[{at,text:'تسجيل الملاحظة'}],cycle:1};
 }
+// Calendar days are local. The pass checkbox attests to the order within a day.
+function localDay(at){
+ const d=new Date(at);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function validRetest(day,start,end){
+ if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(start)||!Number.isFinite(end))return false;
+ const date=new Date(day+'T00:00:00Z');
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day&&
+  start<end&&localDay(start)<=day&&day<=localDay(end);
+}
 function move(b,a,at=Date.now()){
  const fail=error=>({ok:false,error}), ok=(patch,text,photo='')=>({ok:true,item:{...b,...patch,updated:at,history:[...b.history,{at,text,photo}]}}), state=b.state;
  if(at<b.updated)return fail('تاريخ الجهاز أقدم من آخر تحديث للبند. راجع الساعة.');
@@ -44,7 +55,9 @@ function move(b,a,at=Date.now()){
    return fail('سجّل نتيجة التحقق في الموقع قبل الاستلام.');
   if(typeof Guard!=='undefined'&&Guard.assessment(b).level>=2&&(!has(a.inspectionResult)||!a.resolved))
    return fail('وثّق مرجع فحص المختص وأكّد معالجة التنبيه قبل الاستلام.');
-  if(alt&&(!methods.includes(a.method)||!has(a.reference)||!has(a.retestResult)||!has(a.retestDate)||!/^\d{4}-\d{2}-\d{2}$/.test(a.retestDate)||a.pass!==true||at<=b.submitted))
+  if(alt&&!validRetest(a.retestDate,b.submitted,at))
+   return fail('اختر تاريخ تحقق صحيحًا من يوم بلاغ الإنجاز إلى يوم الاستلام وأكّد إجراءه بعد البلاغ.');
+  if(alt&&(!methods.includes(a.method)||!has(a.reference)||!has(a.retestResult)||a.pass!==true))
     return fail('فات التوثيق قبل التغطية. يلزم تحقق بديل ناجح مع نتيجة ومرجع.');
   const verdict=typeof Guard!=='undefined'&&b.scan&&Guard.verdict(b)!=='held'&&Object.hasOwn(Guard.verdicts,a.verdict)?a.verdict:'';
   return ok({state:'accepted',verdict,closed:at,inspectionResult:a.inspectionResult||'',alt:alt?a.method:'',reference:alt?a.reference:'',review:a.note||'',retestResult:alt?a.retestResult:'',retestDate:alt?a.retestDate:''},(alt?'استلام بتحقق بديل • '+a.method+' — '+a.reference+' · '+a.retestDate+' · '+a.retestResult:'استلام بعد المعاينة')+(a.note?' • '+a.note:'')+(a.inspectionResult?' • '+a.inspectionResult:'')+(verdict?' • تقييم القراءة — '+Guard.verdicts[verdict]:''),b.after);
@@ -67,6 +80,15 @@ function proofPresent(b){
  return !!(b.proof&&Number.isFinite(b.proof.at)&&Number.isFinite(b.start)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&(!b.covered||b.proof.at<=b.covered)&&(has(b.proof.photo)||has(b.proof.result)));
 }
 function proofValid(b){return proofPresent(b)&&b.proof.outcome==='pass'&&b.proof.cycle===b.cycle&&has(b.proof.result)}
+function proofLabel(b){
+ if(!b.proof)return 'دون توثيق سابق';
+ if(proofValid(b))return 'فحص ناجح';
+ if(proofPresent(b)&&b.proof.cycle===b.cycle){
+  if(b.proof.outcome==='fail')return 'فحص مرفوض';
+  if(b.proof.outcome==='pending')return 'فحص معلّق';
+ }
+ return 'توثيق قديم أو ناقص يحتاج مراجعة';
+}
 function missed(b){return !!b.hidden&&!!b.covered&&!proofValid(b)}
-globalThis.Flow=Object.freeze({fresh,states,types,methods,move,missed,proofValid,proofPresent});
+globalThis.Flow=Object.freeze({fresh,states,types,methods,move,missed,proofLabel,proofValid,proofPresent});
 })();

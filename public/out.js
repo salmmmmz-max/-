@@ -22,7 +22,9 @@ async function markedPhoto(b){
 }
 function cardText(b){
  const accepted=b.state==='accepted',risk=Guard.assessment(b),flags=Guard.sentence(b.scan);
- const cover=b.covered&&!b.coverState&&b.covered===b.submitted?'تسجيل آلي سابق للتغطية يحتاج مراجعة':b.covered?(Flow.proofValid(b)?'تغطّى بعد التوثيق':'تغطّى دون توثيق سابق'):b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
+ const coverage=b.covered&&!b.coverState&&b.covered===b.submitted?'تسجيل آلي سابق للتغطية يحتاج مراجعة':
+  b.covered?'تغطّى':b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
+ const cover=coverage+' · '+Flow.proofLabel(b)+(!accepted&&Flow.missed(b)?' · يلزم تحقّق بديل':'');
  return [accepted?'محضر استلام':'طلب متابعة',b.site+' · '+(b.place||'الموقع العام'),b.title,
   b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+day(b.due+'T12:00:00'):'',
   'دورة المتابعة — '+b.cycle,
@@ -95,7 +97,7 @@ async function printBook(list,title){
  ${b.scan?`<p class="pre">${E(Scan.summary(b.scan))}</p>`:''}
  ${b.scan&&b.state==='accepted'&&Object.hasOwn(Guard.verdicts,b.verdict)?`<p>تقييم المهندس للقراءة · ${E(Guard.verdicts[b.verdict])}</p>`:''}
  ${b.note?`<p>المعاينة — ${E(b.note)}</p>`:''}
- ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
+ ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(Flow.proofLabel(b))} · ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
  <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
  ${b.items.map(q=>`<p><b>${E(q.name||Flow.types[q.kind])}</b> — ${E(summaryQty(q))}<br>
  ${q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
