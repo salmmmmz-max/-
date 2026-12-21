@@ -442,7 +442,7 @@
   for(const x of offer.lines){
    const raw=Object.hasOwn(quantities,x.key)?quantities[x.key]:x.qty,qty=blank(raw)?NaN:Q.num(raw);
    if(!Number.isFinite(qty)||qty<0)return fail(x.name+' · اكتب كمية الطلب، أو صفر إذا ما تبي تطلب.');
-   for(const [type,n,extra] of [['adjust',x.typed,{note:'رصيد مكتوب في الحصر وقت الاعتماد'}],['order',qty,{note:made.doc.id+' · نسخة '+made.doc.version}]]){
+   for(const [type,n,extra] of [['adjust',x.typed,{note:'رصيد مكتوب في الحصر وقت الاعتماد'}],['order',qty,{ref:made.doc.id+'#'+made.doc.version}]]){
     if(!n)continue;
     const r=record(events,{id:eventId(),at,site:p.site,key:x.key,type,qty:n,...extra});
     if(!r.ok)return fail(x.name+' · '+r.error);
@@ -450,6 +450,21 @@
    }
   }
   return {ok:true,error:'',doc:made.doc,state:{events,docs:[...s.docs.filter(d=>d!==old),made.doc]}};
+ }
+ // Text for the supplier: quantities asked for now, no prices, places or stock. lines: [{key,name,qty}].
+ function supplierText(site,lines,packs,date=''){
+  const asked=lines.filter(x=>x.qty>0);
+  if(!asked.length)return '';
+  return ['طلب مواد · '+clean(site)+(date?' · '+date:''),...asked.map((x,i)=>{
+   const {kind}=parseKey(x.key),size=[...new Set(packs.filter(p=>p.key===x.key).map(p=>JSON.stringify([p.pack,p.packLabel])))].map(v=>JSON.parse(v)),[pack,label]=size.length===1?size[0]:[];
+   const whole=pack&&Number.isInteger(x.qty/pack)?x.qty/pack:0;
+   return (i+1)+'. '+x.name+' — '+(whole?whole+' '+label+' × '+Q.fmt(pack)+' '+units[kind]:Q.fmt(x.qty)+' '+units[kind]);
+  }),'يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
+ }
+ // What the latest version of an approved document actually ordered.
+ function orderedText(doc,events,date=''){
+  const tag=doc.id+'#'+doc.version;
+  return supplierText(doc.site,events.filter(e=>e.type==='order'&&e.ref===tag&&e.site===doc.site).map(e=>({key:e.key,name:parseKey(e.key).name,qty:e.qty})),doc.lines,date);
  }
  // A storekeeper gets the item, the place and quantities. No prices, no other site.
  function request(b,events=[]){
@@ -473,5 +488,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,commitOrder,request});
+ globalThis.Materials=Object.freeze({units,types,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,current,proposal,commitOrder,supplierText,orderedText,request});
 })();

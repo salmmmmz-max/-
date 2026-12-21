@@ -87,14 +87,19 @@
   if(!p.groups.length)return '<div class="advise">ما فيه مواد جاهزة للطلب. أضف حصر باسم المادة في البند المفتوح.</div>';
   if(!p.ready)return `<div class="alert">باقي ${p.errors.length} للمراجعة قبل تجهيز المسودة.<br>${E(p.errors[0].reason)}</div>`;
   if(!p.orders.length)return `<div class="advise">${p.excludedRows?'ما بقي طلب بعد الاستبعاد.':'المتوفر يكفي كل المواد المحسوبة.'}</div>`;
+  const live=keeps()&&Materials.current(saved().docs,p.site),offer=live&&Materials.proposal(p,saved().events);
+  if(live&&offer.ok&&offer.lines.every(x=>x.qty===0))return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+(Materials.impact(live,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
+  const text=live&&offer.ok?Materials.supplierText(p.site,offer.lines,p.lines.map(x=>({key:x.material,pack:x.r.pack,packLabel:x.r.packLabel})),today()):draft(p,demo,today());
   const estimate=p.total===null?'ما فيه أسعار مسجلة':format(p.total)+' ر.ق';
   return `<div class="s11-total">
    <div class="row"><b>قيمة المسعّر فقط</b><strong>${E(estimate)}</strong></div>
    <small>تقدير ${p.priced} من ${p.orders.length} سطر شراء · ${p.missingPrice} بدون سعر</small>
    ${p.excludedRows?`<small>استبعدت ${p.excludedRows} من الحصر.</small>`:''}
    </div>
+   ${live?'<small>النص تحت يطلب الناقص فقط، بعد الموجود واللي بالطريق.</small>':''}
+   ${live&&offer.ok&&offer.lines.some(x=>x.qty===null)?'<small class="s11-warn">فيه مادة بعبوات مختلفة. حدّد كميتها وقت الاعتماد.</small>':''}
    <label>نص المورد بدون الأسعار أو تفاصيل البنود
-    <textarea id="message" rows="5" readonly>${E(draft(p,demo,today()))}</textarea>
+    <textarea id="message" rows="5" readonly>${E(text)}</textarea>
    </label>
    <div class="s11-actions">${btn('s11copy','نسخ الطلب','copy')}${btn('s11csv','CSV بالأسعار','download','pale')}</div>
    ${keeps()?btn('s11approve',Materials.current(saved().docs,p.site)?'راجع وعدّل الطلب المعتمد':'راجع واعتمد الطلب','check','primary full'):''}
@@ -142,7 +147,7 @@
     if(g.shared)$('#s11stock'+i).hidden=single||!shared||pick.value!=='merge';
     review[g.key]={mode:pick.value,stock:stock?.value,omit};
    });
-   current=resolve(info,{review,confirmedStock:verify.checked});
+   current={...resolve(info,{review,confirmedStock:verify.checked}),list};
    const byKey=new Map();
    current.lines.forEach(x=>byKey.set(x.key,(byKey.get(x.key)||'')+lineResult(x)));
    current.errors.forEach(x=>{if(x.key)byKey.set(x.key,'<small class="s11-warn">'+E(x.reason)+'</small>')});
@@ -198,6 +203,7 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
+  const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
    ${l.held.length?`<div class="alert">${l.held.length} حركة مربوطة بطلب ناقص أو لمادة أو موقع ثاني. ما انحسبت بالرصيد. إذا المادة وصلت فعلًا، سجّل استلامها من جديد.</div>`:''}
@@ -206,7 +212,9 @@
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
     <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust','جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
    ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
+   ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(sent)}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
    ${back('رجوع لطلب المواد')}</div>`,'',null,(a,v)=>{
+    if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
     const type=({s11receive:'receive',s11issue:'issue',s11return:'return',s11adjust:'adjust',s11cancel:'cancel'})[a];
     if(type&&cards[v])move(list,siteName,cards[v],type);

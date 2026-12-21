@@ -32,6 +32,12 @@ test('longer wall after approval: document flagged, only the extra is ordered, o
  assert.equal(M.ledger(two.state.events,'أ').materials[K].outstanding,48);   // 32 on the way + 1 drum
  assert.equal(M.affectedDocs(two.state.docs,bigger).length,0);
  assert.equal(one.state.docs[0].version,1);
+ // Each version's message asks for that version's order only.
+ assert.match(M.orderedText(one.doc,one.state.events),/أبيض — 2 درام × 16 لتر/);
+ assert.match(M.orderedText(two.doc,two.state.events),/أبيض — 1 درام × 16 لتر/);
+ assert.doesNotMatch(M.orderedText(two.doc,two.state.events),/D\d|المجلس|ر\.ق/);
+ assert.equal(M.supplierText('أ',[{key:K,name:'أبيض',qty:0}],[]),'');
+ assert.match(M.supplierText('أ',[{key:K,name:'أبيض',qty:20}],[{key:K,pack:16,packLabel:'درام'}]),/20 لتر/);
 });
 
 test('a bad quantity refuses the whole approval; the person may lower or skip an order',()=>{
