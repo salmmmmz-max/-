@@ -166,3 +166,16 @@ test('C8 a failed upgrade leaves the installed version complete, a retry moves a
  const page=fs.readFileSync(path.join(dir,'notebook.html'),'utf8');
  assert.ok(page.indexOf('materials.js')<page.indexOf('supply11.js'));
 });
+
+test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
+ const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
+ const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));
+ const start=performance.now(),l=M.ledger(events,'أ'),again=M.mergeEvents(events,events),ms=performance.now()-start;
+ assert.equal(l.ok,true);assert.equal(Object.keys(l.materials).length,20);assert.equal(again.added,0);
+ // About 0.8 s before keys were remembered. Generous, so a slow machine does not fail it.
+ assert.ok(ms<600,ms.toFixed(0)+' ms');
+ for(let i=0;i<2;i++){
+  assert.equal(M.parseKey('["paint"," صبغ"]'),null);assert.equal(M.parseKey('["paint", "صبغ"]'),null);assert.equal(M.parseKey(['paint','صبغ']),null);
+  assert.deepEqual({...M.parseKey('["paint","صبغ"]')},{kind:'paint',name:'صبغ'});
+ }
+});

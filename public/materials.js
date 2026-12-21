@@ -17,10 +17,18 @@
  const ref=b=>[clean(b.place),clean(b.title)].filter(Boolean).join(' · ')||'بند بدون وصف';
  // Stock identity. Pack size is left out: 4 L tins and 16 L drums fill the same shelf.
  const key=(kind,name)=>JSON.stringify([kind,clean(name)]);
+ // Remembered, because a busy store asks for the same few keys once per movement.
+ const known=new Map();
  function parseKey(k){
-  try{const a=JSON.parse(k);return Array.isArray(a)&&a.length===2&&Object.hasOwn(units,a[0])&&clean(a[1])===a[1]&&a[1]&&key(...a)===k?{kind:a[0],name:a[1]}:null}
-  catch{return null}
+  if(typeof k!=='string')return null;
+  if(known.has(k))return known.get(k);
+  let found=null;
+  try{const a=JSON.parse(k);if(Array.isArray(a)&&a.length===2&&Object.hasOwn(units,a[0])&&clean(a[1])===a[1]&&a[1]&&key(...a)===k)found=Object.freeze({kind:a[0],name:a[1]})}
+  catch{}
+  if(known.size>=500)known.clear();
+  known.set(k,found);return found;
  }
+
  // For questions only. Never used to decide that two products are the same.
  const loose=s=>clean(s).normalize('NFKC').toLowerCase().replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/g,'')
   .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16)).replace(/[^\p{L}\p{N}]/gu,'');
