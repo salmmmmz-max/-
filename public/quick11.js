@@ -34,6 +34,12 @@ const Quick11=(()=>{
   return {raw,title:(x.title||raw).slice(0,160),place:x.place||'',kind:Object.hasOwn(known,x.kind)?x.kind:'tool',
    flags,...(x.dateHint?{dateHint:x.dateHint}:{}),take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
  }
+ function detachPrimary(r){
+  if(r.scan&&Guard.assessment({scan:r.scan}).level)r.danger=true;
+  r.before=r.photos?.shift()||'';
+  r.scan=null;r.confirm='';
+  if(!r.manual&&!r.raw){r.title=r.before?'معاينة بالصور':'';r.kind='tool'}
+ }
  function makeEntry(d,r,id,roundId,at){
   const {risk,hold}=signals(r),title=r.title.trim();
   const hidden=r.hold??hold,effective=r.flags.filter(t=>!(t==='حدّد المكان'&&realPlace(r,d)));
@@ -102,18 +108,21 @@ const Quick11=(()=>{
   const origin=book(),demo=activeDemo;
   let timer,writing=false,lock=false,dirty=false,ending=false;
   const exists=()=>!!(d.memo.trim()||d.rows.length||d.shared.trim()||d.due);
-  const saveStatus=t=>{if($('#q11save'))$('#q11save').textContent=t};
+  const saveStatus=t=>{
+   if($('#q11save'))$('#q11save').textContent=t;
+   if($('#qrescue'))$('#qrescue').hidden=!problem;
+  };
   function stage(){
    clearTimeout(timer);if(!dirty||ending)return sync;
    dirty=false;
    const value=exists()?d:null;
    setData(value);
    if(demo)return Promise.resolve();
-   const copy=value?{...value,rows:d.rows.map(r=>({...r}))}:null;
+   const copy=value?{...value,rows:d.rows.map(r=>({...r,...(r.photos?{photos:r.photos.slice()}:{})}))}:null;
    saveStatus('جاري حفظ المسوّدة…');
    sync=sync.then(async()=>{
     try{await DB.walk({rev,data:copy});rev++;problem=null;if(!ending&&data()===value)saveStatus('المسوّدة على هالجهاز')}
-    catch(e){problem=e;dirty=true;saveStatus('المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
+    catch(e){problem=e;dirty=true;saveStatus(e.name==='QuotaExceededError'?'امتلأ التخزين · صدّر نسخة قبل الخروج':'المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
    });
    return sync;
   }
@@ -157,7 +166,7 @@ const Quick11=(()=>{
   function card(r,i){
    const hasPic=!!r.before,scan=r.scan;
    return `<article class="q11card" id="q11card${i}"><div class="q11check">${check('qtake'+i,'بند '+(i+1),r.take)}
-    ${!hasPic?ico('qshot','تصوير للبند '+(i+1),'camera',i)+ico('qpick','ألبوم للبند '+(i+1),'image',i):ico('qclear','فصل الصورة','x',i)}</div>
+    ${!hasPic?ico('qshot','تصوير للبند '+(i+1),'camera',i)+ico('qpick','ألبوم للبند '+(i+1),'image',i):ico('qclear',r.photos?.length?'فصل الأولى وترقية التالية':'فصل الصورة','x',i)}</div>
     ${hasPic?`<div class="q11photo"><button data-a="qzoom" type="button" data-v="${i}"><img alt="معاينة ${i+1}" src="${E(r.before)}"></button><div>${scan?`<b>${E(Scan.explain(scan.tag))}</b><small>${E(Guard.status(scan))}${scan.reduced||scan.incomplete?' · فحص جزئي':''}</small>`:`<small>الصورة مرفقة. الفحص اختياري على الجهاز.</small>${btn('qretry','افحص الصورة','','pale small',i)}`}</div></div>`:''}
     ${(r.photos||[]).map((pic,j)=>`<button type="button" data-a="qdetail" data-v="${i}:${j}" aria-label="عرض صورة إضافية"><img class="thumb" src="${E(pic)}" alt="صورة إضافية"></button>`).join('')}
     ${hasPic?btn('qextra','أضف صورة لنفس البند','image','pale small',i):''}
@@ -191,6 +200,7 @@ const Quick11=(()=>{
    const reviewing=d.rows.length>0;
    const header=`<div class="q11head"><b>${reviewing?'٢ · راجع كل بند':'١ · سجّل الجولة'}</b><small id="q11save">${demo?'تجربة منفصلة':problem?'راجع حفظ المسوّدة':data()?'مسوّدة محلية':'حفظ تلقائي على الجهاز'}</small></div>`;
    modal('جولة سريعة',header+
+    (demo?'':`<div id="qrescue" role="alert" class="alert" ${problem?'':'hidden'}>آخر تعديل في الذاكرة فقط. لا تغلق الصفحة. احفظ نسخة في الملفات قبل الخروج ثم وفّر مساحة.${btn('qbackup','احفظ نسخة بالصور','download','primary full')}</div>`)+
     (site&&data()&&norm(site)!==norm(d.site)?`<p class="alert">المسوّدة على موقع مختلف عن العرض الحالي. راجع اسم الموقع قبل الحفظ.</p>`:'')+
     siteBox()+`<p class="q11safe">إذا فيه خطر مباشر، ابتعد واتصل بطوارئ قطر 999. لا تنتظر التصوير.</p>`+
     (reviewing?`<small>الدّفتر يقترح التقسيم والتصنيف. أي بند تشيل علامته يظل في المسوّدة.</small>
@@ -310,8 +320,8 @@ const Quick11=(()=>{
     return;
    }
    if(a==='qclear'){
-    if(r.scan&&Guard.assessment({scan:r.scan}).level)r.danger=true;r.before='';r.photos=[];r.scan=null;r.confirm='';if(!r.manual&&!r.raw){r.title='';r.kind='tool'}
-    touched();finish(i);return;
+    detachPrimary(r);
+    touched();await stage();finish(i);return;
    }
    if(['qc','qshot','qpick','qretry'].includes(a)){
     const index=a==='qc'?d.rows.length:i;
@@ -362,5 +372,5 @@ const Quick11=(()=>{
   }
   draw();if(!demo&&problem)touched();
  }
- return {panel,open,summary,context,load,snapshot,adopt,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,analyse};
+ return {panel,open,summary,context,load,snapshot,adopt,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,detachPrimary,analyse};
 })();

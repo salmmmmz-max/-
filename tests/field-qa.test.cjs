@@ -49,3 +49,8 @@ test('D4 tomorrow belongs only to the cover row',()=>{
   assert.ok(items.every(i=>!i.due));
  }
 });
+test('Print only extra photos attached to this round entry, not historical evidence',()=>{
+ const photos=vm.runInNewContext(fs.readFileSync('public/out.js','utf8')+'\nroundPhotos');
+ const b={history:[{text:'صورة إضافية من الجولة',photo:'a'},{text:'إرجاع',photo:'private'},{text:'صورة إضافية من الجولة',photo:'b'}]};
+ assert.deepEqual(Array.from(photos(b)),['a','b']);
+});

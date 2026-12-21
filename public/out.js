@@ -85,6 +85,9 @@ function reports(){
  ${lines.length?`<div class="line"><b>إجمالي المسعّر (${prices.length} من ${lines.length})</b><b>${fm(prices.reduce((a,l)=>a+l.r.cost,0))} ر.ق</b></div><small>كل حسبة مستقلة. راجع المخزون المشترك قبل الطلب. الإجمالي للمواد الرئيسية المسعّرة فقط.</small>`:''}</div>
  <div class="list">${list.map(b=>entryRow(b)).join('')}</div>`:`<div class="panel empty">${I('report',34)}ما فيه بنود ضمن اختيارك.${btn('nav','الرجوع للمتابعة','','pale','home')}</div>`}`;
 }
+function roundPhotos(b){
+ return b.history.filter(t=>t.text==='صورة إضافية من الجولة'&&t.photo).map(t=>t.photo);
+}
 async function printBook(list,title){
  if(!list.length)return;
  const paper=$('#paper');
@@ -99,6 +102,7 @@ async function printBook(list,title){
  ${b.note?`<p>المعاينة — ${E(b.note)}</p>`:''}
  ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(Flow.proofLabel(b))} · ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
  <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
+ ${roundPhotos(b).map((photo,i,list)=>i%2?'':'<div class="printpics">'+pics(photo,'الجولة · صورة إضافية '+(i+1))+pics(list[i+1],'الجولة · صورة إضافية '+(i+2))+'</div>').join('')}
  ${b.items.map(q=>`<p><b>${E(q.name||Flow.types[q.kind])}</b> — ${E(summaryQty(q))}<br>
  ${q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');

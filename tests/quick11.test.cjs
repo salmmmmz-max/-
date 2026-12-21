@@ -93,3 +93,17 @@ test('Room warning handles both word orders and distinguishing a second, non-neg
  assert.equal(quick.signals(row('راجع اللون قبل الصبغ')).hold,false);
  assert.equal(quick.signals(row('فحص التسليح قبل الصب')).hold,true);
 });
+test('Detaching the first photo promotes the next one without reusing its predecessor’s scan',()=>{
+ const r=row('تقشر','المجلس');
+ r.before='data:image/jpeg;base64,AA==';
+ r.photos=['data:image/jpeg;base64,AQ==','data:image/jpeg;base64,Ag=='];
+ const [next,last]=r.photos;
+ r.scan={tag:'peel',version:'D10'};
+ quick.detachPrimary(r);
+ assert.equal(r.before,next);
+ assert.equal(r.scan,null);
+ const b=make(r);
+ assert.equal(b.history.at(-1).photo,last);
+ assert.equal(b.before,next);
+ assert.ok(valid(b));
+});

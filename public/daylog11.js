@@ -16,6 +16,7 @@
   if(b.state==='accepted')return null;
   const risk=Guard.assessment(b),lines=[];
   if(risk.level)lines.push(risk.label+' — '+risk.action);
+  if(b.hidden&&b.proof&&!Flow.proofValid(b))lines.push('قبل التغطية · '+Flow.proofLabel(b));
   const missed=Flow.missed(b);
   const legacy=b.hidden&&b.covered&&!b.coverState&&b.covered===b.submitted;
   if(risk.level&&(legacy||missed||awaitingCover(b)))
