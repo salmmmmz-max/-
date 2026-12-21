@@ -280,18 +280,20 @@
    warnings:(after.materials[e.key]?.warnings||[]).filter(w=>!codes.has(w.code+w.qty))};
  }
  // Restoring a backup: union by id. Same id with other content is reported, the local one stays.
- function mergeEvents(local,incoming){
+ // waiting: what an earlier restore already set aside here. It never enters by restoring again.
+ function mergeEvents(local,incoming,waiting=[]){
   const invalid=[],good=[];
   for(const e of incoming){const r=readEvent(e);r.ok?good.push(r.event):invalid.push(e?.id??null)}
   // Two notebooks can decide differently on one held delivery. The local balance never moves on such a clash:
   // the incoming movements that would move it wait aside for the person. A decision made after seeing the
   // local one is a correction, so it is taken, unless stock already issued here depends on the old one.
-  const has=new Set(local.map(e=>e.id)),ids=new Set(good.map(e=>e.id)),mine=verdicts(local),theirs=verdicts(good),decisions=new Set(),aside=new Set();
-  const wait=(list,ref)=>{decisions.add(ref);for(const e of list)if(!has.has(e.id))aside.add(e.id)};
-  for(const [ref,t] of theirs){const v=mine.get(ref);if(v&&!has.has(t.id)&&v.use!==t.use&&!ids.has(v.id))wait(good.filter(e=>e.type==='settle'&&e.ref===ref),ref)}
+  const has=new Set(local.map(e=>e.id)),ids=new Set(good.map(e=>e.id)),mine=verdicts(local),theirs=verdicts(good),decisions=new Set(),aside=new Map();
+  const wait=(list,ref)=>{decisions.add(ref);for(const e of list)if(!has.has(e.id))aside.set(e.id,ref)};
+  for(const x of waiting)if(ids.has(x.event.id)){aside.set(x.event.id,x.ref);if(!x.done)decisions.add(x.ref)}
+  for(const [ref,t] of theirs){const v=mine.get(ref);if(v&&!has.has(t.id)&&!aside.has(t.id)&&v.use!==t.use&&!ids.has(v.id))wait(good.filter(e=>e.type==='settle'&&e.ref===ref),ref)}
   const join=()=>unique([...local,...good.filter(e=>!aside.has(e.id))]);
   const decided=new Map();
-  for(const e of join().events)if(e.type==='settle'){const d=decided.get(e.ref)||{site:e.site,key:e.key,uses:new Set()};d.uses.add(e.use);decided.set(e.ref,d)}
+  for(const e of [...local,...good])if(e.type==='settle'){const d=decided.get(e.ref)||{site:e.site,key:e.key,uses:new Set()};d.uses.add(e.use);decided.set(e.ref,d)}
   const onHand=(list,d)=>{const l=ledger(list,d.site);return l.ok?l.materials[d.key]?.onHand??0:0};
   for(const [ref,d] of decided){
    if(d.uses.size<2||onHand(local,d)<0||onHand(join().events,d)>=0)continue;
@@ -301,9 +303,14 @@
    wait(changed.length&&mine.has(ref)&&verdicts(join().events).get(ref).use!==mine.get(ref).use?changed
     :good.filter(e=>here(e)&&(['issue','return','return-supplier'].includes(e.type)||e.type==='adjust'&&e.qty<0)),ref);
   }
+  // A return follows its issue.
+  for(const e of good)if(e.type==='return'&&!has.has(e.id)&&!aside.has(e.id)){
+   const from=good.find(x=>x.type==='issue'&&aside.has(x.id)&&x.site===e.site&&x.key===e.key&&(x.ref||'')===(e.ref||''));
+   if(from)aside.set(e.id,aside.get(from.id));
+  }
   const u=join();
   return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
-   pending:good.filter(e=>aside.has(e.id)),invalid,held:sift(u.events).held.map(e=>e.id)};
+   pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
@@ -449,17 +456,17 @@
  function valid(state){
   try{return state==null||typeof state==='object'&&!Array.isArray(state)&&Array.isArray(state.events)&&state.events.every(e=>readEvent(e).ok)&&!unique(state.events).conflicts.length
    &&Array.isArray(state.docs)&&state.docs.every(validDoc)&&new Set(state.docs.map(d=>d.id)).size===state.docs.length
-   &&(state.pending==null||Array.isArray(state.pending)&&state.pending.every(x=>x&&readEvent(x.event).ok&&typeof x.done==='boolean')&&new Set(state.pending.map(x=>x.event.id)).size===state.pending.length)}
+   &&(state.pending==null||Array.isArray(state.pending)&&state.pending.every(x=>x&&readEvent(x.event).ok&&typeof x.ref==='string'&&typeof x.done==='boolean')&&new Set(state.pending.map(x=>x.event.id)).size===state.pending.length)}
   catch{return false}
  }
  const none=()=>({events:[],docs:[]});
  // Restore: nothing local is replaced by unrelated content, and a second restore adds nothing.
  function mergeState(local,incoming){
-  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events),docs=a.docs.slice(),conflicts=[...new Set([...m.conflicts,...m.decisions])];
+  const a=local||none(),b=incoming||none(),m=mergeEvents(a.events,b.events,a.pending),docs=a.docs.slice(),conflicts=[...new Set([...m.conflicts,...m.decisions])];
   let added=m.added,waiting=0;
   // done: the person already looked at it and kept the local record. It is remembered, so it is not asked again.
   const taken=new Set(m.events.map(e=>e.id)),pending=(a.pending||[]).filter(x=>!taken.has(x.event.id)),seen=new Set(pending.map(x=>x.event.id));
-  for(const x of [...m.pending.map(event=>({event,done:false})),...(b.pending||[])])if(!taken.has(x.event.id)&&!seen.has(x.event.id)){seen.add(x.event.id);pending.push(x);if(!x.done)waiting++;added++}
+  for(const x of [...m.pending,...(b.pending||[])])if(!taken.has(x.event.id)&&!seen.has(x.event.id)){seen.add(x.event.id);pending.push(x);if(!x.done)waiting++;added++}
   const put=d=>{docs.push(d);added++};
   for(const d of b.docs){
    const i=docs.findIndex(x=>x.id===d.id),mine=docs[i];

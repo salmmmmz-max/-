@@ -221,7 +221,7 @@
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
   const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
-  const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
+  const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
