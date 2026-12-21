@@ -65,3 +65,10 @@ test('a failed add-on download is retried in the same session',()=>{
  const src=fs.readFileSync(path.join(base,'recognise.js'),'utf8');
  for(const n of ['decision9','detail91','field10','specialists-v4','field-v5','gulf-v6','field-v7'])assert.match(src,new RegExp("\\?\\?=await optional\\('"+n+"\\.json'\\)"));
 });
+
+require('../public/visual-core.js');require('../public/field-vote.js');
+test('two unresolved hazards are never reduced to one caution',()=>{
+ const base={tag:'unsure',first:'spall',second:'glass'};
+ assert.deepEqual(globalThis.FieldVote.retainRisk(base,{tag:'ceiling',first:'ceiling',second:'crack'}),{tag:'unsure',first:'spall',second:'glass',caution:null,kept:'base'});
+ assert.equal(globalThis.FieldVote.retainRisk({...base,second:'crack'},{tag:'ceiling',first:'ceiling'}).caution,'spall');
+});
