@@ -45,6 +45,9 @@ test('restores in any order lose nothing, repeat safely and never go negative th
    const entered=new Set(s.events.map(e=>e.id)),kept=new Set(aside.map(x=>x.event.id));
    for(const e of theirs.events)assert.ok(entered.has(e.id)!==kept.has(e.id),why+' '+e.id);
    for(const x of mine.pending||[])if(!theirs.pending)assert.equal(entered.has(x.event.id),false,why);
+   // No item ends with more returned than issued, unless one notebook already had that.
+   const over=v=>new Set(sites.flatMap(site=>Object.entries(M.ledger(v.events,site).materials).flatMap(([k,m])=>Object.entries(m.items).filter(([,i])=>i.used<0).map(([r])=>site+k+r))));
+   assert.deepEqual([...over(s)].filter(x=>!over(mine).has(x)),[],why);
    for(const k in after)if(before[k]>=0&&after[k]<0){
     // Two notebooks can really issue the same shared stock. That shows a warning.
     // Both can also have counted the same held delivery, which makes it shared. With no shared stock, only a

@@ -325,6 +325,27 @@ test('C17 waiting movements saved by the earlier test build open, keep their sta
   assert.deepEqual([hand(again.state),again.added,again.waiting,again.state.pending],[balance,0,0,[{event,done,ref:'R'}]]);
  }
 });
+test('C18 a return never comes in without its issue, and the next order does not shrink because of it',()=>{
+ const wrap=events=>({events,docs:[]}),copy=x=>JSON.parse(JSON.stringify(x)),add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const base=[move('R',3,'receive',10,{order:'O'}),move('C',4,'settle',10,{ref:'R',use:'count'})],mat=s=>M.ledger(s.events,'أ').materials[key];
+ const need=[{...entry('i',{kind:'paint',name:'A',rows:[{l:30,w:1}],coats:2,coverage:5,pack:16}),id:'i'}],buy=s=>M.purchase(plan(need),s.events).lines[0].qty;
+ for(let out=1;out<=10;out++)for(let back=1;back<=out;back++)for(const keep of [true,false]){
+  const issued=add(base,move('I',6,'issue',out,{ref:'i'})),later=wrap(add(issued,move('B',12,'return',back,{ref:'i'})));
+  let s=M.mergeState(wrap(add(base,move('S',7,'settle',10,{ref:'R',use:'skip'}))),wrap(issued)).state;
+  if(keep)s=M.review(s,['I'],false,{at:8,eventId:()=>'n'}).state;
+  s=copy({...s,events:add(s.events,move('K',9,'settle',10,{ref:'R',use:'count'}))});
+  const m=M.mergeState(s,later),again=M.mergeState(copy(m.state),later);
+  for(const r of [m,again]){
+   assert.deepEqual([mat(r.state).onHand,mat(r.state).items,buy(r.state)],[10,{},16]);
+   assert.deepEqual(r.state.pending.map(x=>[x.event.id,x.done]),[['I',keep],['B',false]]);
+  }
+  assert.deepEqual([m.waiting,again.added],[1,0]);
+  // Alone it is refused. With its issue it goes in, once.
+  assert.equal(M.review(m.state,['B'],true,{at:30,eventId:()=>'n'}).ok,false);
+  const both=M.review(m.state,['I','B'],true,{at:30,eventId:()=>'n'});assert.equal(both.ok,true,both.error);
+  assert.deepEqual([mat(both.state).onHand,mat(M.mergeState(both.state,later).state).onHand],[10-out+back,10-out+back]);
+ }
+});
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
  const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));

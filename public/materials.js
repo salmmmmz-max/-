@@ -318,6 +318,18 @@
   for(const g of corrections.values())if(resting(local,g).length)for(const ref of g.forced.keys()){wait(settles(ref),ref);put(stay,mine.get(ref),mine.get(ref).use)}
   for(const g of stay.values())wait(resting(good,g),[...g.forced.keys()][0]);
   const join=()=>unique([...local,...good.filter(e=>!aside.has(e.id))]);
+  // A return comes in only when an issue counted here covers it. Otherwise it waits, next to its issue if that waits.
+  const use=e=>JSON.stringify([e.site,e.key,e.ref||'']),out=new Map(),coming=new Set(good.filter(e=>e.type==='return'&&!has.has(e.id)&&!aside.has(e.id)).map(e=>e.id));
+  if(coming.size){
+   const all=join().events;
+   for(const e of all)if(e.type==='issue'||e.type==='return'&&!coming.has(e.id))out.set(use(e),sum([out.get(use(e))||0,e.type==='issue'?e.qty:-e.qty]));
+   for(const e of chronological(all.filter(e=>coming.has(e.id)))){
+    const left=minus(out.get(use(e))||0,e.qty);
+    if(left>=0){out.set(use(e),left);continue}
+    const ref=aside.get(good.find(x=>x.type==='issue'&&aside.has(x.id)&&use(x)===use(e))?.id);
+    if(ref)wait([e],ref);else aside.set(e.id,'');
+   }
+  }
   const u=join();
   return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
    pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
