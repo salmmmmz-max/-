@@ -1,0 +1,39 @@
+/* The stop numbers are priorities within the selected scope, not a map. */
+.wk11{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wk11-top{position:relative;border-radius:17px;background:var(--teal);color:white;padding:16px 18px;isolation:isolate;overflow:hidden}
+.wk11-top::before{content:"";position:absolute;z-index:-1;inset-inline-end:-27px;top:-54px;width:143px;height:143px;border:1px solid #baf6df38;border-radius:50%;box-shadow:0 0 0 13px #d2e8de10,0 0 0 28px #d2e8de0f,0 0 0 44px #d2e8de0d}
+.wk11-top small{color:#d0ede7}
+.wk11-top h3{font-size:1.5rem;line-height:1.6;margin:3px 0}
+.wk11-top span{font-size:.9rem}
+.wk11-room{scroll-margin-block-start:84px;border-radius:15px;border:1px solid var(--edge);overflow:hidden;padding:0;min-width:0}
+.wk11-room>*+*{margin-top:0}
+.wk11-room summary,.wk11-head{padding:13px 14px;background:var(--faint);color:var(--ink);font-size:1rem}
+.wk11-room summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;list-style:none}
+.wk11-room summary:focus-visible,.wk11-room button:focus-visible{outline-offset:-4px}
+.wk11-room summary::-webkit-details-marker{display:none}
+.wk11-room summary small{font-weight:400}
+.wk11-room summary b{font-size:1.08rem}
+.wk11-room[open]{border-color:#a6c9be}
+.wk11-room[open] summary{background:var(--pale)}
+.wk11-room[open] summary svg{transform:rotate(180deg)}
+.wk11-index{display:grid;place-items:center;min-width:34px;height:34px;background:white;border:1px solid var(--edge);border-radius:50%;color:var(--brand)}
+.wk11-room[open] .wk11-index{color:white;background:var(--brand);border-color:var(--brand)}
+.wk11-owners{padding:10px 14px;color:var(--brand)}
+.wk11-job{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;padding:13px 15px;border-top:1px solid var(--edge);text-align:start;font-size:.95rem;overflow-wrap:anywhere}
+.wk11-job:hover,.wk11-job:focus-visible{background:var(--faint)}
+.wk11-job strong{font-size:1.04rem}
+.wk11-type{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.86rem;color:var(--brand);font-weight:700}
+.wk11-type small{font-weight:400}
+.wk11-check{padding-inline-start:9px;border-inline-start:2px solid #8fc2b4}
+.wk11-link{display:flex;justify-content:end;align-items:center;gap:4px;color:var(--brand);font-size:.88rem;font-weight:700}
+.wk11-room>.btn{border-top:1px solid var(--edge);border-radius:0}
+.wk11-alert{padding:12px 14px;background:#fff0e8;border-radius:13px;color:#733423;font-size:.93rem}
+.wk11-alert svg,.wk11-remote .wk11-type{color:var(--red)}
+.wk11-remote{border-color:#ebc6ba}
+.wk11-remote .wk11-head{background:#fdf4ef}
+.wk11-title{margin-top:5px}
+@media (max-width:370px){
+ .wk11-job,.wk11-room summary,.wk11-head{padding:10px 11px}
+ .wk11-room summary{gap:9px}
+ .wk11-index{min-width:30px;height:30px}
+}

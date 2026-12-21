@@ -1,0 +1,342 @@
+'use strict';
+const Quick11=(()=>{
+ let saved=null,sandbox=null,rev=0,sync=Promise.resolve(),problem=null;
+ const data=()=>activeDemo?sandbox:saved;
+ const hasDraft=()=>!!data();
+ const sameDraft=s=>!!data()&&norm(data().site)===norm(s);
+ const setData=d=>{if(activeDemo)sandbox=d;else saved=d};
+ async function load(){
+  const stored=await DB.read('round11');saved=stored?.data||null;rev=stored?.rev||0;
+ }
+ const blank=s=>({site:s,shared:'',memo:'',due:'',rows:[]});
+ const realPlace=(r,d)=>r.place.trim()||(!r.local?d.shared.trim():'');
+ const clean=x=>norm(x).replace(/[\u064b-\u065f\u0640]/g,'').replace(/ة/g,'ه').replace(/[.,،:!؛\-_\s]+/g,' ').trim();
+ function signals(r){
+  const text=clean(r.raw+' '+r.title);
+  const hold=r.flags?.some(t=>/شغل بينغط|عمل مخفي/.test(t))||/تغطي|تغطيه|قبل (?:الصب(?!غ)|الدفن|الردم|التبليط|الاغلاق|القفل)|بيتغط|مخفي|تحت البلاط|قبل ما (?:نصب|نغطي|نسكر)/.test(text);
+  const risk=r.flags?.some(t=>t.includes('خطر محتمل'))||Guard.flaggedText(r.raw)||Guard.flaggedText(r.title)||/(?:صعق|شرار|حريق|خطر سقوط|سلك مكشوف|تسرب غاز|ريحه غاز|سقف (?:طا[يئ]ح|منهار)|(?:ماي|ماء|تسريب|بلل).{0,18}(?:مقبس|الكهرب|فيش|لوحه توزيع))/.test(text);
+  return {hold,risk};
+ }
+ function duplicate(d,r,index,entries){
+  const p=clean(realPlace(r,d)),t=clean(r.title);
+  const match=b=>!b.trashed&&b.state!=='accepted'&&clean(b.place)===p&&
+    ((!!r.before&&b.before===r.before)||(t&&clean(b.title)===t&&(!r.before||!!r.raw)));
+  const old=entries.find(b=>norm(b.site)===norm(d.site)&&match(b));
+  if(old)return 'بند مفتوح بنفس الوصف · '+(old.place||'بدون مكان')+' · '+day(old.created);
+  const i=d.rows.findIndex((x,j)=>j<index&&x.take&&match({...x,place:realPlace(x,d)}));
+  return i<0?'':'يشبه البند '+(i+1)+' في هالجولة';
+ }
+ function makeRow(x){
+  const flags=[...(x.flags||[])],raw=x.raw||'';
+  const neg=flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||/(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|بدون|مب|مو|ما عاد|مافيش) /.test(clean(raw));
+  return {raw,title:(x.title||raw).slice(0,160),place:x.place||'',kind:Object.hasOwn(known,x.kind)?x.kind:'tool',
+   flags,take:!neg,local:!!x.place,manual:false,before:'',scan:null,neg};
+ }
+ function makeEntry(d,r,id,roundId,at){
+  const {risk,hold}=signals(r),title=r.title.trim();
+  const hidden=r.hold??hold,effective=r.flags.filter(t=>!(t==='حدّد المكان'&&realPlace(r,d)));
+  const flags=effective.join(' · ');
+  const review=r.neg||effective.some(t=>!t.startsWith('قياس مذكور'))||!title||r.kind==='tool'||(!!r.before&&!r.scan);
+  return Flow.fresh({id,roundId,site:d.site.trim(),place:realPlace(r,d),kind:r.kind,title:title||'معاينة بالصور',
+   roundPhotoLive:!!r.before,before:r.before,scan:r.scan||null,due:d.due,note:r.raw,roundRaw:r.raw,roundFlags:flags,roundReview:review,
+   roundHold:hidden,fieldWarning:r.danger||risk?'خطر مباشر محتمل':'',
+   next:review?'راجع نص الجولة قبل التكليف':hidden?'حدّد نقطة فحص قبل التغطية':''},at);
+ }
+ function panel(list,report=false){
+  const link=(a,t,icon,sub)=>`<button type="button" data-a="${a}">${I(icon,22)}<span>${t}<small>${sub}</small></span></button>`;
+  const latest=list.filter(b=>b.roundId&&!b.importedFrom).sort((a,b)=>b.created-a.created)[0];
+  return (!activeDemo&&problem?'<div class="alert" role="alert">ما انحفظت آخر تغييرات مسوّدة الجولة على الجهاز. لا تحدّث الصفحة. ارجع للجولة واحفظ البنود أو انسخ نصّك. '+E(problem.message)+'</div>':'')+`<div class="q11tools">${link('walk11','المسار','pin','فحوص كل غرفة')}${link('dispatch11','التكليف','user','حسب المسؤول')}${link('supply11','المواد','box','طلب المشتريات')}${link('daily11','اليومية','report','تقرير كل يوم')}</div>
+  <div class="q11links">${report?btn('quick11',hasDraft()?'كمّل الجولة':'جولة سريعة','home','pale small'):btn('new','ملاحظة جديدة','plus','pale small')}
+  ${latest?btn('round11','آخر جولة · '+list.filter(x=>x.roundId===latest.roundId&&x.site===latest.site).length,'hist','quiet small',latest.roundId):hasDraft()?`<small>مسوّدة · ${E(data().site||'بدون موقع')}</small>`:`<small>${report?'الأدوات تشمل كل حالات الموقع':'سجّل عدّة بنود من «جولة سريعة»'}</small>`}</div>`;
+ }
+ function context(b){
+  return `<div class="q11src">${btn('round11','بنود نفس الجولة','home','pale small',b.roundId)}
+   ${b.roundReview?`<p class="alert">راجع الملاحظة قبل التكليف. ${E(b.roundFlags)}</p>`:''}
+   ${b.roundHold&&b.state==='open'?'<p class="advise">تذكّر فحص العمل قبل التغطية.</p>':''}
+   ${b.roundRaw&&b.note!==b.roundRaw?`<details><summary>النص الأصلي</summary>${E(b.roundRaw)}</details>`:''}</div>`;
+ }
+ function summary(id,justSaved=false){
+  const rows=all().filter(b=>b.roundId===id&&!b.importedFrom),first=rows.find(b=>b.id===focusId)||rows[0];
+  if(!first)return toast('ما فيه بنود أصلية لهالجولة.');
+  const group=rows.filter(b=>b.site===first.site),n=group.filter(b=>b.state!=='accepted'&&Guard.assessment(b).level).length;
+  const make=(a,t,icon)=>btn(a,t,icon,'pale small');
+  modal(justSaved?'انحفظت الجولة':'بنود الجولة',`<section class="q11stat"><b>${E(first.site)} · البنود ${group.length}</b><small>${when(first.created)}</small>
+   <p>الأماكن ${new Set(group.map(b=>norm(b.place)).filter(Boolean)).size} · مراجعة النص ${group.filter(b=>b.roundReview).length} · التنبيهات ${n}</p></section>
+   ${hasDraft()&&justSaved?'<div class="advise">خلّينا البنود اللي ما اخترتها بمسوّدة مستقلة عشان ما تضيع.</div>':''}
+   ${btn('send','تجهيز تكليف الجولة','user','primary full')}
+   <div class="split">${make('walk','مسار الموقع','pin')}${make('daily','يومية الموقع','report')}</div>
+   <div class="list">${group.map(b=>entryRow(b)).join('')}</div>
+   ${btn('print','طباعة الجولة أو PDF','report','outline full')}`,'',null,(a,v)=>{
+    if(a==='print'){closeSheet();return printBook(group,first.site)}
+    closeSheet();
+    if(a==='view')return openEntry(v);
+    const ls=all().filter(x=>x.site===first.site);
+    if(a==='send')return Dispatch11.open(group,first.site,group.map(x=>x.id));
+    if(a==='daily')return Daylog11.open(ls,first.site);
+    if(a==='walk')return Walk11.open(ls,first.site);
+   });
+ }
+ async function analyse(row){
+  try{
+   const r=await Vision.inspect(row.before),ver=r.version||(r.reduced?'D7':'D10');
+   const scan={...(r.scores?Expert.verdict(r.scores,r.detail||null,null):{tag:'retake'}),at:Date.now(),
+    version:ver,reduced:!!r.reduced||ver!=='D10',incomplete:!!r.incomplete,checked:false,
+    zoom:r.detail?.regions||null,answer:'',manual:'',confirmed:'',activeWater:false};
+   if(r.feat&&scan.tag!=='retake'){const vec=Lessons.encode(r.feat);if(vec)scan.vec=vec}
+   const guess=Scan.suggested(scan);
+   row.scan=scan;
+   if(!row.raw&&!row.manual){row.title=guess.title;row.kind=guess.kind}
+  }catch{row.scan=null}
+ }
+ async function decode(f){
+  const im=new Image(),url=URL.createObjectURL(f);
+  try{im.src=url;await im.decode();return Lens.encode(im)}finally{URL.revokeObjectURL(url)}
+ }
+ function open(){
+  if(!activeDemo&&!storageOK)return toast('الحفظ غير متاح على هالمتصفح.');
+  const d=data()||blank(site||(book().sites.length===1?book().sites[0]:''));
+  const origin=book(),demo=activeDemo;
+  let timer,writing=false,lock=false,dirty=false,ending=false;
+  const exists=()=>!!(d.memo.trim()||d.rows.length||d.shared.trim()||d.due);
+  const saveStatus=t=>{if($('#q11save'))$('#q11save').textContent=t};
+  function stage(){
+   clearTimeout(timer);if(!dirty||ending)return sync;
+   dirty=false;
+   const value=exists()?d:null;
+   setData(value);
+   if(demo)return Promise.resolve();
+   const copy=value?{...value,rows:d.rows.map(r=>({...r}))}:null;
+   saveStatus('جاري حفظ المسوّدة…');
+   sync=sync.then(async()=>{
+    try{await DB.walk({rev,data:copy});rev++;problem=null;if(!ending&&data()===value)saveStatus('المسوّدة على هالجهاز')}
+    catch(e){problem=e;dirty=true;saveStatus('المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
+   });
+   return sync;
+  }
+  function touched(){dirty=true;clearTimeout(timer);timer=setTimeout(stage,280)}
+  const flush=()=>{if(document.hidden)stage()};
+  document.addEventListener('visibilitychange',flush);
+  const cleanup=()=>{document.removeEventListener('visibilitychange',flush);clearTimeout(timer);if(!ending)stage()};
+  modalCleanup=cleanup;
+  const memoBox=()=>`<label>ملاحظات الجولة<textarea name="qmemo" rows="4" maxlength="9200" placeholder="المجلس: تقشّر صبغ&#10;حمام الضيوف: تسريب تحت المغسلة&#10;المدخل: بلاطة مكسورة">${E(d.memo)}</textarea></label>
+   <small>اكتب أو الصق ملاحظاتك، أو استخدم إملاء الكيبورد. كل ملاحظة بسطر. راجع التقسيم قبل الحفظ.</small>`;
+  const siteBox=()=>`${input('qsite','الموقع',d.site,'اسم المشروع أو المبنى','maxlength="100" autocomplete="off" list="qsites"')}<datalist id="qsites">${book().sites.map(s=>option(s,s)).join('')}</datalist>
+   <div class="split">${input('qshared','مكان مشترك',d.shared,'إذا ما ذُكر بالسطر','maxlength="120" list="qplaces"')}${input('qdue','موعد متابعة اختياري',d.due,'','type="date"')}</div>
+   <datalist id="qplaces">${places()}</datalist>`;
+  const places=()=>[...new Set(all().filter(b=>norm(d.site)===norm(b.site)&&b.place).map(b=>b.place))].map(s=>option(s,s)).join('');
+  const photoTools=()=>`<div class="split">${btn('qc','تصوير بند','camera','outline')}${btn('qa','صور من الألبوم','image','outline')}</div>
+  <input type="file" id="qfiles" hidden multiple accept="image/*">
+  <small>كل صورة تصير بند مستقل. لربطها بنص، اضغط الكاميرا على البند بعد التقسيم. الفحص أولي على جهازك.</small>`;
+  function tags(r,i){
+   const hint=duplicate(d,r,i,all()),{hold,risk}=signals(r),danger=r.danger||risk;
+   const level=Guard.assessment({title:r.title,note:r.raw,fieldWarning:danger?'خطر مباشر محتمل':'',scan:r.scan});
+   const caution=level.level?`<div class="riskPanel stop"><b>${E(level.label)}</b><p>${E(level.action)}</p></div>`:'';
+   const shown=r.flags.filter(t=>!(t==='حدّد المكان'&&realPlace(r,d)));const warning=shown.length?`<p class="q11review">${E(shown.map(t=>t.replace(/: /g,' · ')).join(' · '))} · راجعه قبل التكليف</p>`:'';
+   return `${caution}${hint?`<div class="q11dup">${E(hint)}${check('qconfirm'+i,'تأكدت إنه بند مستقل',r.confirm===hint)}</div>`:''}${warning}
+    ${r.neg?'<small>فيه نفي بالنص. تأكّد إنك تبي تسجّله.</small>':''}
+    ${hold&&r.hold==null?'<small>يبدو فيه شغل بيتغطّى. راجع نقطة الفحص.</small>':''}`;
+  }
+  function indexLine(){
+   const node=$('#q11index');if(!node)return;
+   const checks=[],risk=[],dupes=[],without=[];
+   const list=all();
+   d.rows.forEach((r,i)=>{
+    if(r.danger||signals(r).risk||Guard.assessment({scan:r.scan}).level)risk.push(i);
+    if(r.flags.length||r.kind==='tool'||r.neg)checks.push(i);
+    if(duplicate(d,r,i,list))dupes.push(i);
+    if(!realPlace(r,d))without.push(i);
+   });
+   node.innerHTML=[[risk,'تنبيه','q11risk'],[checks,'راجع النص',''],[dupes,'تشابه',''],[without,'بلا مكان','']].filter(([ids])=>ids.length)
+    .map(([ids,title,style])=>'<button type="button" data-a="qgoto" data-v="'+ids.join(',')+'" class="chip '+style+'">'+title+' · '+ids.length+'</button>').join('');
+   node.hidden=!node.innerHTML;
+  }
+  function card(r,i){
+   const hasPic=!!r.before,scan=r.scan;
+   return `<article class="q11card" id="q11card${i}"><div class="q11check">${check('qtake'+i,'بند '+(i+1),r.take)}
+    ${!hasPic?ico('qshot','تصوير للبند '+(i+1),'camera',i)+ico('qpick','ألبوم للبند '+(i+1),'image',i):ico('qclear','فصل الصورة','x',i)}</div>
+    ${hasPic?`<div class="q11photo"><button data-a="qzoom" type="button" data-v="${i}"><img alt="معاينة ${i+1}" src="${E(r.before)}"></button><div>${scan?`<b>${E(Scan.explain(scan.tag))}</b><small>${E(Guard.status(scan))}${scan.reduced||scan.incomplete?' · فحص جزئي':''}</small>`:`<small>الصورة محفوظة، الفحص ما اكتمل.</small>${btn('qretry','أعد الفحص','','pale small',i)}`}</div></div>`:''}
+    ${r.raw?`<small class="q11raw">${E(r.raw)}</small>`:''}
+    ${input('qtitle'+i,'الملاحظة',r.title,'وش لاحظت؟','maxlength="160"')}
+    <div class="split">${input('qplace'+i,'المكان',r.place,r.local?'حدّد المكان':d.shared||'المكان المشترك','list="qplaces" maxlength="120"')}${select('qkind'+i,'الشغل',known,r.kind)}</div>
+    <div id="q11flags${i}">${tags(r,i)}</div>
+    ${r.replica?'<small>وصف مكرّر بدون صورة. حدّد المكان وعلّم على البند عشان ينحفظ.</small>':''}
+    ${btn('qclone','نفس الملاحظة بمكان ثاني','copy','quiet small',i)}
+    <details ${(r.hold??signals(r).hold)||r.danger?'open':''}><summary>التغطية والتنبيهات</summary>
+    ${check('qhold'+i,'فيه عمل يحتاج فحص قبل التغطية',r.hold??signals(r).hold)}
+    ${check('qdanger'+i,'لاحظت علامة خطر بالموقع',r.danger)}</details>
+   </article>`;
+  }
+  function counter(){
+   const n=d.rows.filter(r=>r.take).length;
+   indexLine();const title=$('#form .foot button');
+   if(title)title.textContent=d.rows.length&&d.memo.trim()?'قسّم النص الإضافي للمراجعة':d.rows.length?'حفظ المحدّد · '+n+' من '+d.rows.length:'قسّم الملاحظات للمراجعة';
+  }
+  function indicators(){
+   d.rows.forEach((r,i)=>{
+    const e=$('#q11flags'+i);if(!e)return;
+    const h=tags(r,i);if(e.dataset.tags!==h){e.innerHTML=h;e.dataset.tags=h}
+    field('qplace'+i).placeholder=r.local?'حدّد المكان':d.shared||'المكان المشترك';
+    if(r.hold==null)field('qhold'+i).checked=signals(r).hold;
+   });
+   $('#qplaces').innerHTML=places();counter();
+  }
+  function draw(){
+   const reviewing=d.rows.length>0;
+   const header=`<div class="q11head"><b>${reviewing?'٢ · راجع كل بند':'١ · سجّل الجولة'}</b><small id="q11save">${demo?'تجربة منفصلة':problem?'راجع حفظ المسوّدة':data()?'مسوّدة محلية':'حفظ تلقائي على الجهاز'}</small></div>`;
+   modal('جولة سريعة',header+
+    (site&&data()&&norm(site)!==norm(d.site)?`<p class="alert">المسوّدة على موقع مختلف عن العرض الحالي. راجع اسم الموقع قبل الحفظ.</p>`:'')+
+    siteBox()+`<p class="q11safe">إذا فيه خطر مباشر، ابتعد واتصل بطوارئ قطر 999. لا تنتظر التصوير.</p>`+
+    (reviewing?`<small>الدّفتر يقترح التقسيم والتصنيف. أي بند تشيل علامته يظل في المسوّدة.</small>
+     <div class="q11index" id="q11index" hidden></div><section class="q11cards">${d.rows.map(card).join('')}</section>
+     <details ${d.memo?'open':''}><summary>أضف نص أو صور للجولة</summary><div class="q11add">${memoBox()}${btn('qmore','قسّم وأضف','plus','pale full')}${photoTools()}</div></details>`:
+     memoBox()+(demo?btn('qexample','جرّب نص جولة من ٤ ملاحظات','lab','pale full'):'')+photoTools())+
+    `<p role="status" id="qmsg" hidden></p><details><summary>خيارات المسوّدة</summary><p>ما تنتقل مسوّدة الجولة مع النسخة الاحتياطية لين تحفظ البنود.</p>${btn('qdiscard','حذف مسوّدة الجولة','trash','quiet danger')}</details>`,
+    'مراجعة',submit,handle,onInput);
+   $('#qfiles').onchange=e=>{
+    const files=[...e.target.files];e.target.value='';
+    if(files.length)run(()=>many(files));
+   };
+   counter();
+  }
+  function onInput(el){
+   const k=el.name;if(!k||lock)return;
+   if(['qsite','qshared','qdue','qmemo'].includes(k)){d[k.slice(1)]=el.value}
+   else{
+    const m=/^q([a-z]+)(\d+)$/.exec(k);if(!m)return;
+    const i=+m[2],r=d.rows[i],key=m[1];if(!r)return;
+    if(key==='confirm')r.confirm=el.checked?duplicate(d,r,i,all()):'';
+    else r[key]=el.type==='checkbox'?el.checked:el.value;
+    if(key==='place'){r.local=!!r.place.trim();r.confirm=''}
+    if(key==='title'||key==='kind'){r.manual=true;r.confirm=''}
+    if(['place','title','kind','take'].includes(key))for(let n=i;n<d.rows.length;n++){
+     d.rows[n].confirm='';$('#q11flags'+n).dataset.tags='';
+    }
+   }
+   touched();
+   if(k==='qsite'||k==='qshared'){
+    d.rows.forEach((x,j)=>{x.confirm='';const n=$('#q11flags'+j);if(n)n.dataset.tags=''});
+   }
+   if(k.startsWith('qconfirm'))$('#q11flags'+k.slice(8)).dataset.tags='';
+   if(k==='qmemo'&&d.rows.length)counter();else if(k!=='qmemo'&&!k.startsWith('qconfirm'))indicators();
+  }
+  function append(){
+   if(d.memo.length>9200)return warn('جزّئ النص على أكثر من جولة.');
+   if(!d.memo.trim())return warn('اكتب ملاحظاتك أو اختر صور من الألبوم.');
+   const parsed=Round11.parse(d.memo);
+   if(!parsed.length)return warn('ما وضح النص. اكتب كل ملاحظة بسطر.');
+   if(parsed.length+d.rows.length>70)return warn('خلّ الجولة إلى ٧٠ بند. جزّئ النص على جولتين، ما حذفنا شي.');
+   const start=d.rows.length;
+   for(const item of parsed){
+    const row=makeRow(item);
+    if(duplicate(d,row,d.rows.length,all()))row.take=false;
+    d.rows.push(row);
+   }
+   d.memo='';touched();stage();draw();
+   if(start)$('#q11card'+start).scrollIntoView({block:'center'});
+  }
+  function progress(msg){
+   lock=true;const node=$('#qmsg');
+   node.hidden=false;node.textContent=msg;
+   sheet.querySelectorAll('input,textarea,select,button').forEach(el=>el.disabled=true);
+   node.scrollIntoView({block:'center'});
+  }
+  function finish(i){
+   lock=false;draw();if(i>=0)$('#q11card'+i)?.scrollIntoView({block:'center'});
+  }
+  async function many(files){
+   if(files.length>16||files.length+d.rows.length>70)return warn('أضف إلى ١٦ صورة بالمرّة، و٧٠ بند بالجولة. ما أضفنا أي صورة من هالدفعة.');
+   const start=d.rows.length;let bad=0;
+   try{
+    for(let i=0;i<files.length;i++){
+     progress('أفحص الصورة '+(i+1)+' من '+files.length+' محليًا. أول تشغيل يحتاج تحميل ملفات الفحص.');
+     let pic;try{pic=await decode(files[i])}catch{bad++;continue}
+     await attach(pic);
+    }
+   }finally{finish(start)}
+   if(bad)warn('تعذرت قراءة '+bad+' صورة. راجع الصور المضافة.');
+  }
+  async function attach(pic,i=d.rows.length){
+   const row=d.rows[i]||makeRow({title:'معاينة بالصور'});row.confirm='';
+   row.before=pic;d.rows[i]=row;touched();await stage();
+   await analyse(row);if(duplicate(d,row,i,all()))row.take=false;
+   touched();await stage();
+  }
+  async function handle(a,v){
+   const i=Number(v),r=d.rows[i];
+   if(a==='qgoto'){
+    const targets=v.split(',').map(Number),id=targets[0];
+    if(!d.rows[id])return;
+    const card=$('#q11card'+id);card.scrollIntoView({block:'start'});
+    card.classList.add('q11marked');setTimeout(()=>card.classList.remove('q11marked'),1600);return;
+   }
+   if(a==='qexample'){
+    if(d.memo.trim())return warn('قسّم النص الحالي أول عشان ما تفقده.');
+    d.memo='المجلس: تقشر صبغ الجدار\nحمام الضيوف: تسريب تحت المغسلة\nالصالة: بلاطة مكسورة\nالمطبخ: ريحة احتراق عند المقبس';
+    field('qmemo').value=d.memo;touched();return;
+   }
+   if(a==='qmore')return append();
+   if(a==='qa')return $('#qfiles').click();
+   if(a==='qzoom')return Lens.compare(r.before);
+   if(a==='qclone'){
+    if(!r.title.trim()||r.before&&!r.raw&&!r.manual)return warn('اكتب وصف البند اللي تبي تكرّره أول.');
+    if(d.rows.length>=70)return warn('الجولة وصلت إلى ٧٠ بند.');
+    const copy=makeRow({raw:r.title.trim(),title:r.title.trim(),kind:r.kind,flags:r.flags});
+    copy.local=true;copy.manual=true;copy.take=false;copy.hold=r.hold??signals(r).hold;copy.danger=r.danger||signals(r).risk;
+    copy.replica=true;d.rows.splice(i+1,0,copy);touched();finish(i+1);field('qplace'+(i+1)).focus();return;
+   }
+   if(a==='qdiscard'){
+    modal('حذف المسوّدة','بتنمسح مسوّدة الجولة مع صورها فقط. البنود اللي حفظتها تبقى في الدفتر.',
+      'حذف المسوّدة',async()=>{await stage();if(!demo){await DB.walk({rev,data:null});rev++}ending=true;problem=null;setData(null);closeSheet()},null);
+    return;
+   }
+   if(a==='qclear'){
+    if(r.scan&&Guard.assessment({scan:r.scan}).level)r.danger=true;r.before='';r.scan=null;r.confirm='';if(!r.manual&&!r.raw){r.title='';r.kind='tool'}
+    touched();finish(i);return;
+   }
+   if(['qc','qshot','qpick','qretry'].includes(a)){
+    const index=a==='qc'?d.rows.length:i;
+    if(index>=70)return warn('الجولة وصلت إلى ٧٠ بند.');
+    const pic=a==='qretry'?r.before:a==='qpick'?await Lens.pick():await Lens.capture(null);
+    if(!pic)return;
+    try{progress('جاري الفحص على الجهاز…');await attach(pic,index)}
+    finally{finish(index)}
+   }
+  }
+  async function submit(){
+   if(writing||lock)return;
+   if(!d.rows.length)return append();
+   if(d.memo.trim()){
+    append();return;
+   }
+   if(!d.site.trim())return warn('اكتب اسم الموقع قبل الحفظ.');
+   if(origin!==book()||demo!==activeDemo)return warn('تغير الدفتر، افتح الجولة من جديد.');
+   const items=d.rows.filter(r=>r.take);
+   if(!items.length)return warn('حدّد بند واحد على الأقل. تقدر ترجع للمسوّدة لاحقًا.');
+   for(let i=0;i<d.rows.length;i++){
+    const r=d.rows[i];if(!r.take)continue;
+    if(r.replica&&!r.place.trim()){field('qplace'+i).focus();warn('حدّد مكان البند المكرّر رقم '+(i+1));return}
+    const hint=duplicate(d,r,i,all());
+    if(!r.title.trim()&&!r.before||hint&&r.confirm!==hint){
+     const target=hint?field('qconfirm'+i):field('qtitle'+i);
+     target?.focus();const caption=hint?'راجع التكرار في بند '+(i+1):'كمّل وصف البند '+(i+1);
+     const tip=$('#q11flags'+i);tip.insertAdjacentHTML('afterbegin','<small class="alert" role="alert">'+caption+'</small>');
+     tip.scrollIntoView({block:'center'});return;
+    }
+   }
+   writing=true;
+   try{
+    const owner=book().sites.find(s=>norm(d.site)===norm(s))||d.site.trim();
+    const id=uid(),at=Date.now(),entries=items.map(r=>makeEntry({...d,site:owner},r,uid(),id,at));
+    if(!DB.validate({format:'daftar-field-1',book:{sites:[owner],entries}}))return warn('ما اكتمل التحقق من البنود. راجع الصور والبيانات قبل الحفظ.');
+    const rest=d.rows.filter(r=>!r.take);
+    const next=rest.length?{...d,site:owner,rows:rest}:null;
+    progress('أحفظ الجولة…');await stage();
+    await commit({entries:[...entries,...book().entries],sites:[...new Set([owner,...book().sites])]},false,{rev,data:next});
+    if(!demo){rev++;problem=null}
+    ending=true;setData(next);closeSheet();site=owner;home();summary(id,true);
+   }finally{writing=false;if(lock&&!ending)finish(-1)}
+  }
+  draw();if(!demo&&problem)touched();
+ }
+ return {panel,open,summary,context,load,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,analyse};
+})();

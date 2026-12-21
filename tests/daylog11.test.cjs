@@ -1,0 +1,156 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+process.env.TZ='Asia/Qatar';
+function load(){
+ const nodes={};
+ const node=s=>nodes[s]??={};
+ const sheet=node('#sheet');
+ sheet.querySelector=node;
+ const ctx=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[]},navigator:{},window:{}});
+ for(const f of ['flow','ui','field-guide','guard','daylog11']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../public',f+'.js'),'utf8'),ctx,{filename:f+'.js'});
+ }
+ return {ctx,node,sheet};
+}
+const {Daylog11:D,Flow}=load().ctx;
+const date='2026-12-18',site='فيلا الوكرة',start=Date.parse('2026-12-17T21:00:00Z');
+const at=(t=0)=>start+t;
+const base=(attrs={},time=at())=>Flow.fresh({id:'w',site,place:'المطبخ',title:'فحص وصلة',...attrs},time);
+const step=(b,action,time=b.updated+1000)=>{
+ const result=Flow.move(b,action,time);
+ assert.equal(result.ok,true,result.error);
+ return result.item;
+};
+const assign={type:'assign',hidden:true,criterion:'نتيجة موثقة',point:'فحص قبل الردم',who:'فني المياه'};
+const photo='data:image/jpeg;base64,YWJj';
+const proof={type:'proof',live:photo,result:'محضر ٢١',seen:true};
+test('Local midnight boundaries, stable ordering, per-entry grouping and scoped current metadata',()=>{
+ const b=base({who:'فني ٣'},at(-1));
+ b.history.push({at:at(86400000),text:'بكرة'},{at:at(86399999),text:'آخر دقيقة'},{at:at(),text:'بداية اليوم'},{at:at(),text:'بنفس الوقت'});
+ const before=JSON.stringify(b);
+ const r=D.build([base({site:'خارج النطاق',scan:{danger:true}}),base({trashed:true}),b],date,site);
+ assert.deepEqual([r.entries,r.events,r.pictures],[1,3,0]);
+ assert.equal(r.previous,'2026-12-17');
+ assert.equal(r.watch.length,0);
+ assert.equal(JSON.stringify(b),before);
+ const plain=D.text(r);
+ assert.match(plain,/00:00 — بداية اليوم\n00:00 — بنفس الوقت\n23:59 — آخر دقيقة/);
+ assert.match(plain,/فيلا الوكرة · المطبخ · المسؤول فني ٣/);
+ assert.doesNotMatch(plain,/بكرة|خارج النطاق|تسجيل الملاحظة/);
+});
+test('Proof and acceptance remain dated evidence after a later reopening and change of owner',()=>{
+ let b=step(step(base(),assign),proof);
+ b=step(b,{type:'submit',coverState:'visible'});
+ b=step(b,{type:'accept',confirm:true,note:'تحقق الشرط'});
+ b=step(b,{type:'reopen',reason:'رجعت المشكلة'},at(86400000));
+ b=step(b,{...assign,who:'الفني الثاني'});
+ const r=D.build([b],date),t=D.text(r);
+ assert.deepEqual([r.entries,r.events,r.pictures],[1,5,1]);
+ assert.match(t,/توثيق قبل التغطية.*محضر ٢١/);
+ assert.match(t,/استلام بعد المعاينة.*تحقق الشرط/);
+ assert.match(t,/تكليف فني المياه/);
+ assert.match(t,/المسؤول الفني الثاني/);
+ assert.doesNotMatch(t,/رجعت المشكلة|تكليف الفني الثاني|data:image/);
+ assert.doesNotMatch(D.markup(r),/<img/);
+ assert.match(D.markup(r,'',true),/<img[^>]+YWJj/);
+ assert.equal(r.watch.length,1);
+});
+test('Current hazards, undocumented cover and uncertain cover are separate from a quiet day',()=>{
+ const assigned=step(base(),assign);
+ const missed=step(assigned,{type:'cover'});
+ const unconfirmed=step(step(assigned,proof),{type:'submit',coverState:'unknown'});
+ const visible=step(step(assigned,proof),{type:'submit',coverState:'visible'});
+ const hazard=base({scan:{danger:true},title:'خطر'});
+ const r=D.build([visible,missed,unconfirmed,hazard,{...hazard,state:'accepted'}],'2026-12-01');
+ assert.deepEqual([r.entries,r.events,r.watch.length],[0,0,3]);
+ assert.equal(r.watch[0].level,3);
+ const t=D.text(r);
+ assert.match(t,/ما فيه حركات/);
+ assert.match(t,/تحقّق بديل/);
+ assert.match(t,/حالة التغطية غير مؤكدة/);
+ assert.match(t,/محضر ٢١/);
+ assert.ok(t.indexOf('خطر مباشر')>t.indexOf('معلّقة الآن'));
+});
+test('Conflicts retain visible risk and journal evidence without inflating counts',()=>{
+ const item=step(step(base(),assign),proof);
+ const r=D.build([item,{...item,id:'copy',importedFrom:item.id,scan:{danger:true}}],date);
+ assert.deepEqual([r.groups.length,r.copies,r.entries,r.events,r.pictures,r.watch.length],[2,1,1,3,1,1]);
+ assert.match(D.text(r),/نسخة تعارض خارج الإحصاء/);
+});
+test('Demo, free-form text, note, escaped markup and no implicit disclosure of current evidence',()=>{
+ const item=base({title:'<script>',site:'<الموقع>',before:photo,note:'معاينة خاصة',items:[{price:'777777'}]});
+ item.history.push({at:at(1),text:'<img src=x> استلام بعد المعاينة',photo:'https://invalid/xxx'});
+ const r=D.build([item],date,'',at(2),true);
+ const html=D.markup(r,'<ملاحظة>',true);
+ assert.match(html,/مثال تجريبي/);
+ assert.match(html,/&lt;ملاحظة&gt;/);
+ assert.doesNotMatch(html,/<script>|<img|invalid|777777|معاينة خاصة|YWJj/);
+ assert.match(D.text(r,'ملاحظة المهندس الإضافية'),/مثال تجريبي[\s\S]*ملاحظة المهندس الإضافية/);
+ assert.doesNotMatch(D.text(r),/ملاحظة المهندس الإضافية|777777|معاينة خاصة/);
+});
+test('Modal remembers notes per date only until closed. Copy and print require explicit actions',async()=>{
+ const {ctx,node,sheet}=load();
+ let input,click,copied='',prints=0;
+ const field=name=>node('[name="dl11'+name+'"]');
+ const dateInput=field('date'),noteInput=field('note');
+ Object.assign(dateInput,{value:date,name:'dl11date',validity:{valid:true}});
+ noteInput.name='dl11note';
+ ctx.modal=(title,html,save,submit,handler,oninput)=>{click=handler;input=oninput;sheet.open=true};
+ ctx.navigator.clipboard={writeText:async s=>{copied=s}};
+ ctx.window.print=()=>{prints++};
+ const list=[base(),base({title:'الملاحظة السابقة'},at(-1))];
+ ctx.Daylog11.open(list,site);
+ noteInput.value='نص خاص بالجمعة';input(noteInput);
+ assert.deepEqual([copied,prints],['',0]);
+ await click('dl11Previous');
+ assert.equal(dateInput.value,'2026-12-17');
+ assert.equal(noteInput.value,'');
+ await click('dl11Copy');
+ assert.doesNotMatch(copied,/نص خاص بالجمعة/);
+ dateInput.value=date;input(dateInput);
+ assert.equal(noteInput.value,'نص خاص بالجمعة');
+ await click('dl11Print');
+ assert.equal(prints,1);
+ assert.match(node('#paper').innerHTML,/نص خاص بالجمعة/);
+ dateInput.value='';input(dateInput);
+ assert.equal(node('#dl11-print').disabled,true);
+ await click('dl11Print');assert.equal(prints,1);
+ dateInput.value=date;
+ ctx.Daylog11.open(list,site);
+ assert.equal(noteInput.value,'');
+});
+test('A live alert takes precedence over ordinary cover instructions',()=>{
+ const hazard=step(base({scan:{danger:true}}),assign);
+ const r=D.build([hazard],'2026-12-17');
+ const t=D.text(r);
+ assert.match(t,/فحص التغطية معلّق/);
+ assert.doesNotMatch(t,/وثّق الفحص قبل التغطية إذا الشغل مكشوف/);
+});
+test('When clipboard access is unavailable, an explicit copy exposes only selectable report text',async()=>{
+ const {ctx,node}=load();
+ let click,selected=false;
+ Object.assign(node('[name="dl11date"]'),{value:date,name:'dl11date',validity:{valid:true}});
+ const manual=Object.assign(node('#dl11-manual'),{isConnected:true,focus(){},select(){selected=true}});
+ ctx.modal=(title,html,save,submit,handler)=>{click=handler};
+ ctx.Daylog11.open([base()],site);
+ assert.ok(manual.hidden);
+ await click('dl11Copy');
+ assert.equal(manual.hidden,false);
+ assert.ok(selected);
+ assert.match(manual.value,/تقرير يومي/);
+});
+test('Changing an original batch photo keeps the evidence on its registration day and never substitutes a later photo',()=>{
+ const {ctx}=load(),r=base({roundId:'r',roundPhotoLive:true,before:photo});
+ assert.equal(D.build([r],date).pictures,1);
+ const changed=vm.runInContext('log',ctx)(r,{before:'data:image/jpeg;base64,bmV3'},'تحديث',photo);
+ assert.equal(changed.roundPhotoLive,false);assert.equal(changed.history.at(-1).photo,'');
+ assert.equal(D.build([changed],date).groups[0].rows[0].photo,photo);
+ let b=step(r,{...assign,hidden:false});b=step(b,{type:'submit'});b=step(b,{type:'accept',confirm:true,note:'تمت المعاينة'});
+ b=step(b,{type:'reopen',reason:'رجعت الملاحظة'},at(86400000));
+ assert.equal(D.build([b],date).groups[0].rows[0].photo,photo);
+ assert.equal(D.build([b],'2026-12-19').pictures,0);assert.equal(r.history[0].photo,undefined);
+});

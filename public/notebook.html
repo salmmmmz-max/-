@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="/"><title>دفتر المهندس</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f8f7"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="دفتر المهندس">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./logo.svg"><link rel="apple-touch-icon" href="./app.png">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./scan.css"><link rel="stylesheet" href="./d7.css">
+<link rel="stylesheet" href="./dispatch11.css">
+<link rel="stylesheet" href="./daylog11.css">
+<link rel="stylesheet" href="./supply11.css">
+<link rel="stylesheet" href="./walk11.css">
+<link rel="stylesheet" href="./quick11.css">
+<script>
+if(navigator.serviceWorker?.controller){
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!document.querySelector('dialog[open]'))location.reload();
+  else document.addEventListener('close',function ready(){
+   if(document.querySelector('dialog[open]'))return;
+   document.removeEventListener('close',ready,true);
+   const el=document.createElement('button');
+   el.type='button';el.className='btn full pale';el.textContent='تحديث الدفتر متاح · اضغط لإعادة التحميل';
+   el.onclick=()=>location.reload();document.body.prepend(el);
+  },true);
+ },{once:true})
+}
+</script>
+<script defer src="./calc.js"></script><script defer src="./flow.js"></script>
+<script defer src="./store.js"></script><script defer src="./changes.js"></script><script defer src="./camera.js"></script>
+<script defer src="./ui.js"></script><script defer src="./book.js"></script>
+<script defer src="./takeoff.js"></script><script defer src="./out.js"></script>
+<script defer src="./visual-core.js"></script><script defer src="./expert.js"></script><script defer src="./lessons.js"></script><script defer src="./fusion8.js"></script><script defer src="./pairs9.js"></script><script defer src="./decision9.js"></script><script defer src="./detail91.js"></script><script defer src="./anchor10.js"></script><script defer src="./scout10.js"></script><script defer src="./field10.js"></script><script defer src="./field7.js"></script><script defer src="./gulf.js"></script><script defer src="./field-vote.js"></script><script defer src="./frames.js"></script><script defer src="./video.js"></script><script defer src="./vision-client.js"></script>
+<script defer src="./field-guide.js"></script><script defer src="./guard.js"></script><script defer src="./orders.js"></script><script defer src="./scan.js"></script><script defer src="./revisit.js"></script><script defer src="./round11.js"></script>
+<script defer src="./quick11.js"></script>
+<script defer src="./drafts11.js"></script>
+<script defer src="./dispatch11.js"></script>
+<script defer src="./daylog11.js"></script>
+<script defer src="./supply11.js"></script>
+<script defer src="./walk11.js"></script>
+<script defer src="./start.js"></script></head>
+<body><header id="top"></header><div id="bar"></div><main id="app"><div class="empty">جاري فتح الدفتر…</div></main>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog><div id="toast" role="status" hidden></div><div id="paper"></div></body></html>

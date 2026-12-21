@@ -1,0 +1,71 @@
+.q11tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--edge);border-radius:18px;background:#fff;margin-top:14px;padding:6px}
+.q11tools button{display:flex;gap:12px;align-items:center;border-radius:13px;text-align:right;font-weight:700;color:var(--teal);padding:12px 16px;min-width:0;line-height:1.5}
+.q11tools button+button{position:relative}
+.q11tools button+button:before{content:"";position:absolute;right:0;width:1px;height:55%;background:var(--edge)}
+.q11tools small{display:block;color:var(--dim);font-size:.82rem;font-weight:400}
+.q11tools svg{color:var(--brand);width:24px;flex:none}
+.q11tools button:active,.q11tools button:hover{background:var(--pale)}
+.q11links,.q11head,.q11check,.q11photo{display:flex;align-items:center;gap:9px;justify-content:space-between;min-width:0}
+.q11links{margin:10px 0 18px;flex-wrap:wrap}
+.q11links small,.q11links .small{font-size:.88rem}
+.q11head{background:#e8f5f2;border-radius:12px;padding:10px 14px;color:var(--teal);align-items:baseline;flex-wrap:wrap}
+.q11head small{color:var(--brand)}
+.q11safe{margin:0;font-size:.84rem;color:#8b392e;line-height:1.6}
+.q11stat{border-radius:16px;padding:17px 20px;background:var(--teal);color:white}
+.q11stat b{font-size:1.2rem}
+.q11stat p{margin:6px 0 0;color:#ddf4ee}
+.q11stat small{color:var(--amber);display:block}
+.q11cards,.q11card,.q11add,.q11src{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.q11card{padding:14px;border-radius:17px;background:#f5f9f8;border:1px solid #c4dfda;gap:10px}
+.q11card:has(.q11check input:not(:checked)){border-style:dashed;border-color:#c5c9c9;background:#faf9f6}
+.q11card .q11check label{margin-inline-end:auto;font-weight:700;display:flex;align-items:center;color:var(--brand);min-height:42px}
+.q11card .q11raw{border-inline-start:3px solid #8bc8c0;padding-inline-start:10px;overflow-wrap:anywhere;color:var(--dim);white-space:pre-wrap}
+.q11card input:not([type=checkbox]),.q11card select{background:#fff}
+.q11card details{border:0;padding:0;background:transparent}
+.q11card summary{font-size:.85rem}
+.q11card summary+label{margin-block:10px}
+.q11card .riskPanel,.q11review,.q11dup{margin:6px 0 0;font-size:.9rem}
+.q11dup,.q11review{padding:8px 12px;color:#6a4511;background:#fff0cf;border-radius:12px}
+.q11dup label{margin-top:6px}
+.q11photo{justify-content:flex-start}
+.q11photo img{width:80px;height:75px;object-fit:cover;border-radius:12px;display:block}
+.q11photo small{display:block}
+.q11add{padding-top:12px}
+#qmsg{background:var(--pale);border-radius:12px;padding:15px;line-height:1.6}
+#sheet:has(.q11head){width:min(640px,100vw)}
+#sheet:has(.q11head) .fields{gap:13px}
+#sheet:has(.q11head) .fields>small{line-height:1.6}
+#sheet:has(.q11head) .split>*{min-width:0}
+#sheet:has(.q11head) input[type=date]{min-width:0;max-width:100%;width:100%;height:48px}
+@media(max-width:760px){
+ .q11tools{padding:5px;margin-top:10px;border-radius:15px}
+ .q11tools button{padding:8px 2px;display:flex;flex-direction:column;text-align:center;gap:5px;font-size:.9rem}
+ .q11tools svg{height:22px}
+ .q11tools small{display:none}
+ .q11links{gap:4px;margin:6px 0 13px}
+ .q11links small,.q11links .small{font-size:.78rem}
+ .q11links small{max-width:51%;text-align:left}
+ .q11card{padding:12px}
+ #sheet:has(.q11head) label{font-size:.9rem}
+ #sheet:has(.q11head) .split{gap:7px}
+ #sheet:has(.q11head) .fields{gap:12px}
+ .hero .quick .ghost{border:1px solid #ccefe851}
+ .hero .quick{gap:7px}
+ .heroContent{padding-bottom:17px}
+}
+@media(max-width:355px){.q11tools button{font-size:.8rem}.q11links small{display:none}.q11links .btn{padding-inline:6px}.q11card .split{display:grid;grid-template-columns:1fr}}
+
+
+.q11guide h3{margin:18px 0 6px;color:var(--brand);font-size:1.02rem}
+.q11guide p,.q11guide a{font-size:.92rem;line-height:1.85}
+.q11guide a{display:block;margin-top:12px;color:var(--brand)}
+.q11guide blockquote{margin:12px 0;background:var(--pale);border-inline-start:4px solid var(--brand);padding:14px;line-height:1.9;border-radius:9px}
+
+.q11index{display:flex;flex-wrap:wrap;gap:6px}
+.q11index .chip{padding:6px 11px;font-size:.84rem;border:1px solid #eadbbb;background:#fff5df;color:#795120}
+.q11index .q11risk{border-color:#efcac4;color:#963627;background:#fff0ee}
+.q11card{scroll-margin-top:80px}
+.q11card.q11marked{outline:2px solid var(--brand)}
+#take11:empty{display:none}
+#take11>*+*{margin-top:9px}
+#take11 .btn{white-space:normal;margin-top:8px}

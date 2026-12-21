@@ -1,0 +1,21 @@
+.s11-sheet,.s11-group,.s11-result,.s11-total{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.s11-group{gap:8px;border:1px solid var(--edge);padding:14px;border-radius:16px}
+.s11-group.s11-match{border-color:#8bc6b8;background:#f6fbfa}
+.s11-group .row{flex-wrap:wrap}
+.s11-group .row>h3{min-width:55%}
+.s11-group .row>b,.s11-order .row>span{font-size:.92rem;flex:0 1 auto;color:var(--brand)}
+.s11-source{border-inline-start:3px solid #a9cfc6;padding-inline-start:10px;font-size:.94rem}
+.s11-result{gap:7px}
+.s11-order{border-top:1px dashed #b4cfc9;padding-top:8px}
+.s11-save,.s11-warn{display:block;margin-top:5px;border-radius:9px;padding:6px 10px;font-size:.9rem}
+.s11-warn{color:#754210;background:#fff0d8}
+.s11-save{color:var(--brand);background:var(--pale)}
+.s11-total{background:var(--teal);color:white;gap:2px;padding:14px;border-radius:15px}
+.s11-total small{color:#cbebe4}
+.s11-total strong{font-size:1.25rem}
+.s11-actions{display:flex;gap:8px;flex-wrap:wrap}
+.s11-actions .btn{flex:1 1 150px}
+.s11-sheet .check{align-items:start}
+.s11-sheet .check input{margin-top:3px}
+.s11-sheet .s11-held summary{color:#824e18}
+.s11-sheet #copied:empty{display:none}

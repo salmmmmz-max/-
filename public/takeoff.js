@@ -1,0 +1,134 @@
+'use strict';
+const numInput=(k,t,val='',ph='')=>input(k,t,val,ph,'inputmode="decimal" dir="ltr" maxlength="16" autocomplete="off"');
+const fm=n=>n>0&&n<.005?'<0.005':Q.fmt(n);
+const materialUnit=k=>({paint:'لتر',tile:'م²',area:'م²',concrete:'م³',length:'م',count:'قطعة'})[k];
+const measured=k=>k==='paint'?'م²':materialUnit(k);
+const packName=k=>k==='paint'?'درام':'كرتون';
+function order(q,r=Q.calc(q)){
+ if(!r.ok)return r.error;
+ return !r.buy?'المتوفر يكفي':r.packs!==null?fm(r.packs)+' '+packName(q.kind)+' × '+fm(r.pack)+' '+r.unit:fm(q.kind==='count'?Math.ceil(r.buy):r.buy)+' '+r.unit;
+}
+function summaryQty(q){
+ const r=Q.calc(q);if(!r.ok)return r.error;
+ return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),r.thinnerLiters?'ثينر '+fm(r.thinnerLiters)+' لتر ('+r.thinnerPacks+' × 20 لتر)':'',r.cost!==null?fm(r.cost)+' ر.ق':''].filter(Boolean).join(' — ');
+}
+function crewText(v){
+ const c=Q.crew(v);if(!c.ok)return c.error;
+ return 'لفني واحد '+fm(c.one)+' ساعة، مع '+fm(v.workers)+' فني '+fm(c.total)+' ساعة ('+c.days+' يوم عمل)';
+}
+function crew(b){
+ const d=b.crew||{workers:'2',day:'8',fixed:'0'};
+ function update(){
+  const v=values(),r=Q.crew(v);
+  $('#crewOut').innerHTML=r.ok?`<b>${E(crewText(v))}</b><p>فرق الوقت ${fm(r.one-r.total)} ساعة</p>`:'أدخل ساعات الشغل وعدد الفنيين لحساب المدة.';
+ }
+ modal('تقدير وقت الشغل',`<p class="hint">حط تقديرك للعمل اللي يتوزع بين الفنيين. وقت الانتظار مثل الجفاف ما ينقسم عليهم.</p>${Revisit.rateForm(b)}<div class="split">${numInput('hours','ساعات شغل فني واحد',d.hours,'مثل 12')}${numInput('workers','عدد الفنيين',d.workers)}${numInput('fixed','ساعات انتظار ثابتة',d.fixed)}${numInput('day','ساعات يوم العمل',d.day)}</div>
+ <div id="crewOut" class="focus"></div><small>التقدير يفترض توزيع الشغل بالتساوي. عدد الأيام محسوب بأيام العمل مع الانتظار.</small>`,
+ 'حفظ التقدير',async v=>{delete v.quantitySource;delete v.productivity;const r=Q.crew(v);if(!r.ok)return warn(r.error);await replace(log(b,{crew:v},'تقدير المدة • '+crewText(v)))},a=>{
+   if(a!=='useRate')return;
+   const out=Revisit.hours(b.items[+field('quantitySource').value],field('productivity').value);
+   if(!out)return warn('أدخل إنتاجية فني واحد بالساعة، أكبر من صفر.');
+   $('#error').hidden=true;field('hours').value=String(out);update();field('hours').focus();
+ },update);update();
+}
+// No image estimates. Only suggest one explicit metric rectangle or concrete volume.
+// Refuse mixed units, shorthand with missing units, multiple dimensions and negation.
+function dimension11(b,k){
+ if(b.items?.length||b.roundReview||Guard.assessment(b).level||b.scan?.activeWater||!['area','paint','tile','concrete'].includes(k))return null;
+ const text=String(b.note||b.title||'').normalize('NFC').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/[٫]/g,'.');
+ if(/(?:مم|سم|ملم|سانت|ملي|انش|بوص|قدم|تقريب|غير مؤكد|مبدئي|لا يوجد|ما فيه|خصم|ناقص|بدون|فتحات|نسبة|٪|%|[<>=~±])/i.test(text))return null;
+ const count=k==='concrete'?3:2,segment='(\\d{1,4}(?:\\.\\d{1,4})?)';
+ const op=String.raw`\s*(?:متر|م|m)?\s*(?:[×xX*]|في)\s*`;
+ const rx=new RegExp('(?:^|[\\s:،(])('+Array(count).fill(segment).join(op)+'\\s*(?:متر|م|m))(?=$|[\\s،؛)!.])','gu');
+ const matches=[...text.matchAll(rx)];
+ if(matches.length!==1)return null;
+ const match=matches[0],rest=text.slice(0,match.index)+' '+text.slice(match.index+match[0].length);
+ if(/[0-9×*]|(?:^|\s)[xX](?:\s|$)/u.test(rest))return null;
+ const [l,w,h]=match.slice(2);
+ if(![l,w,...(h?[h]:[])].every(x=>Q.num(x)>0&&Q.num(x)<=1000))return null;
+ return {l,w,...(h?{h}:{}),label:match[1]};
+}
+function specs11(b,k,list){
+ if(b.roundReview||Guard.assessment(b).level||!['paint','tile'].includes(k))return [];
+ const seen=new Set(),rows=[];
+ for(const other of list){
+  if(other.site!==b.site||other.id===b.id||other.trashed||other.importedFrom||other.recoveredDraft||other.roundReview)continue;
+  for(const q of other.items||[]){
+   if(q.kind!==k||!q.name?.trim()||!Q.calc(q).ok||!(Q.num(q.pack)>0)||
+    k==='paint'&&(!(Q.num(q.coats)>0)||!(Q.num(q.coverage)>0)))continue;
+   const spec=k==='paint'?{name:q.name,coats:q.coats,coverage:q.coverage,pack:q.pack}:{name:q.name,pack:q.pack};
+   if(seen.has(JSON.stringify(spec)))continue;
+   rows.push({spec,place:other.place});seen.add(JSON.stringify(spec));
+   if(rows.length>=8)return rows;
+  }
+ }
+ return rows;
+}
+
+
+function quantities(b,index){
+ const suggested=Revisit.measure(b);
+ const q=b.items[index]||{kind:suggested.kind,rows:[{}]};
+ const edit=index>=0,tools=['رولر صغير','رولر كبير','بروش','قفازات','بوتي'];
+ let k=q.kind;
+ function shortcuts(){
+  if(edit||b.roundReview||Guard.assessment(b).level)return '';
+  const m=dimension11(b,k),templates=specs11(b,k,all());
+  return (m?`<section class="advise"><b>في ملاحظتك مقاس بالمتر</b><p><bdi>${E(m.label)}</bdi></p><small>تأكّد إن المقاس يخص الجزء المطلوب، وراجع الأبعاد والخصم قبل الحفظ.</small>${btn('dim11','استخدم القياس المكتوب','ruler','pale full')}</section>`:'')+
+   (templates.length?`<details><summary>مواصفات مادة سابقة من نفس الموقع</summary><p class="hint">بعد مطابقة المنتج، انسخ الاسم والعبوة ومواصفات الصبغ فقط. ما ننسخ القياسات ولا الرصيد ولا السعر. راجع النشرة.</p>
+   ${templates.map(({spec:s,place},i)=>btn('spec11',[s.name,place, s.pack+(k==='paint'?' لتر':' م²'),k==='paint'?s.coats+' أوجه · '+s.coverage+' م²/لتر':''].filter(Boolean).join(' · '),'copy','outline full',i)).join('')}</details>`:'');
+ }
+ function row(r={}){
+  return `<div class="measure"><div class="row">${input('rowname','',r.name,'اسم الجزء (اختياري)','maxlength="80" aria-label="اسم الجزء"')}${ico('rmrow','حذف الجزء','x')}</div>
+  <div class="split">${k!=='count'?numInput('l','الطول (م)',r.l):''}${!['count','length'].includes(k)?numInput('w',k==='paint'?'الارتفاع (م)':'العرض (م)',r.w):''}${k==='concrete'?numInput('h','السماكة (م)',r.h,'0.15'):''}${numInput('n',k==='count'?'العدد':'التكرار',r.n??'1')}${numInput('subtract','خصم إجمالي ('+measured(k)+')',r.subtract,'0')}</div></div>`;
+ }
+ function settings(src){
+  const anyPack=k==='paint'||k==='tile',paint=k==='paint';
+  return `<div class="split">${paint?numInput('coats','أوجه الصبغ',src.coats??2)+numInput('coverage','تغطية اللتر (م²)',src.coverage??5):''}
+  ${anyPack?numInput('pack',paint?'حجم الدرام (لتر)':'مساحة الكرتون (م²)',src.pack??(paint?16:1.44)):''}
+  ${numInput('waste','الهدر (%)',src.waste,'0')}${numInput('stock','المتوفر ('+materialUnit(k)+')',src.stock,'0')}
+  ${numInput('price','سعر '+(anyPack?packName(k):materialUnit(k))+' (ر.ق)',src.price,'اختياري')}</div>
+  ${paint?`<small>هالقيم قابلة للتعديل. راجع تغطية المنتج وطريقة الاستخدام قبل حساب احتياجك.</small>
+  <details ${src.thinner||src.tools?.length?'open':''}><summary>الثينر والأدوات</summary>
+  ${numInput('thinner','لترات ثينر لكل درام مستخدم',src.thinner,'0')}<p class="hint">اختياري حسب نشرة المنتج. الحساب على الصبغ المستخدم مع الهدر، وحجم عبوة الثينر 20 لتر.</p>
+  <div class="split">${tools.map((z,i)=>check('tool'+i,z,src.tools?.includes(z))).join('')}</div></details>`:''}`;
+ }
+ const readRows=()=>$$('.measure').map(e=>Object.fromEntries([...e.querySelectorAll('input')].map(x=>[x.name==='rowname'?'name':x.name,x.value.trim()])));
+ function read(){
+  const item={kind:k,rows:readRows(),tools:tools.filter((z,i)=>field('tool'+i)?.checked)};
+  for(const key of ['name','coats','coverage','pack','waste','stock','price','thinner'])if(field(key))item[key]=field(key).value.trim();
+  return item;
+ }
+ function refresh(e){
+  if(e?.name==='kind'){
+   k=e.value;$('#take11').innerHTML=shortcuts();if($('#measureNote'))$('#measureNote').hidden=k!==suggested.kind;const rows=readRows();$('#rows').innerHTML=rows.map(r=>row({...r,subtract:''})).join('');$('#options').innerHTML=settings(k===q.kind?q:{});
+  }
+  const v=read(),r=Q.calc(v);
+  $$('.measure [data-a="rmrow"]').forEach(x=>x.hidden=v.rows.length===1);
+  $('#result').innerHTML=r.ok?`<div class="row"><strong>المطلوب للشراء</strong><b>${E(order(v,r))}</b></div>
+   <p>الصافي ${E(fm(r.net))} ${measured(k)} · مع الهدر ${E(fm(r.need))} ${r.unit} · الناقص ${E(fm(r.buy))} ${r.unit}</p>
+   ${r.thinnerLiters?`<p>الثينر ${E(fm(r.thinnerLiters))} لتر · ${r.thinnerPacks} عبوة</p>`:''}
+   ${r.cost!==null?`<p>قيمة المادة الرئيسية ${E(fm(r.cost))} ر.ق</p>`:''}`:'النتيجة تظهر بعد إكمال القياسات الصحيحة.';
+ }
+ modal(edit?'تعديل الحصر':'حصر الكميات',`<div class="split">${select('kind','نوع الحصر',Flow.types,k)}${input('name','اسم المادة',q.name,'الاسم أو اللون','maxlength="100"')}</div>
+ ${!edit&&suggested.hint?`<div class="hint" id="measureNote">${E(suggested.hint)}</div>`:''}<div id="take11">${shortcuts()}</div><div id="rows">${q.rows.map(row).join('')}</div>
+ ${btn('addrow','إضافة جزء','plus','pale full')}<small>الخصم مرّة واحدة من مجموع كل جزء، مثل مساحة الأبواب والشبابيك. اجمع الأجزاء لنفس المادة قبل تقريب العبوات.</small>
+ <div id="options">${settings(q)}</div><div class="focus calcresult" id="result" aria-live="polite"></div>`,'حفظ الحصر',async()=>{
+  const item=read(),r=Q.calc(item);if(!r.ok)return warn(r.error);
+  const items=b.items.slice();items[edit?index:items.length]=item;
+  await replace(log(b,{items},(edit?'تعديل حصر':'إضافة حصر')+' • '+(item.name||Flow.types[k])+' • '+summaryQty(item)));
+ },(a,v,el)=>{
+ if(a==='dim11'){
+  const m=dimension11(b,k),rows=readRows();
+  if(!m||rows.length!==1||['l','w','h'].some(f=>rows[0][f]))return warn('استخدم المقاس المكتوب على صف واحد فاضي عشان ما نستبدل قياسك.');
+  for(const key of ['l','w','h'])if(field(key)&&m[key])field(key).value=m[key];
+  el.hidden=true;
+ }
+ if(a==='spec11'){
+  const spec=specs11(b,k,all())[+v]?.spec;if(!spec)return;
+  if(field('name').value.trim()&&field('name').value.trim()!==spec.name)return warn('راجع اسم المادة الحالي. امسحه إذا تبي تغيّره.');
+  for(const [key,val] of Object.entries(spec))if(field(key))field(key).value=val;
+  el.closest('details').open=false;
+ }
+ if(a==='rmrow'&&$$('.measure').length>1)el.closest('.measure').remove();if(a==='addrow'){$('#rows').insertAdjacentHTML('beforeend',row());$('.measure:last-child input').focus()}refresh()},refresh);refresh();
+}

@@ -1,0 +1,55 @@
+Daftar al-Mohandes · Visual triage D8
+DINOv2 small by Meta AI Research, Apache 2.0
+https://huggingface.co/facebook/dinov2-small
+Quantized ONNX conversion by Xenova
+https://huggingface.co/Xenova/dinov2-small
+The ONNX file is split into three binary parts for delivery and reassembled in memory.
+ONNX Runtime Web 1.22.0 © Microsoft Corporation, MIT
+https://github.com/microsoft/onnxruntime
+License terms and third-party notices are included in licenses.txt.
+The custom classifiers categorize appearances and do not certify safety or hidden causes.
+D3 and K3: 441 newly labelled web images plus 1,493 legacy feature vectors with teacher labels across 38 categories.
+D3 reuses the frozen encoder, pools spread and top-eight patch responses per channel, and adds a separately trained visible-sign gate. K3 uses an RBF ridge model on the two original pooled descriptors.
+The D3 and D2 operating thresholds are identical. The scores are decision signals and are not diagnosis probabilities.
+Paired evaluation on 228 held-out public web images from 192 source domains, sampled from 23 labels including all 14 sign labels. No field validation. No automatic learning from private photos.
+Images stay on the device. A manual remote check sends 768 derived feature values to /api/vision.
+No photo or site metadata is needed for this check. Treat visual features as sensitive data.
+
+D4 local update, 20 December 2026
+- Same frozen encoder and D3 logits. Two small linear classifiers trained with 213 new web photographs plus legacy anchor data.
+- A full-frame routing rule can request two local crops for glass/windows and thermal damage/electrical outlets. The optional K3 endpoint still takes the 768 full-frame descriptors for an uncropped photo. An explicit manual crop uses only that crop.
+- Paired local Chrome evaluation on 175 distinct web photos from 159 source domains, kept apart from the new training sources. Visible signs correctly identified: D3 60/81, D4 74/81. Control alarms: D3 1/94, D4 2/94. These estimates cover only the two target signs, without field confirmation.
+- Video mode samples up to 15 frames and reads up to 4 selected stills. No video stream or audio upload. No validation on real field video.
+- Claude contributed patch proposal, keyframe selection, Wilson intervals and tests. Codex trained the local specialists, integrated and evaluated the application.
+
+D5 on-device extension, 20 December 2026
+- 321 additional development photographs, pooled descriptors of 213 D4 training photographs and 1,934 historical anchors. The encoder is unchanged. Added wide logistic head and a 12-way detail head with margin voting on adjoining patches. Grouped 4-fold blending, with fold-specific prototypes.
+- After the first run, added a binary verifier trained with 129 separate controls. Every changed decision was replayed in Chrome. A fresh 129-image holdout evaluated the revision independently.
+- Paired Chrome replay using the same decoded files and shared frozen backbone. The D4 result is taken before applying the extension. No text, class labels or source URLs are passed to the reader.
+- 430 held-out web images from 391 source domains. New 12-sign subset: 205/303 before, 241/303 after. Controls classified as a visible sign: 5/84 before and 6/84 after. Thermal damage and glass regression checks are separate. No phone or in-field validation.
+- Local-only patch inference. Remote review keeps using the pre-existing 768-dimensional representation on request. Claude and Codex collaborated on the neighborhood voting and retention of safety cues. No training on the user's private records.
+
+D6 on-device Gulf update
+- The D5 path remains available as the baseline. Two regional classifiers, a binary visual damage detector and a safety-aware decision rule run locally on the same frozen DINOv2 pass. Both classifiers share that encoder. Their agreement is not independent verification.
+- 944 cached descriptors including 837 older examples (including 387 D5 evaluation examples retired to training), 83 new Gulf site examples, 2 unlocated photos from Gulf publishers and 22 additional photos without Gulf attribution. Calibration used five grouped folds.
+- 92 photo development comparison and a separate 54 image check with the revised decision rule frozen. No test photo was used to fit D6. Separate 28-photo supplemental test and 129-image historical regression check. Images are visually labeled web examples, not field-certified diagnoses.
+- Claude contributed reconciliation, structural alert retention and tests. Codex sourced and screened images, trained and calibrated the classifiers, adapted and integrated the code and ran Chrome evaluations. No automatic external review.
+
+D7 on-device confirmation and multi-label localization
+- 1,155 examples including 211 retired development examples. 758 visually marked boxes in 683 images, with 299 comparison examples in the patch fit. Twelve independent image heads and local maps plus sixteen pair discriminators. Some overlap is expected between co-occurring signs.
+- Pilot comparison (211) retired before the second fit. Secondary development set (188) used for rule review only. Final test (160) isolated by photo, source page and visual checks. Source domains may repeat. No geolocation inferred from publisher alone. Field observations are user-confirmed references for local neighbor retrieval only.
+- Claude wrote core decision and spatial conflict logic and acceptance tests. Codex built and fitted models, applied additional guards, integrated and tested the product.
+
+D8 dual-encoder local diagnosis
+- Original CLIP ViT-B/32 by OpenAI (MIT license). Quantized ONNX vision graph by Xenova, unchanged except for partitioning into 11 local files.
+  https://github.com/openai/CLIP
+  https://huggingface.co/Xenova/clip-vit-base-patch32
+  https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx
+- The original DINOv2 Small path supplies local regions, retained alerts and an offline fallback. CLIP and DINO features feed an SVM and a CLIP-only check. Only the linear classifiers were fitted. No fine-tuning of the image encoders. External check remains optional and uses only 768 DINO features.
+- 2006 development training examples and 188 tuning examples. Final fit with 2194 examples. D7 replay 69 to 77 correct of 110 defects and 9 to 5 false labels of 50 controls. Fresh evaluation on 346 public photos from 292 domains (163 to 178 of 231 positives, 24 to 16 false labels of 115 controls). 49/50 targeted warnings, 20/115 warnings on controls. Only 3/44 multi-label images with two or more matching labels. Browser evaluation with reference labels from visible features and publisher descriptions only. No physical iPhone or structural safety validation.
+- Claude implemented sequential loading, a safety gate and tests. Codex trained, integrated, adapted and evaluated the implementation. The post-evaluation change to automatic draft routing does not modify inference or warning levels.
+
+D9 and D9.1 on-device surface and concurrent sign classifiers
+- The unchanged D8 path supplies the reference. Linear SVM + context and independently trained accompanying signs use the same local CLIP and DINO vectors. A second sign also needs regional support. Claude wrote the second-sign selection and a separate scoring implementation. Codex adapted, trained, integrated and ran the trials.
+- D9 fitted on 2617 examples, including 186 new ones. Prior models retained, but three earlier training records with possible synthetic origin excluded from the new fits. New test 337 photos from 303 publisher domains. D8 vs D9 primary hits 155 vs 159 /237. Paired hits 11 vs 23 /62.
+- D9.1 adds a surface specialist fitted on 2954 examples including those 337. Final evaluation uses a separate 234 photos from 206 domains. D8, D9, D9.1 hits 112,114,117 /178 defects and 3 false primary labels each /56 comparisons. Two signs matched on 4/22 each. Gulf 3/24. Targeted review alerts 9/10 including one missed ceiling case. Publisher and visual reference labels only. Browser trials, not field or structural validation.

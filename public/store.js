@@ -1,0 +1,171 @@
+'use strict';
+const DB=(()=>{
+ let db,draftRev=0;
+ const run=(mode,callback)=>new Promise((resolve,reject)=>{
+  let tx;
+  try{tx=db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
+  catch{tx=db.transaction('pages',mode)}
+  const s=tx.objectStore('pages');
+  let result,error;
+  tx.oncomplete=()=>resolve(result);
+  tx.onabort=()=>reject(error||tx.error||new Error('توقفت عملية الحفظ.'));
+  tx.onerror=()=>{};
+  callback(s,v=>result=v,err=>{error=err;tx.abort()});
+ });
+ function open(){return new Promise((res,rej)=>{
+  const q=indexedDB.open('muhandis-fieldbook-2',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('pages');
+  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>db.close();res()};
+  q.onerror=()=>rej(q.error);
+  q.onblocked=()=>rej(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
+ })}
+ function read(key){return run('readonly',(s,done)=>{
+  if(key==='draft'){
+   const stamp=s.get('draft-rev');stamp.onsuccess=()=>{draftRev=stamp.result??0};
+  }
+  const r=s.get(key);r.onsuccess=()=>done(r.result);
+ })}
+ function draftCheck(s,stop,success){
+  const stamp=s.get('draft-rev');
+  stamp.onsuccess=()=>{
+   if((stamp.result??0)!==draftRev)return stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ شغلك بنسخة قبل تحديث الصفحة.'));
+   success();
+  };
+ }
+ function writeDraft(s,done,v){
+  if(v)s.put(v,'draft');else s.delete('draft');
+  s.put(draftRev+1,'draft-rev');done(draftRev+1);
+ }
+ function trackDraft(next){if(next!=null)draftRev=next}
+ function draft(val){return run('readwrite',(s,done,stop)=>draftCheck(s,stop,()=>writeDraft(s,done,val))).then(trackDraft)}
+ function load(){return run('readonly',(s,done,stop)=>{
+  const q=s.get('book');
+  q.onsuccess=()=>{
+   const m=q.result;
+   if(!m?.ids)return done(m);
+   const entries=Array(m.ids.length);
+   done({sites:m.sites,rev:m.rev,entries});
+   m.ids.forEach((id,i)=>{
+    const r=s.get('entry:'+id);
+    r.onsuccess=()=>{if(!r.result||r.result.id!==id)return stop(new Error('تعذّر فتح أحد البنود.'));entries[i]=r.result};
+   });
+  };
+ })}
+ // Independent from the single-observation draft. A stale tab must never clear a newer walk.
+ function stageWalk(s,stop,change){
+  const key='round11',req=s.get(key);
+  req.onsuccess=()=>{
+   if((req.result?.rev||0)!==change.rev)return stop(new Error('تغيّرت مسوّدة الجولة في صفحة ثانية. خذ نسخة من نصّك قبل تحديث الصفحة.'));
+   s.put({rev:change.rev+1,data:change.data},key);
+  };
+ }
+ function walk(change){return run('readwrite',(s,done,stop)=>stageWalk(s,stop,change))}
+ function put(data,prev,clearDraft,recover,roundChange){return run('readwrite',(s,done,stop)=>{
+  if(roundChange)stageWalk(s,stop,roundChange);
+  if(clearDraft||recover)draftCheck(s,stop,()=>writeDraft(s,done,clearDraft?null:recover));
+  const q=s.get('rev');
+  q.onsuccess=()=>{
+   if((q.result||0)!==prev.rev)return stop(new Error('تغيّر الدفتر بصفحة ثانية. حدّث الصفحة قبل الحفظ.'));
+   const unchanged=new Set(prev.entries);
+   const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id)};
+   const fail=()=>stop(new Error('ما تأكدنا من الحفظ. لا تغطّي الشغل قبل ما تراجع التوثيق.'));
+   s.put(meta,'book');s.put(data.rev,'rev');
+   const verify=s.get('book');
+   verify.onsuccess=()=>{if(verify.result?.rev!==data.rev||verify.result.ids.length!==data.entries.length)fail()};
+   for(const b of data.entries){
+    if(unchanged.has(b))continue;
+    const key='entry:'+b.id;
+    s.put(b,key);
+    const check=s.get(key);
+    check.onsuccess=()=>{
+     const v=check.result;
+     if(!v||v.updated!==b.updated||v.id!==b.id||v.state!==b.state||v.history.length!==b.history.length||
+       v.before!==b.before||v.after!==b.after||v.proof?.photo!==b.proof?.photo||
+       v.proof?.result!==b.proof?.result||v.history.at(-1)?.photo!==b.history.at(-1)?.photo)fail();
+    };
+   }
+  }
+ }).then(trackDraft)}
+ const img=x=>x==null||x===''||typeof x==='string'&&x.length<6000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x);
+ function check(raw){
+  if(raw?.format!=='daftar-field-1'||!Array.isArray(raw.book?.entries)||!Array.isArray(raw.book?.sites))return false;
+  const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
+  if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;
+  const labels=VisualCore.LABELS;
+  const validScan=s=>s&&typeof s==='object'&&(typeof Guard==='undefined'||Guard.valid(s))&&(typeof Lessons==='undefined'||Lessons.valid(s))&&[...labels,'unsure','conflict','retake'].includes(s.tag)
+   &&['activeWater','danger','checked','incomplete','reduced'].every(k=>s[k]==null||typeof s[k]==='boolean')
+   &&['first','second','manual'].every(k=>s[k]==null||s[k]===''||labels.includes(s[k]))
+   &&(s.zoom==null||Array.isArray(s.zoom)&&(s.zoom.length===2||s.version==='D10'&&s.zoom.length===1)&&s.zoom.every(a=>a&&validArea(a)))
+   &&(s.caution==null||['burn','glass','spall','ceiling'].includes(s.caution))
+   &&(s.review==null||s.review==='unsure'||labels.includes(s.review))
+   &&['confirmed','answer','version'].every(k=>s[k]==null||txt(s[k]));
+  const validArea=f=>[f.x,f.y,f.w,f.h].every(Number.isFinite)&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.x+f.w<=1.0000001&&f.y+f.h<=1.0000001;
+  const extra=['task','coverState','alertText','inspectionResult','fieldWarning'];
+  const annotations=b=>extra.every(k=>b[k]==null||txt(b[k]))&&(b.coverageUnknown==null||typeof b.coverageUnknown==='boolean');
+  const hasScan=b=>b.scan==null||!!b.before&&validScan(b.scan)&&(b.scan.focus==null?b.scan.whole==null:validArea(b.scan.focus)&&!!b.scan.whole&&validScan(b.scan.whole)&&!b.scan.whole.focus&&!b.scan.whole.whole);
+  if(raw.draft!=null){
+   const d=raw.draft,fields=['site','place','title','note','kind','next','due'];
+   if(typeof d!=='object'||Array.isArray(d)||!Object.keys(d).length||!Object.keys(d).every(k=>[...fields,...extra,'before','scan','coverageUnknown'].includes(k))
+      ||!fields.every(k=>d[k]==null||txt(d[k]))||!annotations(d)||!img(d.before)||!hasScan(d)
+      ||(d.due&&!/^\d{4}-\d{2}-\d{2}$/.test(d.due)))return false;
+  }
+  return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
+   &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
+   &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||/^\d{4}-\d{2}-\d{2}$/.test(b.due))
+   &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
+   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&Flow.proofValid(b))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
+   &&Object.hasOwn(Flow.states,b.state)&&typeof b.state==='string'&&Number.isFinite(b.created)&&Number.isFinite(b.updated)&&b.created<=b.updated
+   &&Array.isArray(b.history)&&b.history.every(t=>Number.isFinite(t.at)&&txt(t.text)&&img(t.photo)&&(!t.scan||validScan(t.scan)))
+   &&hasScan(b)
+   &&img(b.before)&&img(b.after)&&img(b.proof?.photo)&&(!b.crew||Q.crew(b.crew).ok)
+   &&Array.isArray(b.items)&&b.items.every(i=>Q.calc(i).ok&&(!i.tools||Array.isArray(i.tools)&&i.tools.every(txt)))
+   &&['due','who','point','criterion','note','reason','review','alt','reference'].every(k=>b[k]==null||txt(b[k])));
+ }
+ function validate(raw){try{return !!check(raw)}catch{return false}}
+ // Compare imported content as persisted JSON, regardless of key order.
+ function equal(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=o=>Object.keys(o).filter(k=>o[k]!==undefined);
+  const ka=keys(a);
+  return ka.length===keys(b).length&&ka.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+ }
+ function fromDraft(d){
+  return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
+ }
+ function plan(raw,book,localDraft){
+  if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
+  const current=new Map(book.entries.map(b=>[b.id,b]));
+  const copies=new Map();
+  for(const b of book.entries)if(b.importedFrom){
+   if(!copies.has(b.importedFrom))copies.set(b.importedFrom,[]);
+   copies.get(b.importedFrom).push(b);
+  }
+  const conflicts=[],additions=[];
+  let same=0;
+  for(const b of raw.book.entries){
+   const existing=current.get(b.id);
+   if(!existing){additions.push(b);continue}
+   if(equal(existing,b)||(copies.get(b.id)||[]).some(x=>equal(x,copy(b,x.id))))same++;
+   else conflicts.push(b);
+  }
+  const d=raw.draft||null;
+  const recovered=d&&fromDraft(d);
+  const archived=d&&book.entries.some(x=>x.recoveredDraft===true&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
+  const draftMode=!d?'none':equal(d,localDraft)||archived?'same':localDraft?'conflict':'restore';
+  const sites=[...new Set([...book.sites,...raw.book.sites])];
+  return {additions,same,conflicts,draftMode,sites,d};
+ }
+ function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
+ function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
+  const additions=p.additions.slice();
+  if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
+  if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
+  const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
+  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1};
+  const recover=p.draftMode==='restore'?p.d:null;
+  if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
+  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
+ }
+ return {open,read,draft,load,put,walk,validate,plan,merge};
+})();
