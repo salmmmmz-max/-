@@ -77,7 +77,7 @@
    if(!['open','assigned'].includes(b.state))continue;
    const source=ref(b),hold=reason=>info.issues.push({source,reason});
    if(double(b)||b.id&&seen.has(b.id)){
-    hold('نسخة مسترجعة أو مكررة، راجع الأصل أول');continue;
+    hold(double(b)==='draft'?'مسوّدة مسترجعة، افتح البند وراجعه واحفظه أول':'نسخة مسترجعة أو مكررة، راجع الأصل أول');continue;
    }
    if(b.id)seen.add(b.id);
    info.active++;

@@ -34,4 +34,23 @@ with sync_playwright() as pw:
     submit(p)
     p.wait_for_function('all()[0].recoveredDraft===false')
     print('Offline note validation, emergency download, long site name passed')
+    p.evaluate('''()=>{openEntry(all()[0].id);window.putNote=DB.put;
+      DB.put=async()=>{throw new DOMException('full','QuotaExceededError')}}''')
+    photo(p,'pick','orange')
+    p.locator('[data-a=saveShot]').wait_for()
+    src=p.locator('#sheet img').get_attribute('src')
+    assert not p.evaluate('async()=>(await DB.load()).entries[0].before')
+    with p.expect_download() as dl:click(p,'saveShot')
+    import base64
+    assert dl.value.path().read_bytes()==base64.b64decode(src.split(',')[1])
+    submit(p)
+    p.locator('#error').wait_for()
+    assert p.locator('#sheet img').get_attribute('src')==src
+    p.evaluate('()=>{DB.put=window.putNote}')
+    submit(p)
+    p.wait_for_function('!sheet.open')
+    p.reload()
+    p.wait_for_selector('[data-a=quick11]')
+    assert p.evaluate('async()=>(await DB.load()).entries[0].before')==src
+    print('Existing note JPEG survived quota errors, download, retry and offline reload')
     browser.close()

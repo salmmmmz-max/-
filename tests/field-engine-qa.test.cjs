@@ -514,6 +514,7 @@ test('C31 a restored copy can be ordered once its original is gone, never next t
  const o=wall(1,50),c={...wall('c',50),importedFrom:1},need=l=>plan(l,'أ').lines.map(x=>x.r.need);
  assert.deepEqual(need([o,c]),[20]);assert.deepEqual(need([c]),[20]);assert.deepEqual(need([{...o,trashed:5},c]),[20]);
  assert.deepEqual(need([{...o,state:'accepted'},c]),[]);assert.deepEqual(need([c,{...c,id:'c2'}]),[]);assert.deepEqual(need([{...wall('d',50),recoveredDraft:true}]),[]);
+ assert.match(M.collect([{...wall('d',50),recoveredDraft:true}],'أ').issues[0].reason,/افتح البند وراجعه واحفظه/);
  const a=approve(plan([o]));assert.equal(M.impact(a.doc,[o,c]).affected,false);assert.deepEqual(M.impact(a.doc,[c]).lines[0].changes.map(x=>x.type),['deleted','added']);
 });
 test('C31 the original or a second copy coming back after approval is never added to the approved copy',()=>{

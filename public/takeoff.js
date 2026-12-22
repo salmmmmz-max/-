@@ -95,7 +95,13 @@ function quantities(b,index){
  const q=b.items[index]||{kind:suggested.kind,rows:[{}]};
  const edit=index>=0,tools=['رولر صغير','رولر كبير','بروش','قفازات','بوتي'];
  let k=q.kind;
- const byKind=new Map();
+ const byKind=new Map(),priceUnits=new Map(),sizes=[];
+ const basis=v=>['paint','tile'].includes(v.kind)||Q.num(v.pack)>0?'للعبوة':'لكل '+materialUnit(v.kind);
+ if(q.price!=null)priceUnits.set(k,basis(q));
+ function priceWarning(v){
+  const from=priceUnits.get(k),to=basis(v);
+  return Q.num(v.price)>0&&from&&from!==to?'السعر '+v.price+' كان '+from+' وصار ينحسب '+to+'. تأكّد من وحدة السعر.':'';
+ }
  function roomPanel(){
   if(k!=='paint'||typeof Q.room!=='function'||edit)return '';
   return `<details><summary>احسب جدران غرفة دفعة وحدة</summary><div class="split">${numInput('roomL','طول الغرفة (م)')}${numInput('roomW','عرض الغرفة (م)')}${numInput('roomH','ارتفاع الجدار (م)')}${numInput('roomCut','مجموع الفتحات (م²)','0')}</div>
@@ -140,11 +146,16 @@ function quantities(b,index){
    const cached=byKind.get(k);
    $('#take11').innerHTML=shortcuts();
    if($('#measureNote'))$('#measureNote').hidden=k!==suggested.kind;
-   const rows=cached?.rows||previous.rows.map(r=>({...r,subtract:''}));
+   // Carry current dimensions through kinds that hide them. Deductions belong to their own unit.
+   const rows=previous.rows.map((r,i)=>{
+    sizes[i]={...sizes[i],...r};
+    return {...sizes[i],subtract:cached?.rows[i]?.subtract??''};
+   });
    $('#rows').innerHTML=rows.map(row).join('');
    $('#options').innerHTML=settings(cached||{});
   }
   const v=read(),r=Q.calc(v);
+  if(e?.name==='price'||!priceUnits.has(k)&&v.price)priceUnits.set(k,basis(v));
   $$('.measure [data-a="rmrow"]').forEach(x=>x.hidden=v.rows.length===1);
   const explanation=r.ok&&typeof Q.explain==='function'?Q.explain(v):null;
   const warning=measurementWarning(r);
@@ -153,14 +164,16 @@ function quantities(b,index){
    ${r.surplus!=null?`<p>الفائض بعد الاستخدام ${E(fm(r.surplus))} ${r.unit}</p>`:''}
    ${r.thinnerLiters?`<p>${E(thinnerText(r))}${r.thinnerCost!=null?' · '+E(fm(r.thinnerCost))+' ر.ق':''}</p>`:''}
    ${warning?`<p class="alert">${E(warning)}</p>`:''}
+   ${priceWarning(v)?`<p class="alert">${E(priceWarning(v))}</p>`:''}
    ${explanation?.ok?`<details><summary>كيف طلع الحساب؟</summary>${explanation.lines.map(l=>'<p>'+E(l.text)+'</p>').join('')}</details>`:''}
-   ${r.cost!==null?`<p>قيمة المادة الرئيسية ${E(fm(r.cost))} ر.ق</p>`:''}`:'النتيجة تظهر بعد إكمال القياسات الصحيحة.';
+   ${r.cost!==null?`<p>قيمة المادة الرئيسية بسعر ${E(v.price)} ر.ق ${basis(v)} · ${E(fm(r.cost))} ر.ق</p>`:''}`:'النتيجة تظهر بعد إكمال القياسات الصحيحة.';
  }
  modal(edit?'تعديل الحصر':'حصر الكميات',`<div class="split">${select('kind','نوع الحصر',Flow.types,k)}${input('name','اسم المادة',q.name,'الاسم أو اللون','maxlength="100"')}</div>
  ${!edit&&suggested.hint?`<div class="hint" id="measureNote">${E(suggested.hint)}</div>`:''}<div id="take11">${shortcuts()}</div><div id="rows">${q.rows.map(row).join('')}</div>
  ${btn('addrow','إضافة جزء','plus','pale full')}<small>الخصم مرّة واحدة من مجموع كل جزء، مثل مساحة الأبواب والشبابيك. اجمع الأجزاء لنفس المادة قبل تقريب العبوات.</small>
  <div id="options">${settings(q)}</div><div class="focus calcresult" id="result" aria-live="polite"></div>`,'حفظ الحصر',async()=>{
   const item=read(),r=Q.calc(item);if(!r.ok)return warn(r.error);if(measurementWarning(r))return warn(measurementWarning(r));
+  if(priceWarning(item)&&!confirm(priceWarning(item)+' تحفظ بالسعر الجديد؟'))return;
   const items=b.items.slice();items[edit?index:items.length]=item;
   await replace(log(b,{items},(edit?'تعديل حصر':'إضافة حصر')+' • '+(item.name||Flow.types[k])+' • '+summaryQty(item)));
  },(a,v,el)=>{
@@ -186,7 +199,13 @@ function quantities(b,index){
   for(const [key,val] of Object.entries(spec))if(field(key))field(key).value=val;
   el.closest('details').open=false;
  }
- if(a==='rmrow'&&$$('.measure').length>1)el.closest('.measure').remove();if(a==='addrow'){$('#rows').insertAdjacentHTML('beforeend',row());$('.measure:last-child input').focus()}refresh()},refresh);refresh();
+ if(a==='rmrow'&&$$('.measure').length>1){
+  const i=$$('.measure').indexOf(el.closest('.measure'));
+  sizes.splice(i,1);
+  for(const x of byKind.values())x.rows.splice(i,1);
+  el.closest('.measure').remove();
+ }
+ if(a==='addrow'){$('#rows').insertAdjacentHTML('beforeend',row());$('.measure:last-child input').focus()}refresh()},refresh);refresh();
  const snapshot=()=>JSON.stringify([read(),...['roomL','roomW','roomH','roomCut'].map(key=>field(key)?.value)]);
  const initial=snapshot();
  modalAction.allowClose=()=>snapshot()===initial&&byKind.size===0||confirm('تطلع بدون حفظ التغييرات في الحصر؟');

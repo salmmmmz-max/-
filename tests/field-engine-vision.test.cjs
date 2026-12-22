@@ -146,17 +146,21 @@ test('a stuck or cancelled part ends the big download and a slow one reports eac
 function offline({room=0,quota=false}={}){
  const code=fs.readFileSync(path.join(base,'sw.js'),'utf8'),stores=new Map(),on={},b={asked:{},timers:[],stuck:new Set(),full:quota,said:[]};
  const open=async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u)?.clone(),delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url})),
-  put:async(u,v)=>{if(b.full&&/clip8\.q\.[3-9]/.test(u))throw Object.assign(Error('quota'),{name:'QuotaExceededError'});m.set(u,v)}}};
+  put:async(u,v)=>{await b.beforePut?.(n,u);if(b.full&&/clip8\.q\.[3-9]/.test(u))throw Object.assign(Error('quota'),{name:'QuotaExceededError'});m.set(u,v)}}};
  b.clock=1e12;b.stores=stores;b.room=room;
  b.boot=()=>{
   const self={registration:{scope:'https://x/'},location:{origin:'https://x'},navigator:{storage:{estimate:async()=>({quota:b.room,usage:0})}},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
   vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
    setTimeout:(f,ms)=>ms<20000?setTimeout(f,0):b.timers.push({f,on:true}),clearTimeout:n=>{if(typeof n==='number'&&b.timers[n-1])b.timers[n-1].on=false},
    fetch:async(u,o={})=>{const url=u.url||u,n=url.split('/').pop();b.asked[n]=(b.asked[n]||0)+1;
+    if(n===b.down)throw Error('offline');
     if(b.stuck.has(n))await new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(Error('aborted'))));
-    return new Response('sheetTitle '+n,{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
+    return new Response('sheetTitle '+n+(b.text||''),{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
  };
  b.boot();
+ b.activate=()=>{let p;on.activate({waitUntil:x=>p=x});return p};
+ b.fetcher=()=>{const f=on.fetch;return n=>{let p;f({request:{url:n,method:"GET"},respondWith:x=>p=x});return p}};
+ b.install=()=>{let p;on.install({waitUntil:x=>p=x});return p};
  b.prepare=()=>new Promise(done=>on.message({data:'prepare-vision',waitUntil(){},source:{postMessage:m=>{b.said.push(m);done(m)}}}));
  b.get=n=>{let p;on.fetch({request:{url:'https://x/vision/'+n,method:'GET',mode:'cors'},respondWith:x=>p=x});return p};
  b.expire=async()=>{for(const t of b.timers)if(t.on){t.on=false;t.f()}await settle()};
@@ -177,7 +181,33 @@ test('a phone without room does not download the big model again at every openin
  assert.equal([...b.stores.get('daftar-vision-1').keys()].some(u=>u.includes('clip8')),false);
  for(let i=0;i<3;i++){b.boot();assert.equal((await b.prepare()).space,true)}
  assert.equal(big(),spent);
- // Room was made: it tries at once. No room figure from the phone: it tries again after a day.
- b.full=false;b.room=5e8;b.boot();assert.deepEqual({...await b.prepare()},{type:'vision-ready',ok:true,space:false});
- const c=offline({quota:true});await c.prepare();c.full=false;c.clock+=864e5+1;c.boot();assert.equal((await c.prepare()).ok,true);
+ // The browser's estimate is a fixed allowance, so a large figure there must not start the download again.
+ b.room=1e10;b.boot();assert.equal((await b.prepare()).space,true);assert.equal(big(),spent);
+ b.full=false;b.clock+=864e5+1;b.boot();assert.deepEqual({...await b.prepare()},{type:'vision-ready',ok:true,space:false});
+});
+test('an update under the same version name changes every file together or none',async()=>{
+ const b=offline();b.text='A';await b.install();await b.activate();
+ const name=[...b.stores.keys()][0],files=[...b.stores.get(name).keys()],old=b.fetcher();
+ const verify=async(fetcher,label)=>{
+  assert.ok(files.length>50);
+  for(const url of files)assert.equal(await (await fetcher(url)).text(),'sheetTitle '+url.split('/').pop()+label,url);
+ };
+ await verify(old,'A');
+ b.text='B';b.down='materials.js';b.boot();await assert.rejects(b.install());
+ await verify(old,'A');
+ b.down='';let observed=0;
+ b.beforePut=async(key,url)=>{
+  assert.notEqual(key,name);
+  if(url.endsWith('/recognise.js')){
+   await verify(old,'A');observed++;
+   throw Object.assign(Error('quota'),{name:'QuotaExceededError'});
+  }
+ };
+ b.boot();await assert.rejects(b.install());assert.equal(observed,3);
+ assert.deepEqual([...b.stores.keys()].filter(n=>n!=='daftar-vision-1'),[name]);
+ b.boot();await verify(b.fetcher(),'A');
+ b.beforePut=null;b.boot();await b.install();await verify(old,'A');
+ b.boot();await b.activate();await verify(b.fetcher(),'B');
+ assert.equal(b.stores.has(name),false);
+ b.boot();await verify(b.fetcher(),'B');
 });

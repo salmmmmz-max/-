@@ -7,7 +7,7 @@ function newEntry(old,visual=false){
  const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
  const rescue=()=>{
   const box=$('#noteRescue');
-  if(!box||clipLife.signal.aborted)return;
+  if(!box||clipLife.signal.aborted||!box.hidden)return;
   box.hidden=false;
   box.scrollIntoView({block:'center'});
  };
@@ -215,7 +215,16 @@ async function detailAction(a,v,b){
  case 'shot':case 'pick':{
   const r=await(a==='shot'?Lens.capture(v==='after'?b.before:null):Lens.pick());if(!r)return;
   const oldRisk=Guard.assessment(b);
-  return replace(log(b,{[v]:r,...(v==='before'?{scan:null,alertText:oldRisk.level>=2?oldRisk.action:''}:{})},'إضافة صورة '+(v==='before'?'قبل':'بعد')+(b[v]?' • حفظ السابقة بالسجل':'')+(v==='before'&&b.scan?' • الفحص السابق — '+Scan.summary(b.scan):''),b[v]));
+  const save=()=>replace(log(b,{[v]:r,...(v==='before'?{scan:null,alertText:oldRisk.level>=2?oldRisk.action:''}:{})},'إضافة صورة '+(v==='before'?'قبل':'بعد')+(b[v]?' • حفظ السابقة بالسجل':'')+(v==='before'&&b.scan?' • الفحص السابق — '+Scan.summary(b.scan):''),b[v]));
+  try{return await save()}catch(err){
+   const reason=err.name==='QuotaExceededError'?'المساحة ما كفت. وفّر مساحة وحاول مرة ثانية.':'تعذّر حفظ الصورة على الجهاز.';
+   modal('الصورة ما انحفظت',`<p class="alert">${reason} نزّل الصورة قبل الخروج.</p>
+    <img class="previewDefect" src="${r}" alt="الصورة غير المحفوظة">${btn('saveShot','نزّل الصورة','download','pale full')}`,
+    'حاول الحفظ مرة ثانية',save,a=>{
+     if(a==='saveShot')fileLink(new Blob([Uint8Array.from(atob(r.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'}),'Daftar-photo-'+today()+'.jpg');
+    });
+   modalAction.allowClose=()=>confirm('الصورة ما انحفظت. تقفل بدونها؟');
+  }
  }
  case 'compareVisit':return Revisit.compareVisit(b,v);
  case 'compare':return Lens.compare(b.before,b.after);
