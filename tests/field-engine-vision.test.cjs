@@ -72,3 +72,19 @@ test('two unresolved hazards are never reduced to one caution',()=>{
  assert.deepEqual(globalThis.FieldVote.retainRisk(base,{tag:'ceiling',first:'ceiling',second:'crack'}),{tag:'unsure',first:'spall',second:'glass',caution:null,kept:'base'});
  assert.equal(globalThis.FieldVote.retainRisk({...base,second:'crack'},{tag:'ceiling',first:'ceiling'}).caution,'spall');
 });
+test('a slow download of the big model gives the first reading in time and is used by the next photo',async()=>{
+ const vm=require('node:vm'),src=fs.readFileSync(path.join(base,'recognise.js'),'utf8');
+ let asked=0,made=0,done,limits=[],fire;const files=new Promise(r=>done=r);
+ const session={outputNames:['o'],run:async()=>({o:{data:new Float32Array(4),dispose(){}}})};
+ const c=vm.createContext({importScripts(){},console,URL,Float32Array,Array,self:{location:{href:'http://x/recognise.js'}},
+  setTimeout:(f,ms)=>{limits.push(ms);fire=f;return 1},clearTimeout(){},
+  ort:{env:{wasm:{}},Tensor:class{dispose(){}},InferenceSession:{create:async bytes=>{assert.equal(bytes,'89 MB');made++;return session}}},
+  fetch:async()=>({ok:true,json:async()=>({})}),loadParts:()=>{asked++;return files},
+  Fusion8:{read:()=>'fusion'},Decision9:{read:()=>null},Detail91:{read:()=>null},Field10:{read:()=>null}});
+ vm.runInContext(src,c);
+ const read=()=>vm.runInContext('readClip(new Uint8Array(4),[],[])',c),wait=()=>new Promise(r=>setImmediate(r));
+ const first=read();await wait();fire();await assert.rejects(first,/slow/);assert.deepEqual([asked,made,limits],[1,0,[30000]]);
+ const next=read();await wait();done('89 MB');assert.equal((await next).fusion,'fusion');
+ // One download, one session, and the bytes are not kept in memory after it.
+ assert.equal((await read()).fusion,'fusion');assert.deepEqual([asked,made],[1,1]);assert.equal(vm.runInContext('clipFiles',c),null);
+});

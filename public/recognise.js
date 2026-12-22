@@ -3,21 +3,29 @@ importScripts('./parts8.js','./fusion8.js','./field10.js','./pairs9.js','./decis
 ort.env.wasm.numThreads=1;
 ort.env.wasm.proxy=false;
 ort.env.wasm.wasmPaths=new URL('./vision/',self.location.href).href;
-let clipSession,clipWeights,weights9,surfaceWeights,weights10;
+let clipSession,clipFiles,clipWeights,weights9,surfaceWeights,weights10;
 // Small add-on weights. One dropped download must not disable a reader for the whole session.
 async function optional(name){
  try{const res=await fetch('./vision/'+name);return res.ok?await res.json():null}catch{return null}
 }
-async function loadClip(){
+// A slow first download of the big model must not hold back the reading of the model already on the phone.
+// Only the download is limited. It keeps going, and the next photo uses it.
+function soon(job,ms=30000){
+ let t;return Promise.race([job,new Promise((_,no)=>{t=setTimeout(()=>no(Error('slow')),ms)})]).finally(()=>clearTimeout(t));
+}
+async function fetchClip(){
  const res=await fetch('./vision/fusion8.json');
  if(!res.ok)throw Error('D8 weights');
  clipWeights=await res.json();
  const paths=["./vision/clip8.q.0", "./vision/clip8.q.1", "./vision/clip8.q.2", "./vision/clip8.q.3", "./vision/clip8.q.4", "./vision/clip8.q.5", "./vision/clip8.q.6", "./vision/clip8.q.7", "./vision/clip8.q.8", "./vision/clip8.q.9", "./vision/clip8.q.10"];
- const weights=await loadParts(paths,[8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 7117001],'583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299');
- return ort.InferenceSession.create(weights,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ return loadParts(paths,[8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 8200000, 7117001],'583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299');
 }
 async function readClip(rgba,feat,cues){
- if(!clipSession)clipSession=loadClip();
+ if(!clipSession){
+  if(!clipFiles){clipFiles=fetchClip();clipFiles.catch(()=>{clipFiles=null})}
+  const bytes=await soon(clipFiles);clipFiles=null;
+  clipSession=ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ }
  const s=await clipSession;
  weights9??=await optional('decision9.json');
  surfaceWeights??=await optional('detail91.json');
@@ -93,7 +101,7 @@ self.onmessage=async e=>{
   let fusion=null,paired=null,fine=null,scene=null;
   if(!slot&&!reduced){
    try{({fusion,paired,fine,scene}=await readClip(rgba,feat,cues))}
-   catch{reduced=true;clipSession=null}
+   catch{reduced=true;clipSession=null}   // a download still running stays in clipFiles
   }
   self.postMessage(slot?{id,version:'D9.1',part}:{id,version:'D9.1',fusion,paired,fine,scene,detailMaps,feat,scores,part,regions,family,wider,regional,spatial,reduced,incomplete:family>=0&&!regions});
  }catch(error){console.warn('Field analysis:',String(error).slice(0,300));session=null;self.postMessage({id,error:'engine'})}
