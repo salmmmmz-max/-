@@ -401,7 +401,7 @@ test('C22 one paint in two pack sizes keeps both counts in the approved text',()
  const list=[wall(1,20,{pack:4}),wall(2,80)],a=approve(plan(list)),k=M.key('paint','A');
  assert.match(M.orderedText(a.doc,a.state.events),/2 درام × 4 لتر \+ 2 درام × 16 لتر/);
  // The person asked for another total: no invented split.
- assert.match(M.orderedText(...Object.values((({doc,state})=>({doc,e:state.events}))(approve(plan(list),{[k]:'44'})))),/A — 44 لتر/);
+ assert.match(M.orderedText(...Object.values((({doc,state})=>({doc,e:state.events}))(approve(plan(list),{[k]:'44'})))),/A\u200f — 44 لتر/);
 });
 test('C23 a renamed site keeps its approved order, stock and waiting movements',()=>{
  const list=[wall(1,50)],a=approve(plan(list)),state={...a.state,pending:[{event:move('w',3,'receive',4),ref:'',done:false}]};
@@ -508,6 +508,19 @@ test('C29 the supplier text says exactly what was approved: small quantities and
  const odd=go({rows:[{l:'12.5'}],pack:'0.125'});assert.equal(odd[1],12.5);assert.match(odd[0],/100 عبوة × 0\.125 م$/m);
  for(const n of ['0.004','1.004','2.125','1250.375'])assert.match(go({rows:[{l:n}]})[0],new RegExp('أنبوب — '+n.replace('.','\\.')+' م$','m'));
  assert.match(go({rows:[{l:9}]},'0.0000004')[0],/أنبوب — 0\.0000004 م$/m);
+});
+test('C31 a restored copy can be ordered once its original is gone, never next to it or twice',()=>{
+ const o=wall(1,50),c={...wall('c',50),importedFrom:1},need=l=>plan(l,'أ').lines.map(x=>x.r.need);
+ assert.deepEqual(need([o,c]),[20]);assert.deepEqual(need([c]),[20]);assert.deepEqual(need([{...o,trashed:5},c]),[20]);
+ assert.deepEqual(need([{...o,state:'accepted'},c]),[]);assert.deepEqual(need([c,{...c,id:'c2'}]),[]);assert.deepEqual(need([{...wall('d',50),recoveredDraft:true}]),[]);
+ const a=approve(plan([o]));assert.equal(M.impact(a.doc,[o,c]).affected,false);assert.deepEqual(M.impact(a.doc,[c]).lines[0].changes.map(x=>x.type),['deleted','added']);
+});
+test('C32 the quantity stays after a Latin product name in the copied texts',()=>{
+ const pipe=[entry(1,{kind:'length',name:'PVC 110',rows:[{l:25}],pack:6})],p=plan(pipe),a=approve(p);
+ for(const text of [draft(p),M.orderedText(a.doc,a.state.events)])assert.ok(text.includes('PVC 110\u200f — 5 عبوة'),text);
+ assert.ok(M.request(pipe[0],a.state.events).text.includes('PVC 110\u200f — 25 م'));
+ // Arabic names are left alone, and the name in the log and the file is never touched.
+ assert.ok(!draft(plan([wall(1,50,{name:'صبغ'})])).includes('\u200f'));assert.equal(M.parseKey(a.state.events[0].key).name,'PVC 110');assert.ok(!csv(p).slice(1).includes('\u200f'));
 });
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
