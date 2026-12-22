@@ -15,14 +15,14 @@ env:
   CI: 'true'
 jobs:
   verify:
-    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine')))
+    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
     name: ${{ matrix.target }} / tests, build, offline WebKit, audit
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'push' && '["integration"]' || '["branch","combined-preview"]') }}
+        target: ${{ fromJSON((github.event_name == 'push' || github.head_ref == 'integration/field-day') && '["integration"]' || '["branch","combined-preview"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -134,11 +134,18 @@ jobs:
               browser.close()
           PY
           if test -f tests/field-offline.py; then python tests/field-offline.py; fi
+      - name: Upgrade, rescue, takeoff and inventory on the integrated head
+        if: matrix.target == 'integration'
+        run: |
+          python tests/upgrade-offline.py
+          python tests/note-offline.py
+          python tests/takeoff-offline.py
+          python tests/stock-offline.py
       - name: Dependency security audit
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         run: npm audit --audit-level=high --ignore-scripts
   codeql:
-    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine')))
+    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

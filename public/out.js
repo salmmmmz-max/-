@@ -74,7 +74,7 @@ function fieldStats(list){
 }
 function reports(){
  let list=reportList(),lines=list.flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
- const prices=lines.filter(o=>o.r.cost!==null);
+ const prices=lines.filter(o=>!o.r.warnings?.length&&o.r.cost!=null);
  app.innerHTML=`<div class="section row"><h1>التقارير</h1>${siteSelect()}</div>
  ${Quick11.panel(inSite(),true)}
  <div class="chips">${Object.entries({all:'كل البنود',open:'المفتوحة',accepted:'المستلمة'}).map(([k,v])=>btn('mode',v,'',reportMode===k?'chip on':'chip',k)).join('')}</div>
@@ -84,7 +84,7 @@ function reports(){
  <small>يشمل التقرير الصور ونتائج الفحص والحصر وسجل المتابعة. راجع التفاصيل قبل مشاركته.</small></div>
  ${fieldStats(list)}
  <div class="panel space"><h3>${I('box')} الحصر لكل بند</h3>
- ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${r.thinnerLiters?`<small>${E(thinnerText(r))}</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${r.cost!==null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
+ ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${!r.warnings?.length&&r.thinnerLiters?`<small>${E(thinnerText(r))}</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${!r.warnings?.length&&r.cost!=null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
  ${lines.length?`<div class="line"><b>إجمالي المسعّر (${prices.length} من ${lines.length})</b><b>${fm(prices.reduce((a,l)=>a+l.r.cost,0))} ر.ق</b></div><small>كل حسبة مستقلة. راجع المخزون المشترك قبل الطلب. الإجمالي للمواد الرئيسية المسعّرة فقط.</small>`:''}</div>
  <div class="list">${list.map(b=>entryRow(b)).join('')}</div>`:`<div class="panel empty">${I('report',34)}ما فيه بنود ضمن اختيارك.${btn('nav','الرجوع للمتابعة','','pale','home')}</div>`}`;
 }
@@ -107,7 +107,7 @@ async function printBook(list,title){
  <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
  ${roundPhotos(b).map((photo,i,list)=>i%2?'':'<div class="printpics">'+pics(photo,'الجولة · صورة إضافية '+(i+1))+pics(list[i+1],'الجولة · صورة إضافية '+(i+2))+'</div>').join('')}
  ${b.items.map(q=>`<p><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> — ${E(summaryQty(q))}<br>
- ${q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
+ ${Q.calc(q).warnings?.length?'':q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
  await Promise.allSettled($$('#paper img').map(x=>x.decode()));window.print();
 }

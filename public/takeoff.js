@@ -5,17 +5,19 @@ const materialUnit=k=>({paint:'لتر',tile:'م²',area:'م²',concrete:'م³',l
 const measured=k=>k==='paint'?'م²':materialUnit(k);
 const packName=k=>k==='paint'?'درام':'كرتون';
 function order(q,r=Q.calc(q)){
+ if(r.warnings?.length)return measurementWarning(r);
  if(!r.ok)return r.error;
  return !r.buy?'المتوفر يكفي':r.packs!==null?fm(r.packs)+' '+(r.packLabel||packName(q.kind))+' × '+fm(r.pack)+' '+r.unit:fm(q.kind==='count'?Math.ceil(r.buy):r.buy)+' '+r.unit;
 }
 function thinnerText(r){
+ if(r.warnings?.length)return '';
  if(!r.thinnerLiters)return '';
  // D11 always purchased 20 L. New engines return the product's pack size.
  const purchase=r.thinnerPacks?fm(r.thinnerPacks)+' عبوة × '+fm(r.thinnerPack??20)+' لتر':'المتوفر يكفي';
  return 'خلط الثينر '+fm(r.thinnerLiters)+' لتر · الشراء '+purchase;
 }
 function summaryQty(q){
- const r=Q.calc(q);if(!r.ok)return r.error;
+ const r=Q.calc(q);if(r.warnings?.length)return measurementWarning(r);if(!r.ok)return r.error;
  return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),thinnerText(r),r.cost!==null?fm(r.cost)+' ر.ق':''].filter(Boolean).join(' — ');
 }
 function crewText(v){

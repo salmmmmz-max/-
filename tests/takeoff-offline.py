@@ -55,5 +55,17 @@ with sync_playwright() as pw:
         f('roomCut').fill('1.25')
         click(p,'roomMeasures')
         assert f('l').input_value() and '52.75' in p.locator('#result').inner_text()
+        p.reload()
+        p.wait_for_selector('[data-a=quick11]')
+        p.evaluate('''async()=>{
+            const q={kind:'length',name:'PVC 110',rows:[{l:'1,250'}],price:'100'};
+            const b=log(all()[0],{items:[q]},'D11');
+            await commit({entries:[b]});openEntry(b.id);
+        }''')
+        assert '1250' in p.locator('body').inner_text()
+        p.evaluate("home('report')")
+        body=p.locator('body').inner_text()
+        assert '1250' in body and '0 من 1' in body
+        assert p.evaluate("all()[0].items[0].rows[0].l")=='1,250'
     print('Offline takeoff passed, shared engine:',engine)
     browser.close()
