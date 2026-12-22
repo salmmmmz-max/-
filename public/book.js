@@ -96,6 +96,7 @@ function newEntry(old,visual=false){
  },update);
  reader=Scan.mount(old,data,()=>photo,update);
  reader.draw();
+ if(old)guardEdits(()=>photo);
  if(photo&&visual&&!data.scan)reader.analyse();
  window.addEventListener('pageshow',()=>{if(pendingNote&&sheet.open){clearTimeout(timer);persist()}},{signal:clipLife.signal});
  const flush=()=>{if(!DB.away&&!busy&&document.hidden){clearTimeout(timer);persist()}};
@@ -197,6 +198,7 @@ function step(b,type){
   if(!result.ok)return warn(result.error);
   await replace(result.item,type==='assign'?'تم التكليف. بطاقة الفني جاهزة للمشاركة.':'تم تحديث البند');
  },async a=>{if(a==='live'){const pic=await Lens.capture(null,{liveOnly:true});if(pic){live=pic;$('#live').innerHTML=`<div class="row"><img class="thumb" alt="فحص مباشر" src="${live}">${btn('live','إعادة التصوير','camera','pale')}</div>`}}},e=>{if(e.name==='hidden')$('#point').hidden=!e.checked});
+ guardEdits(()=>live);
 }
 function record(b){
  modal('تحديث المتابعة',area('note','وش صار؟','','اكتب نتيجة المعاينة أو سبب الانتظار')+input('next','وش باقي؟',b.next,'','maxlength="180"')+input('due','موعد المتابعة',b.due,'','type="date"')+(b.state==='assigned'?input('who','المسؤول',b.who,'','required maxlength="100"'):''),
@@ -205,6 +207,7 @@ function record(b){
   if(!v.note&&v.due===(b.due||'')&&v.next===(b.next||'')&&(!v.who||v.who===b.who))return warn('اكتب تحديث أو غيّر موعد المتابعة.');
   const {note,...rest}=v;if(Guard.flaggedText(note))rest.fieldWarning='خطر مباشر محتمل';await replace(log(b,rest,[note,v.next,v.due,v.who&&v.who!==b.who?('نقل التكليف من '+b.who+' إلى '+v.who):v.who].filter(Boolean).join(' · ')||'تعديل موعد المتابعة'));
  });
+ guardEdits();
 }
 function confirmAction(title,body,save,fn){modal(title,`<p>${E(body)}</p>`,save,fn)}
 async function detailAction(a,v,b){

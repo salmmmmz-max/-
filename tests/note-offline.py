@@ -53,4 +53,65 @@ with sync_playwright() as pw:
     p.wait_for_selector('[data-a=quick11]')
     assert p.evaluate('async()=>(await DB.load()).entries[0].before')==src
     print('Existing note JPEG survived quota errors, download, retry and offline reload')
+    p.evaluate('''async()=>{
+      const transaction=IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction=function(...args){
+        window.held=this;return transaction.apply(this,args);
+      };
+      await DB.load();held.close();
+      await DB.draft({title:'مسودة بعد الإغلاق',site:'أ',place:'غرفة',kind:'paint'});
+      for(const id of ['n1','n2']){
+        const b=Flow.fresh({id,site:'أ',place:'غرفة',kind:'paint',title:id},6);
+        await commit({entries:[...all(),b]});
+      }
+    }''')
+    p.reload()
+    p.wait_for_selector('[data-a=quick11]')
+    assert p.evaluate("async()=>(await DB.read('draft')).title")=='مسودة بعد الإغلاق'
+    assert sorted(p.evaluate("async()=>(await DB.load()).entries.map(x=>x.id)"))==['n1','n2','test']
+    print('Closed handle recovered draft and two distinct saves after offline reload')
+    # Editing, assigning, follow-up and rename have no automatic draft. Ask once
+    # on discarded input. Untouched and auto-saved forms close without a prompt.
+    prompts=[]
+    def protect(dialog):
+        prompts.append(dialog.message)
+        if len(prompts)%2:dialog.dismiss()
+        else:dialog.accept()
+    p.on('dialog',protect)
+    for action,name in [('record(all()[0])','note'),("step(all()[0],'assign')",'who'),
+                        ('newEntry(all()[0])','title'),("editSite('أ')",'site')]:
+        n=len(prompts)
+        p.evaluate(action)
+        click(p,'close')
+        assert not p.evaluate('sheet.open') and len(prompts)==n
+        p.evaluate(action)
+        control=p.locator('#form [name='+name+']').first
+        control.fill('تغيير غير محفوظ')
+        p.keyboard.press('Escape')
+        p.wait_for_function('sheet.open')
+        assert len(prompts)==n+1 and control.input_value()=='تغيير غير محفوظ'
+        click(p,'close')
+        assert not p.evaluate('sheet.open') and len(prompts)==n+2
+    p.evaluate('newEntry()')
+    p.locator('#form [name=title]').fill('مسودة تلقائية')
+    p.wait_for_function("document.querySelector('#noteState').textContent.includes('انحفظت')")
+    click(p,'close')
+    assert len(prompts)==8
+    assert p.evaluate("async()=>(await DB.read('draft')).title")=='مسودة تلقائية'
+    print('Four forms guarded, one decision per attempt, no prompt for automatic draft')
+    p.evaluate('''()=>{
+        newEntry();
+        window.refusals=0;
+        IDBDatabase.prototype.transaction=function(){
+            refusals++;
+            throw new DOMException('closed','InvalidStateError');
+        };
+    }''')
+    p.locator('#form [name=title]').fill('لم تحفظ بعد')
+    p.locator('[data-a=noteBackup]').wait_for()
+    assert p.evaluate('refusals')==2
+    assert 'انحفظت' not in p.locator('#noteState').inner_text()
+    with p.expect_download() as copy:click(p,'noteBackup')
+    assert json.loads(copy.value.path().read_text())['draft']['title']=='لم تحفظ بعد'
+    print('Second refusal stops, unsaved text still exportable')
     browser.close()

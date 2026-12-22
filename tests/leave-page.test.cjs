@@ -48,3 +48,31 @@ test('a second rapid exit keeps both conflict versions for independent export',(
   assert.deepEqual([...data].filter(([k])=>k.startsWith('daftar-leave-1:'+key)).map(([,v])=>JSON.parse(v).value.title),['قديم','جديد','أحدث']);
  }
 });
+test('one shared reopen only before a transaction, respecting pagehide and abort',async()=>{
+ const events={},txs=[];
+ let opens=0,closed=false,attempts=0;
+ const invalid=()=>Object.assign(Error('closed'),{name:'InvalidStateError'});
+ const ctx=vm.createContext({window:{addEventListener:(n,f)=>events[n]=f},indexedDB:{open(){
+  const id=++opens;
+  const q={result:{transaction(){
+   attempts++;
+   if(id===1||closed)throw invalid();
+   const tx={objectStore:()=>({get:()=>({})}),abort(){this.onabort()}};
+   txs.push(tx);queueMicrotask(()=>id===2&&tx.oncomplete());return tx;
+  }}};
+  queueMicrotask(()=>q.onsuccess());return q;
+ }}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.d=DB',ctx);
+ const d=ctx.d;await d.open();
+ await Promise.all([d.draft({title:'أ'}),d.load()]);
+ assert.deepEqual([opens,txs.length],[2,2]);
+ closed=true;attempts=0;
+ await assert.rejects(d.load(),{name:'InvalidStateError'});
+ assert.deepEqual([opens,attempts],[3,2]);
+ const pending=d.draft({title:'ب'});events.pagehide();closed=false;
+ await assert.rejects(pending,/مغادرة/);assert.equal(txs.length,2);
+ events.pageshow();
+ const read=d.load(),tx=txs.at(-1);tx.error=invalid();tx.abort();
+ await assert.rejects(read,{name:'InvalidStateError'});
+ assert.deepEqual([opens,txs.length],[4,3]);
+});

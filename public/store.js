@@ -79,11 +79,25 @@ const DB=(()=>{
    }catch{} // Keep the recovery copy and show the export action.
   }
  }
- const run=(mode,callback)=>new Promise((resolve,reject)=>{
+ let reopening;
+ function begin(mode){
+  try{return db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
+  catch(e){
+   if(e.name!=='TypeError')throw e;
+   return db.transaction('pages',mode);
+  }
+ }
+ const run=(mode,callback,retried=false)=>new Promise((resolve,reject)=>{
   if(away)return reject(new Error('توقّف الحفظ عند مغادرة الصفحة.'));
   let tx;
-  try{tx=db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
-  catch{tx=db.transaction('pages',mode)}
+  try{tx=begin(mode)}
+  catch(err){
+   // Only a closed handle before transaction creation is safe to retry.
+   // Concurrent callers share the open, then re-enter the pagehide fence.
+   if(retried||err.name!=='InvalidStateError')return reject(err);
+   reopening??=open().finally(()=>reopening=null);
+   return reopening.then(()=>run(mode,callback,true)).then(resolve,reject);
+  }
   live.add(tx);const s=tx.objectStore('pages');
   let result,error;
   tx.oncomplete=()=>{live.delete(tx);resolve(result)};
@@ -94,7 +108,7 @@ const DB=(()=>{
  function open(){return new Promise((res,rej)=>{
   const q=indexedDB.open('muhandis-fieldbook-2',1);
   q.onupgradeneeded=()=>q.result.createObjectStore('pages');
-  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>db.close();res()};
+  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>q.result.close();res()};
   q.onerror=()=>rej(q.error);
   q.onblocked=()=>rej(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
  })}

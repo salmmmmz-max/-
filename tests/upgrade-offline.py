@@ -83,7 +83,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
              if(String(u).endsWith('/recognise.js'))return Promise.reject(new DOMException('full','QuotaExceededError'));
              return originalPut.call(this,u,r);
             };"""
-            (candidate/'sw.js').write_text(worker+('\n'+fault if stage=='quota' else '\n// B'))
+            # Test-only hook in B. Keep this worker alive while a single cold
+            # selection fails. Its next request must succeed without a restart.
+            reset="""self.addEventListener('message',e=>{
+              if(e.data!=='fail-selection')return;
+              selected=null;
+              const keys=caches.keys.bind(caches);
+              caches.keys=()=>{delete caches.keys;return Promise.reject(Error('transient'))};
+              e.waitUntil(new Promise(resolve=>{
+                e.ports[0].onmessage=()=>resolve();
+                e.ports[0].postMessage('ready');
+              }));
+            });"""
+            (candidate/'sw.js').write_text(worker+('\n'+fault if stage=='quota' else '\n'+reset))
             Upgrade.phase='same'
             status=p.evaluate("""async()=>{const reg=await navigator.serviceWorker.ready;
               return new Promise((resolve,reject)=>{
@@ -98,6 +110,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             verify(Path('public') if stage=='quota' else candidate)
             assert p.evaluate("DB.read('round11')")==before
             print('Same version',stage,status,len(names),'hashes matched',flush=True)
+        statuses=p.evaluate("""async()=>{
+            const channel=new MessageChannel();
+            const ready=new Promise(resolve=>channel.port1.onmessage=resolve);
+            navigator.serviceWorker.controller.postMessage('fail-selection',[channel.port2]);
+            await ready;
+            const get=async()=>{try{return (await fetch('notebook.html',{cache:'no-store'})).ok}catch{return false}};
+            try{return [await get(),await get()]}finally{channel.port1.postMessage('done')}
+        }""")
+        assert statuses==[False,True],statuses
+        verify(candidate)
+        print('Transient selection rejection, same worker recovered',len(names),'files',flush=True)
         click(p,'quick11')
         assert p.locator('[name=qtitle0]').input_value()=='صبغ'
         assert p.locator('img').evaluate_all('(els,pic)=>els.some(e=>e.src===pic)',pic)

@@ -145,15 +145,15 @@ test('a stuck or cancelled part ends the big download and a slow one reports eac
 // The offline worker with a hand-driven clock.
 function offline({room=0,quota=false}={}){
  const code=fs.readFileSync(path.join(base,'sw.js'),'utf8'),stores=new Map(),on={},b={asked:{},timers:[],stuck:new Set(),full:quota,said:[]};
- const open=async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u)?.clone(),delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url})),
+ const open=async n=>{if(b.fail){b.fail=0;throw Error('storage')}if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u)?.clone(),delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url})),
   put:async(u,v)=>{await b.beforePut?.(n,u);if(b.full&&/clip8\.q\.[3-9]/.test(u))throw Object.assign(Error('quota'),{name:'QuotaExceededError'});m.set(u,v)}}};
  b.clock=1e12;b.stores=stores;b.room=room;
  b.boot=()=>{
   const self={registration:{scope:'https://x/'},location:{origin:'https://x'},navigator:{storage:{estimate:async()=>({quota:b.room,usage:0})}},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
-  vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
+  vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>{if(b.keysFail){b.keysFail=false;throw Error('storage')}return [...stores.keys()]},delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
    setTimeout:(f,ms)=>ms<20000?setTimeout(f,0):b.timers.push({f,on:true}),clearTimeout:n=>{if(typeof n==='number'&&b.timers[n-1])b.timers[n-1].on=false},
    fetch:async(u,o={})=>{const url=u.url||u,n=url.split('/').pop();b.asked[n]=(b.asked[n]||0)+1;
-    if(n===b.down)throw Error('offline');
+    if(b.offline||n===b.down)throw Error('offline');
     if(b.stuck.has(n))await new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(Error('aborted'))));
     return new Response('sheetTitle '+n+(b.text||''),{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
  };
@@ -210,4 +210,13 @@ test('an update under the same version name changes every file together or none'
  b.boot();await b.activate();await verify(b.fetcher(),'B');
  assert.equal(b.stores.has(name),false);
  b.boot();await verify(b.fetcher(),'B');
+ // The phone fails to read its storage once: the same worker opens the notebook on the next request.
+ assert.ok(files.includes('https://x/field-capture.js'));
+ b.offline=true;
+ for(const fault of ['fail','keysFail']){
+  b.boot();const get=b.fetcher();b[fault]=true;
+  await assert.rejects(get('https://x/notebook.html'));
+  assert.equal(await (await get('https://x/notebook.html')).text(),'sheetTitle notebook.htmlB');
+  await verify(get,'B');
+ }
 });

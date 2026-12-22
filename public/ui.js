@@ -57,6 +57,13 @@ const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day
 function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
 function closeSheet(){const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
+// Opt in only for forms without automatic draft storage. Keep our own
+// baseline: WebKit history recovery changes defaultValue on pagehide.
+function guardEdits(photo=()=>null){
+ const snapshot=()=>JSON.stringify(values());
+ const original=snapshot(),image=photo();
+ modalAction.allowClose=()=>snapshot()===original&&photo()===image||confirm('تطلع بدون حفظ التغييرات؟');
+}
 function modal(title,html,saveText,submitFn,handle,inputFn){
  modalAction={submitFn,handle};modalInput=inputFn;
  sheet.innerHTML=`<form id="form"><div class="sheethead"><h2 id="sheetTitle">${title}</h2>${ico('close','إغلاق','x')}</div>
@@ -185,4 +192,5 @@ function editSite(prev=''){
   }else await commit(changes);
   site=v.site;closeSheet();home();
  });
+ guardEdits();
 }
