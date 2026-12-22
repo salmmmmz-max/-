@@ -68,10 +68,10 @@ function prepare(entries,site,rows,at=Date.now()){
 function hold(b){
  if(!b.hidden)return '';
  const point=clean(b.point)||'راجع نقطة الفحص مع المهندس';
- if(Flow.missed(b))return 'تغطّى بلا توثيق مسبق. يلزم تحقّق بديل · '+point;
+ if(Flow.missed(b))return 'تغطّى · '+Flow.proofLabel(b)+'. يلزم تحقّق بديل · '+point;
  if(b.covered)return 'تغطّى بعد التوثيق · '+point;
  const condition=b.coverState==='unknown'?'حالة التغطية غير مؤكدة. راجع المهندس. ':
-  Flow.proofValid(b)?'وُثّق الفحص. ':'يلزم توثيق الفحص. ';
+  Flow.proofLabel(b)+' · ';
  return condition+'لا تغطّي قبل مراجعة المهندس · '+point;
 }
 function packets(entries,site,date='',demo=false,allEntries=entries){

@@ -88,7 +88,14 @@
   return {kind:({tile:'tile',site:'concrete',paint:'paint'})[b.kind]||'area',hint:''};
  }
  // Rate is for the entire operation per unit, e.g. both coats on one square metre.
+ function rateWarnings(q,rate){
+  const warnings=(Q.calc(q).warnings||[]).filter(w=>w.code==='separator');
+  const speed=Q.ambiguous?.(rate);
+  if(speed)warnings.push({code:'separator',label:'الإنتاجية',...speed});
+  return warnings;
+ }
  function hours(q,rate){
+  if(rateWarnings(q,rate).length)return null;
   const r=Q.calc(q),speed=Q.num(rate);
   if(!r.ok||!Number.isFinite(speed)||speed<=0)return null;
   const total=r.net/speed;
@@ -101,6 +108,7 @@
   if(!b.items.length)return '';
   const choices=b.items.map((q,i)=>{
    const result=Q.calc(q);
+   if(rateWarnings(q,'').length)return option(String(i),(q.name||Flow.types[q.kind])+' · راجع الفاصلة في الحصر');
    return result.ok?option(String(i),`${q.name||Flow.types[q.kind]} · ${fm(result.net)} ${measured(q.kind)}`):'';
   }).join('');
   if(!choices)return '';
@@ -110,6 +118,6 @@
    <small>الحسبة تخص السطر المختار فقط، بكل خطواته وأوجه الصبغ إن وجدت، بدون الهدر أو وقت الانتظار.</small>
    ${btn('useRate','استخدم الناتج في ساعات فني واحد','time','pale full')}</details>`;
  }
- globalThis.Revisit=Object.freeze({signals,history,match,notice,compareVisit,plan,measure,hours,rateForm});
+ globalThis.Revisit=Object.freeze({signals,history,match,notice,compareVisit,plan,measure,hours,rateWarnings,rateForm});
 })();
 

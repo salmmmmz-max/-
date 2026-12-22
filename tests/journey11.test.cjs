@@ -49,7 +49,7 @@ test('An unfinished or missing inspection cannot become accepted from a memo alo
  const a=F.move(x,{type:'assign',who:'فني',criterion:'تم الفحص',hidden:true,point:'قبل الإغلاق'},at+10).item;
  const b=F.move(a,{type:'cover'},at+20).item;assert.ok(roundFilters.check[1](b));
  const c=F.move(b,{type:'submit'},at+30).item;assert.equal(F.move(c,{type:'accept',confirm:true},at+40).ok,false);
- const verified=F.move(c,{type:'accept',confirm:true,method:F.methods[0],reference:'نتيجة اختبار تجريبي',pass:true},at+40);
+ const verified=F.move(c,{type:'accept',confirm:true,method:F.methods[0],reference:'نتيجة اختبار تجريبي',pass:true,retestDate:"2026-12-21",retestResult:"الضغط ثابت"},at+40);
  assert.ok(verified.ok);assert.equal(verified.item.state,'accepted');assert.ok(valid([verified.item]));
 });
 test('Arabic bullets keep room numbers, decimal quantities and otherwise unknown text',()=>{
@@ -78,7 +78,7 @@ test('Negation before fillers does not hang, hide another hazard or overrule a p
   ctx.sample=raw;
   const [item]=vm.runInContext('Round11.parse(sample)',ctx,{timeout:1000});
   assert.equal(item.raw,raw);assert.ok(item.flags.some(f=>f.startsWith('نفي')));
-  const row=D.makeRow(item);assert.equal(row.take,false);
+  const row=D.makeRow(item);assert.equal(row.take,raw.includes("لكن"));
   const e=D.makeEntry(d,row,'t1','w',at);assert.ok(e.roundReview);assert.equal(T.draftRow(e),null);
   if(raw.includes('لكن'))assert.ok(G.assessment(e).level>=2);
   else assert.equal(G.assessment(e).level,0);

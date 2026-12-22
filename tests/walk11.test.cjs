@@ -52,7 +52,7 @@ test('A danger isolates the entire room, including ordinary jobs. Weak indicator
 test('Proof state, missed cover and acceptance checks use the workflow, without automatic transitions',()=>{
  const assigned=assign(b('qa','غرفة 2'));
  const step=(item,action)=>F.move(item,action,item.updated+20).item;
- const evidence=step(assigned,{type:'proof',seen:true,result:'تم اختبار الوصلة'});
+ const evidence=step(assigned,{type:'proof',outcome:'pass',seen:true,result:'تم اختبار الوصلة'});
  const missed=step(assigned,{type:'cover'});
  const unknown=step(evidence,{type:'submit',coverState:'unknown'});
  const visible=step(evidence,{type:'submit',coverState:'visible'});

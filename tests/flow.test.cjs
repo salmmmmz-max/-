@@ -8,9 +8,9 @@ const start = 1797753600000;
 const make = () => fresh({place:"مبنى ب، فصل ٣",before:"original-photo"}, start);
 const assignment = {type:"assign",who:"فني ١",criterion:"اجتياز فحص الموقع",due:"2026-12-24"};
 const hidden = {...assignment,hidden:true,point:"فحص الوصلات وهي مكشوفة"};
-const proof = {type:"proof",seen:true,result:"تم الفحص بالموقع"};
+const proof = {type:"proof",outcome:"pass",seen:true,result:"تم الفحص بالموقع"};
 const cover = {type:"cover"}, submit = {type:"submit",coverState:"covered"}, accept = {type:"accept",confirm:true};
-const alternative = {...accept,method:methods[0],pass:true,reference:"تقرير ١٢، النتيجة مطابقة"};
+const alternative = {...accept,method:methods[0],pass:true,retestDate:"2026-12-20",retestResult:"الضغط ثابت",reference:"تقرير ١٢، النتيجة مطابقة"};
 const sendBack = {type:"return",reason:"إعادة تنفيذ الجزء غير المطابق",due:"2026-12-27"};
 const reopen = {type:"reopen",reason:"تكررت الملاحظة بعد الاستلام"};
 function step(previous,action,at=previous.updated+1000){
@@ -69,11 +69,11 @@ test("ordinary completion awaits inspection and cannot silently close the job",(
   assert.equal(c.history.at(-1).photo,"after-photo");
 });
 
-test("an observed hidden inspection accepts either a result or a live image, before cover only",()=>{
+test("a passing hidden inspection requires a recorded result, before cover only",()=>{
   const a = path(hidden);
   for(const bad of [{...proof,seen:false},{...proof,result:"   "},{type:"proof",seen:true,live:" "},
     {type:"proof",live:"late-photo",seen:false}]) refuse(a,bad);
-  for(const inspection of [proof,{type:"proof",seen:true,live:"live-photo"}]){
+  for(const inspection of [proof,{...proof,live:"live-photo"}]){
     const inspected = step(a,inspection);
     assert.equal(inspected.proof.at,inspected.updated);
     assert.equal(inspected.proof.photo,inspection.live||"");
@@ -139,11 +139,11 @@ test("return keeps assignee and condition, requires a fresh inspection and prese
   assert.equal(b.reason,sendBack.reason);
   assert.equal(b.due,sendBack.due);
   assert.equal(b.proof,null);
-  assert.ok(!b.covered && !b.submitted && !b.after);
+  assert.equal(b.covered,s.covered);assert.ok(!b.submitted&&!b.after);
   assert.equal(b.history.at(-1).photo,"first-finish");
   assert.ok(b.history.some(e=>e.photo==="first-inspection"));
   refuse(step(b,submit),accept);
-  assert.equal(step(step(step(b,proof),submit),accept).state,"accepted");
+  refuse(b,proof);assert.equal(step(step(b,submit),alternative).state,"accepted");
 });
 
 test("reopening resets sign-off, carries over the latest image, and allows a different next scope",()=>{
@@ -195,4 +195,21 @@ test("original image stays in history on recurrence",()=>{
  const n=step(b,reopen);
  assert.equal(n.before,"later");
  assert.ok(n.history.some(e=>e.photo==="original-photo"));
+});
+
+test("failed, pending and legacy before-cover evidence never authorize acceptance",()=>{
+ for(const outcome of ['fail','pending']){
+  const failed=path(hidden,{...proof,outcome,result:'فشل اختبار الضغط'});
+  assert.ok(Flow.proofPresent(failed));assert.equal(Flow.proofValid(failed),false);
+  const submitted=step(step(failed,cover),submit);
+  assert.ok(missed(submitted));refuse(submitted,{...accept,note:'خلص'});
+  const retry=step(submitted,sendBack);assert.equal(retry.covered,submitted.covered);
+  assert.ok(retry.history.some(x=>x.text.includes('فشل اختبار الضغط')));
+  const reported=step(retry,submit);
+  refuse(reported,{...alternative,retestDate:''});
+  assert.equal(step(reported,alternative).state,'accepted');
+ }
+ const acceptedInOldCode=path(hidden,proof,cover,submit);
+ delete acceptedInOldCode.proof.outcome;
+ assert.ok(Flow.proofPresent(acceptedInOldCode));refuse(acceptedInOldCode,accept);
 });

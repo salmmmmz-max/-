@@ -103,6 +103,18 @@ const DB=(()=>{
   const extra=['task','coverState','alertText','inspectionResult','fieldWarning'];
   const annotations=b=>extra.every(k=>b[k]==null||txt(b[k]))&&(b.coverageUnknown==null||typeof b.coverageUnknown==='boolean');
   const hasScan=b=>b.scan==null||!!b.before&&validScan(b.scan)&&(b.scan.focus==null?b.scan.whole==null:validArea(b.scan.focus)&&!!b.scan.whole&&validScan(b.scan.whole)&&!b.scan.whole.focus&&!b.scan.whole.whole);
+  if(raw.round!=null){
+   const w=raw.round;
+   const str=(o,k,max)=>typeof o[k]==='string'&&o[k].length<=max;
+   if(typeof w!=='object'||Array.isArray(w)||!Object.keys(w).every(k=>['site','shared','memo','due','rows'].includes(k))
+    ||!str(w,'site',100)||!str(w,'shared',120)||!str(w,'memo',9200)||!str(w,'due',10)||(w.due&&!/^\d{4}-\d{2}-\d{2}$/.test(w.due))
+    ||!Array.isArray(w.rows)||w.rows.length>70||!w.rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)
+    &&Object.keys(r).every(k=>['title','place','raw','kind','flags','before','scan','photos','dateHint','take','local','manual','neg','confirm','replica','hold','danger'].includes(k))
+    &&['title','place','raw','kind'].every(k=>str(r,k,9200))&&Array.isArray(r.flags)&&r.flags.length<=50&&r.flags.every(txt)
+    &&['take','local','manual','neg','replica','hold','danger'].every(k=>r[k]==null||typeof r[k]==='boolean')
+    &&(r.dateHint==null||r.dateHint==='tomorrow')&&(r.confirm==null||txt(r.confirm))
+    &&img(r.before)&&hasScan(r)&&(r.photos==null||Array.isArray(r.photos)&&r.photos.length<=5&&r.photos.every(p=>!!p&&img(p)))))return false;
+  }
   if(raw.draft!=null){
    const d=raw.draft,fields=['site','place','title','note','kind','next','due'];
    if(typeof d!=='object'||Array.isArray(d)||!Object.keys(d).length||!Object.keys(d).every(k=>[...fields,...extra,'before','scan','coverageUnknown'].includes(k))
@@ -111,15 +123,41 @@ const DB=(()=>{
   }
   return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
    &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
+   &&['retestDate','retestResult'].every(k=>b[k]==null||txt(b[k]))
    &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||/^\d{4}-\d{2}-\d{2}$/.test(b.due))
    &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
-   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&Flow.proofValid(b))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
+   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&(Flow.proofValid(b)||b.proof?.outcome==null&&Flow.proofPresent(b)))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
    &&Object.hasOwn(Flow.states,b.state)&&typeof b.state==='string'&&Number.isFinite(b.created)&&Number.isFinite(b.updated)&&b.created<=b.updated
    &&Array.isArray(b.history)&&b.history.every(t=>Number.isFinite(t.at)&&txt(t.text)&&img(t.photo)&&(!t.scan||validScan(t.scan)))
    &&hasScan(b)
    &&img(b.before)&&img(b.after)&&img(b.proof?.photo)&&(!b.crew||Q.crew(b.crew).ok)
    &&Array.isArray(b.items)&&b.items.every(i=>Q.calc(i).ok&&(!i.tools||Array.isArray(i.tools)&&i.tools.every(txt)))
    &&['due','who','point','criterion','note','reason','review','alt','reference'].every(k=>b[k]==null||txt(b[k])));
+ }
+ // Normalize a copy on every entry path. Never manufacture a retest date
+ // from the import time, or change the timestamps in the original history.
+ function prepare(book){
+  if(!Array.isArray(book?.entries))return book;
+  const entries=book.entries.map(original=>{
+   let b=original;
+   if(!b||!Array.isArray(b.history))return b;
+   if(Number.isFinite(b.updated)&&Number.isFinite(b.created)){
+    const latest=b.history.reduce((t,h)=>Number.isFinite(h?.at)?Math.max(t,h.at):t,Math.max(b.created,b.updated));
+    if(latest!==b.updated)b={...b,updated:latest};
+   }
+   if(b.state!=='accepted'||!b.hidden||!b.covered||Flow.proofValid(b))return b;
+   // Older backups lack the source zone. If Qatar and this device disagree,
+   // preserve the evidence and require confirmation instead of guessing a day.
+   const ambiguous=b.retestZone===undefined&&
+    Flow.validRetest(b.retestDate,b.submitted,b.closed)!==Flow.validRetest(b.retestDate,b.submitted,b.closed,'Asia/Qatar');
+   if(!ambiguous&&Flow.methods.includes(b.alt)&&b.reference?.trim?.()&&b.retestResult?.trim?.()&&
+       Flow.validRetest(b.retestDate,b.submitted,b.closed,b.retestZone))return b;
+   const text=ambiguous?'استلام سابق يحتاج مراجعة · أكّد تاريخ التحقق الأصلي لاختلاف التوقيت':'استلام سابق يحتاج مراجعة · تحقق بديل ناقص أو تاريخه غير صالح';
+   const event={at:b.updated,text,previousClose:b.closed,method:b.alt,reference:b.reference,
+    retestDate:b.retestDate,retestResult:b.retestResult};
+   return {...b,state:'submitted',closed:0,history:[...b.history,event]};
+  });
+  return {...book,entries};
  }
  function validate(raw){try{return !!check(raw)}catch{return false}}
  // Compare imported content as persisted JSON, regardless of key order.
@@ -134,6 +172,7 @@ const DB=(()=>{
   return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
  }
  function plan(raw,book,localDraft){
+  raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
@@ -151,7 +190,7 @@ const DB=(()=>{
   }
   const d=raw.draft||null;
   const recovered=d&&fromDraft(d);
-  const archived=d&&book.entries.some(x=>x.recoveredDraft===true&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
+  const archived=d&&book.entries.some(x=>typeof x.recoveredDraft==='boolean'&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
   const draftMode=!d?'none':equal(d,localDraft)||archived?'same':localDraft?'conflict':'restore';
   const sites=[...new Set([...book.sites,...raw.book.sites])];
   return {additions,same,conflicts,draftMode,sites,d};
@@ -167,5 +206,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
  }
- return {open,read,draft,load,put,walk,validate,plan,merge};
+ return {open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

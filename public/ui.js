@@ -43,7 +43,7 @@ const field=k=>sheet.querySelector('[name="'+k+'"]');
 function values(){return Object.fromEntries([...new FormData($('#form')).entries()].map(([k,v])=>[k,typeof v==='string'?v.trim():v]))}
 const known={paint:'صبغ',water:'سباكة',tile:'بلاط',power:'كهرباء',site:'إنشاءات',finish:'تشطيبات',ac:'تكييف وتهوية',roof:'أسطح وعزل',civil:'أعمال موقع',tool:'أخرى'};
 const blankBook=()=>({entries:[],sites:[],rev:0});
-let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,storageLimited=false,draft=null;
+let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,shellReady=false,storageLimited=false,draft=null;
 let tab='home',site='',filter='active',needle='',focusId='',modalAction,modalInput,modalCleanup,toastTimer,busy=false;
 const book=()=>activeDemo?demoBook:real;
 const all=()=>book().entries.filter(b=>!b.trashed),current=()=>all().find(b=>b.id===focusId),inSite=()=>all().filter(b=>!site||site===b.site);
@@ -67,7 +67,7 @@ function modal(title,html,saveText,submitFn,handle,inputFn){
  $('#form').onsubmit=e=>{e.preventDefault();run(async()=>modalAction?.submitFn?.(values()))};
  $('#form').oninput=e=>{if($('#error'))$('#error').hidden=true;modalInput?.(e.target)};
 }
-sheet.oncancel=e=>{e.preventDefault();if(!busy)closeSheet()};
+sheet.oncancel=e=>{e.preventDefault();if(!busy&&modalAction?.allowClose?.()!==false)closeSheet()};
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(err){console.error(err);warn(err.name==='QuotaExceededError'?'ما انحفظ التغيير. لا تغطّي العمل قبل حفظ الدليل. صدّر نسخة ووفّر مساحة أولًا.':(err.message||'تعذّر إكمال الخطوة.'))}finally{busy=false}}
 async function commit(patch,clear=false,roundChange=null){
  const cur=book(),next={...cur,...patch,rev:cur.rev+1};
@@ -87,7 +87,7 @@ function log(b,patch,text,photo=''){
  const at=Date.now(),archive=b.roundPhotoLive&&Object.hasOwn(patch,'before')&&patch.before!==b.before;
  // Keep the original round photo on the day it was attached, even after replacement.
  const history=archive?b.history.map((h,i)=>i?h:{...h,photo:b.before}):b.history;
- return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:at,history:[...history,{at,text,photo:archive?'':photo}]};
+ return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:Math.max(at,b.updated,b.created),history:[...history,{at,text,photo:archive?'':photo}]};
 }
 let beforeDetail=0;
 function home(t='home'){Walk11.reset();beforeDetail=0;tab=t;filter='active';needle='';focusId='';render();window.scrollTo(0,0)}
@@ -141,7 +141,7 @@ function dashboard(){
 function entryRow(b,d=false){
  const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
- const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
+ const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
  const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.who||b.next||'';
  return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${glyph(b)}
  <div class="entrymain">${highlight?`<span class="entryFlag ${risk.level>=2?'severe':''}">${I('flag',14)} ${E(highlight)}</span>`:''}<strong>${E(b.title)}</strong><div class="sub">${I('pin',15)}${E(b.site)} · ${E(b.place||'بدون تحديد')}</div></div>

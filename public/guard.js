@@ -98,8 +98,8 @@
  }
  function flaggedText(t){
   // This only raises a review cue. No arbitrary note text is sent to technicians.
-  const signal=/ريح[ةه] (?:حريق|احتراق|شياط|غاز)|تسر[ي]?ب غاز|دخان|تماس كهربا|شرر|شرار|سقوط اجزاء|اسلاك مكشوف[ةه]|سلك مكشوف|انهيار|زجاج مكسور|خطر (?:مباشر|سقوط)|صعق|سقف (?:طا[يئ]ح|منهار)|(?:فيش|مقبس|قاطع|سلك) (?:محترق|محروق|متفحم)/;
-  const negative=new RegExp('(?:ما ?في[هش]?|لا يوجد|بدون|لا ارى|ما شفت|لا توجد)\\s+(?:اي\\s+)?(?:'+signal.source+')','g');
+  const signal=/ريح[ةه] (?:حريق|احتراق|شياط|غاز)|تسر[ي]?ب غاز|دخان|تماس كهربا|شرر|شرار|سقوط اجزاء|(?:اسلاك|سلك|كيبل|كابل) (?:كهرب(?:اء)? )?بدون (?:اي )?(?:عزل|عازل)|لوح[ةه] مفتوح[ةه] بدون قفل|حفر[ةه] ما عليها غطا|اسلاك (?:كهرب(?:اء)? )?(?:مكشوف[ةه]|عاري[ةه])|جدار (?:مايل|مائل) وبيطيح|سلك مكشوف|انهيار|زجاج مكسور|خطر (?:مباشر|سقوط)|صعق|سقف (?:طا[يئ]ح|منهار)|(?:فيش|مقبس|قاطع|سلك) (?:محترق|محروق|متفحم)/;
+  const negative=new RegExp('(?:ما ?في(?:ها?|ش)?|لا يوجد|بدون|ولا|لا ارى|ما شفت|لا توجد)\\s+(?:اي\\s+)?(?:'+signal.source+')','g');
   return String(t||'').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[ \t]+/g,' ').split(/[،,.؛!\n]/).some(part=>{
    const detail=part.replace(negative,'');
    const wet=/(?:ماي|مياه|ماء|موي[ةه]|تسريب|يقطر|بلل|مبلل)/,power=/(?:مقبس|الكهرب|فيش|لوح[ةه] توزيع|قاطع كهرب|السلك)/;
@@ -148,8 +148,8 @@
   if(b.state==='accepted')return 10;
   const risk=assessment(b).level;
   if(risk>=2)return 3-risk;
-  if(b.hidden&&b.state!=='open'&&!b.covered&&(!b.proof||b.state==='submitted'&&b.coverState!=='visible'))return 2;
-  if(risk===1||b.hidden&&b.covered&&!b.proof)return 3;
+  if(b.hidden&&b.state!=='open'&&!b.covered&&(!Flow.proofValid(b)||b.state==='submitted'&&b.coverState!=='visible'))return 2;
+  if(risk===1||b.hidden&&b.covered&&!Flow.proofValid(b))return 3;
   if(b.due&&b.due<today)return 4;
   return b.state==='submitted'?5:b.due===today?6:7;
  }

@@ -79,9 +79,9 @@ test('a statement of completion is never evidence that concealed works were cove
  const u=Flow.move(a,{type:'submit',coverState:'unknown'},3).item;
  const accept={type:'accept',confirm:true,note:'ok'};
  assert.equal(u.covered,0);assert.equal(Flow.move(u,accept,4).ok,false);
- const v=Flow.move(u,{type:'proof',seen:true,result:'tested'},5).item;
+ const v=Flow.move(u,{type:'proof',outcome:'pass',seen:true,result:'tested'},5).item;
  const finish=Flow.move(v,accept,6).item;assert.ok(valid(finish));
  const covered=Flow.move(u,{type:'cover'},5).item;
- assert.equal(Flow.move(covered,{type:'proof',seen:true,result:'late'},6).ok,false);
+ assert.equal(Flow.move(covered,{type:'proof',outcome:'pass',seen:true,result:'late'},6).ok,false);
  assert.equal(Flow.move(covered,accept,7).ok,false);
 });
