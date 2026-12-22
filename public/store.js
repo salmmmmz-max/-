@@ -44,7 +44,10 @@ const DB=(()=>{
    const m=q.result;
    if(!m?.ids)return done(m);
    const entries=Array(m.ids.length);
-   done({sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})});
+   const out={sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})};
+   done(out);
+   const own=s.get('materials');
+   own.onsuccess=()=>{if(own.result)out.materials=own.result};
    m.ids.forEach((id,i)=>{
     const r=s.get('entry:'+id);
     r.onsuccess=()=>{if(!r.result||r.result.id!==id)return stop(new Error('تعذّر فتح أحد البنود.'));entries[i]=r.result};
@@ -67,11 +70,21 @@ const DB=(()=>{
   q.onsuccess=()=>{
    if((q.result||0)!==prev.rev)return stop(new Error('تغيّر الدفتر بصفحة ثانية. حدّث الصفحة قبل الحفظ.'));
    const unchanged=new Set(prev.entries);
-   const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id),...(data.materials?{materials:data.materials}:{})};
+   const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id)};
    const fail=()=>stop(new Error('ما تأكدنا من الحفظ. لا تغطّي الشغل قبل ما تراجع التوثيق.'));
    s.put(meta,'book');s.put(data.rev,'rev');
    const verify=s.get('book');
    verify.onsuccess=()=>{if(verify.result?.rev!==data.rev||verify.result.ids.length!==data.entries.length)fail()};
+   // D11 overwrites book metadata. Keep the ledger alongside it in this transaction.
+   if(data.materials){
+    const had=s.count('materials');
+    had.onsuccess=()=>{
+     if(had.result&&data.materials===prev.materials)return;
+     s.put(data.materials,'materials');
+     const kept=s.get('materials');
+     kept.onsuccess=()=>{if(!equal(kept.result,data.materials))fail()};
+    };
+   }
    for(const b of data.entries){
     if(unchanged.has(b))continue;
     const key='entry:'+b.id;

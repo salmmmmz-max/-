@@ -95,4 +95,25 @@ with helpers["sync_playwright"]() as pw:
     assert page.evaluate("Materials.ledger(book().materials.events,'ب').materials[Materials.key('paint','A')].onHand")==6
     assert page.evaluate("book().materials.events.every(e=>e.site==='ب')")
     print('Renamed site retains the order and 6 L after reload')
+    # Reproduce a D11 save that rewrites metadata and knows nothing about stock.
+    page.evaluate('''async()=>{
+        const db=await new Promise(resolve=>{
+            const r=indexedDB.open('muhandis-fieldbook-2',1);
+            r.onsuccess=()=>resolve(r.result);
+        });
+        await new Promise((resolve,reject)=>{
+            const tx=db.transaction('pages','readwrite'),s=tx.objectStore('pages');
+            tx.oncomplete=resolve;tx.onabort=reject;
+            const r=s.get('book');
+            r.onsuccess=()=>{
+                const {rev,sites,ids}=r.result;
+                s.put({rev:rev+1,sites,ids},'book');s.put(rev+1,'rev');
+            };
+        });
+        db.close();
+    }''')
+    page.reload()
+    page.wait_for_function("book().materials?.docs?.[0].site==='ب'")
+    assert page.evaluate("Materials.ledger(book().materials.events,'ب').materials[Materials.key('paint','A')].onHand")==6
+    print('D11 metadata rewrite retained order and stock')
     browser.close()
