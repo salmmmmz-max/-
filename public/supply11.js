@@ -205,7 +205,7 @@
   if(!now.affected&&extra)return `<div class="alert">${head}${extra}</div>`;
   if(!now.affected)return `<div class="advise">${head}<br>القياسات ما تغيّرت من وقت الاعتماد. لا تكرر الطلب.</div>`;
   return `<div class="alert"><b>تغيّر الحصر بعد الاعتماد</b><br>${head}${now.lines.map(x=>`<p><b>${E(x.name)}</b> · ${x.newNeed===null?'حساب غير مكتمل':E(format(x.oldNeed))+' ← '+E(format(x.newNeed))+' '+x.unit}${x.orderChanged&&x.newOrdered!==null?' · الطلب '+E(format(x.oldOrdered))+' ← '+E(format(x.newOrdered))+' '+x.unit:' · الطلب نفسه'}
-    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source+('newPack' in c?' · العبوة صارت '+(c.newPack??'بدون تحديد')+(c.newPack?' '+x.unit:''):''))).join('<br>')}</small></p>`).join('')}${extra}</div>`;
+    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source+(c.error?' · '+c.error:'')+('newPack' in c?' · العبوة صارت '+(c.newPack??'بدون تحديد')+(c.newPack?' '+x.unit:''):''))).join('<br>')}</small></p>`).join('')}${extra}</div>`;
  }
  async function save(state,then){
   await commit({materials:state});then();
