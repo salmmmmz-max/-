@@ -1,0 +1,751 @@
+diff --git a/public/book.js b/public/book.js
+index 0bdc178..193ce25 100644
+--- a/public/book.js
++++ b/public/book.js
+@@ -97,7 +97,7 @@ function newEntry(old,visual=false){
+  },update);
+  reader=Scan.mount(old,data,()=>photo,update);
+  reader.draw();
+- if(old)guardEdits(()=>photo);
++ if(old)guardEdits(()=>photo,'edit:'+old.id,old.updated);
+  if(photo&&visual&&!data.scan)reader.analyse();
+  window.addEventListener('pageshow',()=>{if(pendingNote&&sheet.open){clearTimeout(timer);persist()}},{signal:clipLife.signal});
+  const flush=()=>{if(!DB.away&&!busy&&document.hidden){clearTimeout(timer);persist()}};
+@@ -199,7 +199,7 @@ function step(b,type){
+   if(!result.ok)return warn(result.error);
+   await replace(result.item,type==='assign'?'تم التكليف. بطاقة الفني جاهزة للمشاركة.':'تم تحديث البند');
+  },async a=>{if(a==='live'){const pic=await Lens.capture(null,{liveOnly:true});if(pic){live=pic;$('#live').innerHTML=`<div class="row"><img class="thumb" alt="فحص مباشر" src="${live}">${btn('live','إعادة التصوير','camera','pale')}</div>`}}},e=>{if(e.name==='hidden')$('#point').hidden=!e.checked});
+- guardEdits(()=>live);
++ guardEdits(()=>live,type+':'+b.id,b.updated);
+ }
+ function record(b){
+  modal('تحديث المتابعة',area('note','وش صار؟','','اكتب نتيجة المعاينة أو سبب الانتظار')+input('next','وش باقي؟',b.next,'','maxlength="180"')+input('due','موعد المتابعة',b.due,'','type="date"')+(b.state==='assigned'?input('who','المسؤول',b.who,'','required maxlength="100"'):''),
+@@ -208,7 +208,7 @@ function record(b){
+   if(!v.note&&v.due===(b.due||'')&&v.next===(b.next||'')&&(!v.who||v.who===b.who))return warn('اكتب تحديث أو غيّر موعد المتابعة.');
+   const {note,...rest}=v;if(Guard.flaggedText(note))rest.fieldWarning='خطر مباشر محتمل';await replace(log(b,rest,[note,v.next,v.due,v.who&&v.who!==b.who?('نقل التكليف من '+b.who+' إلى '+v.who):v.who].filter(Boolean).join(' · ')||'تعديل موعد المتابعة'));
+  });
+- guardEdits();
++ guardEdits(undefined,'record:'+b.id,b.updated);
+ }
+ function confirmAction(title,body,save,fn){modal(title,`<p>${E(body)}</p>`,save,fn)}
+ async function detailAction(a,v,b){
+diff --git a/public/dispatch11.js b/public/dispatch11.js
+index cc48fde..537f78e 100644
+--- a/public/dispatch11.js
++++ b/public/dispatch11.js
+@@ -116,7 +116,7 @@ function open(list,siteName='',preselectIds=[],cardsOnly=false){
+  const picks=new Set(eligible.filter(b=>pre.has(b.id)).map(b=>b.id)),drafts=new Map();
+  const head='<div class="ds11-site">'+I('site')+'<b>'+E(siteName)+'</b>'+(demo?'<span>تجربة</span>':'')+'</div>';
+  const cardCount=new Set(scoped.filter(b=>['assigned','submitted'].includes(b.state)).map(b=>clean(b.who)).filter(Boolean)).size;
+- const common={who:'',criterion:''};
++ const common={who:'',criterion:''},own={};
+  const title=b=>'<b>'+E(b.title)+'</b><small>'+E(b.place||'المكان غير محدّد')+' · '+E(known[b.kind]||'أخرى')+(b.due?' · '+E(b.due):'')+'</small>';
+  function showCards(items,justSaved=false){
+   const snapshot=book(),cardRev=snapshot.rev,grouped=packets(items,siteName,today(),demo,snapshot.entries);
+@@ -198,6 +198,13 @@ function open(list,siteName='',preselectIds=[],cardsOnly=false){
+    },el=>{
+     if(el.name.startsWith('hidden'))$('#d11point'+el.name.slice(6)).hidden=!el.checked;
+    });
++  // Tie each field to its entry. The next selection may have another order.
++  globalThis.keepText?.('dispatch:'+siteName,Math.max(...chosen.map(b=>b.updated)),{own,
++   pack:fields=>fields.map(([n,v])=>[n.replace(/\d+$/,i=>'@'+chosen[i].id),v]),
++   unpack:fields=>fields.map(([n,v])=>{
++    const [name,id]=n.split('@'),i=chosen.findIndex(b=>b.id===id);
++    return [i<0?n:name+i,v];
++   })});
+  }
+  function review(chosen,rows,assigned){
+   const preview=assigned.map(b=>'<section class="ds11-row"><div>'+title(b)+'</div><b>'+E(b.who)+'</b><div>'+E(b.task)+'</div><div>شرط الاستلام · '+E(b.criterion)+'</div>'+(b.hidden?'<div class="alert">'+E(hold(b))+'</div>':'<small>ما تحدّد فحص قبل التغطية</small>')+'</section>').join('');
+@@ -209,6 +216,7 @@ function open(list,siteName='',preselectIds=[],cardsOnly=false){
+     const result=prepare(book().entries,siteName,rows);
+     if(!result.ok)return warn(result.error);
+     await commit({entries:result.entries});
++    own.clear?.();
+     render();showCards(result.assigned,true);
+    },a=>{if(a==='d11edit')edit(chosen)});
+  }
+diff --git a/public/store.js b/public/store.js
+index 108084f..6e0ebd6 100644
+--- a/public/store.js
++++ b/public/store.js
+@@ -15,7 +15,7 @@ const DB=(()=>{
+   pending.delete(key);
+   try{
+    const record=JSON.parse(sessionStorage.getItem(prefix+key));
+-   if(record&&equal(record.value,item.value))sessionStorage.removeItem(prefix+key);
++   if(record&&sameEdit(record,item))sessionStorage.removeItem(prefix+key);
+   }catch{}
+  }
+  globalThis.window?.addEventListener?.('pagehide',()=>{
+@@ -26,6 +26,35 @@ const DB=(()=>{
+   releaseFrame();
+   for(const [key,item] of pending)checkpoint(key,item);
+  });
++ const words=value=>JSON.parse(JSON.stringify(value,(k,v)=>k==='before'?'':k==='photos'||k==='scan'?undefined:v));
++ // Rows have no id. A fingerprint of its photos and scan ties a text-only row to its stored one.
++ function imprint(row){
++  const text=JSON.stringify([row.before||'',row.photos||[],row.scan||null]);
++  if(text==='["",[],null]')return '';
++  let a=0x811c9dc5,b=0x9e3779b9;
++  for(let i=0;i<text.length;i++){
++   const c=text.charCodeAt(i);
++   a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x85ebca6b);b^=b>>>13;
++  }
++  return [text.length,a>>>0,b>>>0].join(':');
++ }
++ function sameEdit(record,item){
++  if(!record.textOnly)return equal(record.value,item.value);
++  return !!record.marks&&!!item.value?.rows&&equal(record.value,words(item.value))&&equal(record.marks,item.value.rows.map(imprint));
++ }
++ // The exact round that was on screen, or null unless every photo row on both sides pairs up.
++ function rejoin({value,marks},saved){
++  if(!saved||marks?.length!==value.rows?.length)return null;
++  const held=saved.rows.map(r=>({r,mark:imprint(r)})).filter(x=>x.mark);
++  const rows=value.rows.map((r,i)=>{
++   if(!marks[i])return {...r,scan:null};
++   const at=held.findIndex(x=>x.mark===marks[i]);
++   if(at<0)return null;
++   const {before,photos,scan}=held.splice(at,1)[0].r;
++   return {...r,before,...(photos?{photos}:{}),scan};
++  });
++  return held.length||rows.includes(null)||rows.length<saved.rows.length?null:{...value,rows};
++ }
+  // Only the first pending edit can be replayed automatically. If it is still
+  // present, keep later distinct edits in independent, export-only slots.
+  function checkpoint(key,item){
+@@ -34,15 +63,13 @@ const DB=(()=>{
+    for(let i=1;;i++){
+     const prior=fallback(slot);
+     if(!prior)break;
+-    if(equal(prior.value,item.value))return;
++    if(sameEdit(prior,item))return;
+     slot=key+':'+i;
+    }
+    try{sessionStorage.setItem(prefix+slot,JSON.stringify(item))}
+    catch{
+     // A text-only copy must never replace durable photos.
+-    const text=JSON.stringify({...item,textOnly:true},(k,v)=>
+-     k==='before'?'':k==='photos'||k==='scan'?undefined:v);
+-    sessionStorage.setItem(prefix+slot,text);
++    sessionStorage.setItem(prefix+slot,JSON.stringify({...item,value:words(item.value),textOnly:true,marks:item.value.rows?.map(imprint)}));
+    }
+    sessionStorage.removeItem(prefix+'full:'+key);
+   }catch{try{sessionStorage.setItem(prefix+'full:'+key,'1')}catch{}}
+@@ -68,14 +95,16 @@ const DB=(()=>{
+  async function recover(){
+   for(const key of ['draft','round']){
+    const item=fallback(key);
+-   if(!item||fallback(key+':1')||item.textOnly||!item.value||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:item.value}))continue;
++   if(!item?.value||fallback(key+':1')||item.textOnly&&key==='draft')continue;
+    try{
+     const current=await read(key==='draft'?'draft':'round11');
+     const value=key==='draft'?current:current?.data;
+-    if(!equal(value,item.value)){
++    const edit=item.textOnly?rejoin(item,value):item.value;
++    if(!edit||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:edit}))continue;
++    if(!equal(value,edit)){
+      if(item.rev!==(key==='draft'?draftRev:current?.rev||0))continue;
+-     if(key==='draft')await draft(item.value);
+-     else await walk({rev:item.rev,data:item.value});
++     if(key==='draft')await draft(edit);
++     else await walk({rev:item.rev,data:edit});
+     }
+     if(equal(fallback(key),item))sessionStorage.removeItem(prefix+key);
+    }catch{} // Keep the recovery copy and show the export action.
+@@ -157,11 +186,30 @@ const DB=(()=>{
+   q.onerror=()=>finish(q.error||new Error('تعذّر فتح التخزين.'));
+   q.onblocked=()=>finish(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
+  })}
++ // A record that cannot be read never blocks the others, and its raw copy is never written over.
++ // A new draft goes to a spare slot beside it. The old one is offered again if it becomes readable.
++ const damaged=new Set(),spares=new Set(),slotOf=key=>spares.has(key)?key+'-2':key;
++ let unreadEntries=0;
++ const skip=(req,then)=>{req.onerror=e=>{e.preventDefault();e.stopPropagation();then()}};
++ const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
++ const intact=(b,id)=>object(b)&&b.id===id&&[b.history,b.items].every(l=>Array.isArray(l)&&l.every(object));
++ const mark=(set,key,on)=>on?set.add(key):set.delete(key);
+  function read(key){return run('readonly',(s,done)=>{
+   if(key==='draft'){
+    const stamp=s.get('draft-rev');stamp.onsuccess=()=>{draftRev=stamp.result??0};
+   }
+-  const r=s.get(key);r.onsuccess=()=>done(r.result);
++  const spare=s.get(key+'-2'),r=s.get(key);
++  const settle=bad=>{
++   const newer=spare.result,use=bad||!!(key==='draft'?newer:newer?.data);
++   done({value:use?newer:r.result,bad,use});
++  };
++  const shaped=v=>object(v)&&(key==='draft'||v.data===null||Array.isArray(v.data?.rows)&&v.data.rows.every(object));
++  r.onsuccess=()=>settle(r.result!=null&&!shaped(r.result));
++  skip(r,()=>settle(true));
++ }).then(x=>{
++  // Decide only after a complete read. Leaving the page also fails the open requests.
++  if(!x)return;
++  mark(damaged,key,x.bad);mark(spares,key,x.use);return x.value;
+  })}
+  function draftCheck(s,stop,success,repeat){
+   const stamp=s.get('draft-rev');
+@@ -172,7 +220,7 @@ const DB=(()=>{
+   };
+  }
+  function writeDraft(s,done,v){
+-  if(v)s.put(v,'draft');else s.delete('draft');
++  if(v)s.put(v,slotOf('draft'));else s.delete(slotOf('draft'));
+   s.put(draftRev+1,'draft-rev');done(draftRev+1);
+  }
+  function trackDraft(next){if(next!=null)draftRev=next}
+@@ -180,11 +228,11 @@ const DB=(()=>{
+  // Acknowledge only identical data one revision ahead. Never bypass the save guard.
+  function draft(val){return run('readwrite',(s,done,stop)=>{
+   draftCheck(s,stop,()=>writeDraft(s,done,val),val?rev=>{
+-   const saved=s.get('draft');
++   const saved=s.get(slotOf('draft'));
+    saved.onsuccess=()=>equal(saved.result,val)?done(rev):stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ نسخة قبل التحديث.'));
+   }:null);
+  }).then(trackDraft)}
+- function load(){return run('readonly',(s,done,stop)=>{
++ function load(){return run('readonly',(s,done)=>{
+   const q=s.get('book');
+   q.onsuccess=()=>{
+    const m=q.result;
+@@ -194,15 +242,22 @@ const DB=(()=>{
+    done(out);
+    const own=s.get('materials');
+    own.onsuccess=()=>{if(own.result)out.materials=own.result};
++   skip(own,()=>out.ledger='unread');
+    m.ids.forEach((id,i)=>{
+     const r=s.get('entry:'+id);
+-    r.onsuccess=()=>{if(!r.result||r.result.id!==id)return stop(new Error('تعذّر فتح أحد البنود.'));entries[i]=r.result};
++    const miss=()=>{(out.lost??=[]).push(id)};
++    r.onsuccess=()=>{if(intact(r.result,id))entries[i]=r.result;else miss()};
++    skip(r,miss);
+    });
+   };
++ }).then(out=>{
++  unreadEntries=out?.lost?.length||0;mark(damaged,'materials',!!out?.ledger);
++  if(!unreadEntries&&!out?.ledger)return out;
++  const {ledger,...rest}=out;return {...rest,entries:out.entries.filter(Boolean)};
+  })}
+  // Independent from the single-observation draft. A stale tab must never clear a newer walk.
+  function stageWalk(s,stop,change,replay=false){
+-  const key='round11',req=s.get(key);
++  const key=slotOf('round11'),req=s.get(key);
+   req.onsuccess=()=>{
+    if(replay&&change.data&&req.result?.rev===change.rev+1&&equal(req.result.data,change.data))return;
+    if((req.result?.rev||0)!==change.rev)return stop(new Error('تغيّرت مسوّدة الجولة في صفحة ثانية. خذ نسخة من نصّك قبل تحديث الصفحة.'));
+@@ -219,6 +274,13 @@ const DB=(()=>{
+    const unchanged=new Set(prev.entries);
+    const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id)};
+    const fail=()=>stop(new Error('ما تأكدنا من الحفظ. لا تغطّي الشغل قبل ما تراجع التوثيق.'));
++   // Unreadable entries stay in the index. Nothing may take their id.
++   const held=s.get('book');
++   held.onsuccess=()=>{
++    const seen=new Set(prev.entries.map(b=>b.id)),kept=(held.result?.ids||[]).filter(id=>!seen.has(id));
++    if(kept.some(id=>meta.ids.includes(id)))return fail();
++    if(kept.length)s.put({...meta,ids:[...meta.ids,...kept]},'book');
++   };
+    s.put(meta,'book');s.put(data.rev,'rev');
+    const verify=s.get('book');
+    verify.onsuccess=()=>{if(verify.result?.rev!==data.rev||verify.result.ids.length!==data.entries.length)fail()};
+@@ -227,6 +289,7 @@ const DB=(()=>{
+     const had=s.count('materials');
+     had.onsuccess=()=>{
+      if(had.result&&data.materials===prev.materials)return;
++     if(had.result&&damaged.has('materials'))return stop(new Error('سجل المخزن القديم ما انقرأ. تركناه مثل ما هو، وما نقدر نسجّل فوقه.'));
+      s.put(data.materials,'materials');
+      const kept=s.get('materials');
+      kept.onsuccess=()=>{if(!equal(kept.result,data.materials))fail()};
+@@ -341,12 +404,13 @@ const DB=(()=>{
+    if(!copies.has(b.importedFrom))copies.set(b.importedFrom,[]);
+    copies.get(b.importedFrom).push(b);
+   }
+-  const conflicts=[],additions=[];
++  const conflicts=[],additions=[],lost=new Set(book.lost);
+   let same=0;
+   for(const b of raw.book.entries){
+    const existing=current.get(b.id);
+-   if(!existing){additions.push(b);continue}
+-   if(equal(existing,b)||(copies.get(b.id)||[]).some(x=>equal(x,copy(b,x.id))))same++;
++   if(!existing&&!lost.has(b.id)){additions.push(b);continue}
++   if(existing&&equal(existing,b)||(copies.get(b.id)||[]).some(x=>equal(x,copy(b,x.id))))same++;
++   else if(!existing)additions.push(b);
+    else conflicts.push(b);
+   }
+   const d=raw.draft||null;
+@@ -360,7 +424,7 @@ const DB=(()=>{
+  }
+  function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
+  function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
+-  const additions=p.additions.slice();
++  const lost=new Set(book.lost),additions=p.additions.map(b=>lost.has(b.id)?copy(b,id()):b);
+   if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
+   if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
+   const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
+@@ -369,5 +433,5 @@ const DB=(()=>{
+   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
+   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
+  }
+- return {stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
++ return {stage,settled,recover,interrupted,fallback,copies,get away(){return away},get unread(){return unreadEntries+damaged.size},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ })();
+diff --git a/public/takeoff.js b/public/takeoff.js
+index ee442b2..62fd857 100644
+--- a/public/takeoff.js
++++ b/public/takeoff.js
+@@ -54,6 +54,7 @@ function crew(b){
+    if(!out)return warn('أدخل إنتاجية فني واحد بالساعة، أكبر من صفر.');
+    $('#error').hidden=true;field('hours').value=String(out);derived=true;update();field('hours').focus();
+  },update);update();
++ guardEdits(undefined,'crew:'+b.id,b.updated);
+ }
+ // No image estimates. Only suggest one explicit metric rectangle or concrete volume.
+ // Refuse mixed units, shorthand with missing units, multiple dimensions and negation.
+@@ -209,4 +210,12 @@ function quantities(b,index){
+  const snapshot=()=>JSON.stringify([read(),...['roomL','roomW','roomH','roomCut'].map(key=>field(key)?.value)]);
+  const initial=snapshot();
+  modalAction.allowClose=()=>snapshot()===initial&&byKind.size===0||confirm('تطلع بدون حفظ التغييرات في الحصر؟');
++ keepText('takeoff:'+b.id+':'+(edit?index:'new'),b.updated,{unpack(fields){
++  // Rebuild the same kind and number of parts before their values return.
++  const kind=fields.find(f=>f[0]==='kind')?.[1],n=fields.filter(f=>f[0]==='rowname').length;
++  if(kind&&kind!==k&&Object.hasOwn(Flow.types,kind)){field('kind').value=kind;refresh(field('kind'))}
++  while($$('.measure').length<n)$('#rows').insertAdjacentHTML('beforeend',row());
++  while(n&&$$('.measure').length>n)$('.measure:last-child').remove();
++  sizes.splice(n);refresh();
++ }});
+ }
+diff --git a/public/ui.js b/public/ui.js
+index c9126b4..0e083a7 100644
+--- a/public/ui.js
++++ b/public/ui.js
+@@ -56,22 +56,83 @@ const day=t=>df(t,{day:'numeric',month:'long',year:'numeric'}),when=t=>df(t,{day
+ const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
+ function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
+ function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
+-function closeSheet(){const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
++function closeSheet(){modalAction?.settle?.();const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
+ // Opt in only for forms without automatic draft storage. Keep our own
+ // baseline: WebKit history recovery changes defaultValue on pagehide.
+-function guardEdits(photo=()=>null){
++function guardEdits(photo=()=>null,key='',stamp=0){
+  const snapshot=()=>JSON.stringify(values());
+  const original=snapshot(),image=photo();
+  modalAction.allowClose=()=>snapshot()===original&&photo()===image||confirm('تطلع بدون حفظ التغييرات؟');
++ if(key)keepText(key,stamp);
+ }
++// The OS can discard a hidden page with a form open. Its typed text stays on this device and is
++// offered when the same form opens again. Text only: no photos, and no ticks that attest or send anything.
++const keptForms={
++ read(key){try{const list=JSON.parse(localStorage.getItem('daftar-form-1:'+key));return Array.isArray(list)?list:[]}catch{return []}},
++ write(key,list){try{if(list.length)localStorage.setItem('daftar-form-1:'+key,JSON.stringify(list.slice(0,3)));else localStorage.removeItem('daftar-form-1:'+key)}catch{}}
++};
++const attests=['seen','confirm','pass','resolved','rConfirmed','pairNow'];
++const typedFields=()=>$$('#form input,#form textarea,#form select').filter(el=>el.name&&!['file','password'].includes(el.type)&&!attests.includes(el.name))
++ .map(el=>[el.name,el.type==='checkbox'?el.checked:el.value]);
++// `own` links the steps of one form. `pack` and `unpack` translate field names that depend on the open screen.
++function keepText(key,stamp=0,{own=null,pack=x=>x,unpack=x=>x}={}){
++ if(activeDemo)return;
++ const form=modalAction,base=JSON.stringify(typedFields());
++ let old=keptForms.read(key).filter(x=>!own?.at||x.at!==own.at);
++ const dirty=()=>!!own?.at||JSON.stringify(typedFields())!==base;
++ const store=()=>{
++  const at=Date.now(),mine=dirty()?[{at,stamp,fields:pack(typedFields())}]:[];
++  if(own&&mine.length)own.at=at;
++  keptForms.write(key,[...mine,...old]);
++ };
++ form.keep=store;
++ if(own)own.clear=()=>keptForms.write(key,keptForms.read(key).filter(x=>x.at!==own.at));
++ // A finished save clears everything. Closing drops this text, and only an unanswered offer stays.
++ form.settle=saved=>{if(own&&!saved)store();else keptForms.write(key,saved?[]:old);form.keep=null};
++ const offer=()=>{
++  if($('#keptText'))$('#keptText').outerHTML='';
++  if(!old.length)return;
++  $('#form .fields').insertAdjacentHTML('afterbegin',`<section class="advise" id="keptText" role="status"><b>عندك كتابة ما انحفظت من قبل</b>
++   ${old.some(x=>x.stamp!==stamp)?'<p>البيانات تغيّرت بعدها. راجعها قبل الحفظ.</p>':''}
++   ${old.map((x,i)=>`<div class="row wrapline">${btn('keptBack','رجّعها · '+when(x.at),'hist','pale small',i)}${btn('keptDrop','احذفها','trash','quiet small',i)}</div>`).join('')}</section>`);
++ };
++ const inner=form.handle;
++ form.handle=(a,v,el)=>{
++  if(a!=='keptBack'&&a!=='keptDrop')return inner?.(a,v,el);
++  const item=old[+v];
++  if(!item||(a==='keptDrop'||dirty())&&!confirm(a==='keptDrop'?'تحذف الكتابة السابقة؟':'نبدّل اللي كتبته الحين بالكتابة السابقة؟'))return;
++  const whole=a==='keptDrop'||fillFields(unpack(item.fields)||item.fields);
++  if(whole)old=old.filter(x=>x!==item);
++  store();offer();
++  if(!whole)warn('بعض الخانات ما لها مكان هنا. خلّينا الكتابة السابقة محفوظة.');
++ };
++ offer();
++}
++function fillFields(fields){
++ const seen={},at=(name,i)=>$$('#form [name="'+name+'"]')[i];
++ let whole=true;
++ for(const [name,value] of fields){
++  const i=seen[name]=(seen[name]??-1)+1,tick=typeof value==='boolean',el=at(name,i);
++  if(el&&(tick?el.checked:el.value)!==value){
++   if(tick)el.checked=value;else el.value=value;
++   for(const type of ['input','change'])el.dispatchEvent(new Event(type,{bubbles:true}));
++  }
++  if(!tick&&String(value).trim()&&at(name,i)?.value!==value)whole=false;
++ }
++ return whole;
++}
++const keepOpenForm=()=>{if(sheet.open)modalAction?.keep?.()};
++document.addEventListener?.('visibilitychange',()=>{if(document.hidden)keepOpenForm()});
++globalThis.window?.addEventListener?.('pagehide',keepOpenForm);
+ function modal(title,html,saveText,submitFn,handle,inputFn){
++ keepOpenForm();
+  modalAction={submitFn,handle};modalInput=inputFn;
+  sheet.innerHTML=`<form id="form"><div class="sheethead"><h2 id="sheetTitle">${title}</h2>${ico('close','إغلاق','x')}</div>
+  <div class="fields">${html}<p class="alert" id="error" role="alert" hidden></p></div>
+  ${saveText?`<div class="foot"><button class="btn primary full" type="submit">${E(saveText)}</button></div>`:''}</form>`;
+  if(!sheet.open)sheet.showModal();document.body.classList.add('modal');
+  sheet.scrollTop=0;
+- $('#form').onsubmit=e=>{e.preventDefault();run(async()=>modalAction?.submitFn?.(values()))};
++ $('#form').onsubmit=e=>{e.preventDefault();run(async()=>{const form=modalAction;await form?.submitFn?.(values());if(modalAction!==form&&!sheet.open)form?.settle?.(true)})};
+  $('#form').oninput=e=>{if($('#error'))$('#error').hidden=true;modalInput?.(e.target)};
+ }
+ function requestClose(){
+@@ -125,11 +186,12 @@ function leaveAlert(){
+  return `<div class="alert" role="alert">آخر تعديل ما تأكّد حفظه. صدّر النسخ قبل إغلاق التبويب.
+   ${full?'المساحة ما كفت لآخر تعديل. ارجع للصفحة السابقة وانسخه.':''}${buttons}</div>`;
+ }
++const unreadAlert=()=>activeDemo||!DB.unread?'':`<div class="alert" role="alert">ما قدرنا نقرأ بعض المحفوظات · العدد ${DB.unread}. تركناها على جهازك مثل ما هي، وباقي دفترك مفتوح. النسخة المصدّرة ما تشملها.</div>`;
+ function nav(){
+  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
+  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
+  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
+- $('#bar').innerHTML=leaveAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
++ $('#bar').innerHTML=leaveAlert()+unreadAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ }
+ function siteSelect(){
+  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
+@@ -214,5 +276,5 @@ function editSite(prev=''){
+   }else await commit(changes);
+   site=v.site;closeSheet();home();
+  });
+- guardEdits();
++ guardEdits(undefined,'site:'+prev);
+ }
+diff --git a/tests/form-text.test.cjs b/tests/form-text.test.cjs
+new file mode 100644
+index 0000000..9073c3a
+--- /dev/null
++++ b/tests/form-text.test.cjs
+@@ -0,0 +1,87 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const src=f=>fs.readFileSync(path.join(__dirname,'../public',f+'.js'),'utf8');
++// Just enough of a page for one form: named fields parsed from the markup, buttons by data-a.
++function page(disk=new Map()){
++ const on={},asked=[],nodes={};let fields=[],reply=true;
++ const parse=html=>[...html.matchAll(/<(input|textarea|select)\b([^>]*)>(?:([^<]*)<\/textarea>|(.*?)<\/select>)?/gs)].map(([,tag,attrs,text,options])=>{
++  const get=k=>(attrs.match(new RegExp('\\b'+k+'="([^"]*)"'))||[])[1];
++  const type=tag==='input'?get('type')||'text':tag,name=get('name');
++  const value=tag==='textarea'?text:tag==='select'?(options.match(/value="([^"]*)" selected/)||options.match(/value="([^"]*)"/)||[])[1]:get('value')||'';
++  return {tag,type,name,value,checked:/\bchecked\b/.test(attrs),focus(){},dispatchEvent(e){if(e.type==='input')node('#form').oninput?.({target:this})}};
++ }).filter(e=>e.name);
++ const node=s=>nodes[s]??={hidden:true,style:{},classList:{add(){},remove(){}},scrollIntoView(){},insertAdjacentHTML(w,h){this.added=(this.added||'')+h}};
++ const sheet=Object.assign(node('#sheet'),{open:false,showModal(){this.open=true},close(){this.open=false},
++  querySelector:s=>fields.find(f=>s==='[name="'+f.name+'"]')||null});
++ Object.defineProperty(sheet,'innerHTML',{get:()=>'',set(html){fields=parse(html);for(const k of ['#keptText','#form','#form .fields','#crewOut','#point'])delete nodes[k]}});
++ const document={hidden:false,body:node('body'),addEventListener:(k,f)=>on[k]=f,
++  querySelector:s=>s==='#keptText'?(nodes['#form .fields']?.added?{set outerHTML(v){nodes['#form .fields'].added=''}}:null):node(s),
++  querySelectorAll:s=>s.startsWith('#form input')?fields:fields.filter(f=>s==='#form [name="'+f.name+'"]')};
++ class FormData{entries(){return fields.filter(f=>f.type!=='checkbox'||f.checked).map(f=>[f.name,f.type==='checkbox'?'on':f.value])[Symbol.iterator]()}}
++ const localStorage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)};
++ const ctx=vm.createContext({document,localStorage,FormData,Event:class{constructor(type){this.type=type}},console:{error(){}},setTimeout,clearTimeout,structuredClone,
++  window:{addEventListener:(k,f)=>on[k]=f,scrollTo(){}},confirm:q=>{asked.push(q);return reply}});
++ for(const f of ['calc','flow','field-guide','orders','guard','ui','revisit','book','takeoff'])vm.runInContext(src(f),ctx,{filename:f});
++ const run=code=>vm.runInContext(code,ctx);
++ run(`render=()=>{};storageOK=true;navigator={};var DB={put:async()=>{if(globalThis.broken)throw Error('تعذّر الحفظ')}};
++  real={rev:1,sites:['أ'],entries:[{...Flow.fresh({id:'a1',site:'أ',title:'صبغ',place:'المجلس',kind:'paint'},5),next:'',due:''}]}`);
++ const at=(name,i=0)=>fields.filter(f=>f.name===name)[i];
++ return {disk,asked,run,at,answer:v=>reply=v,offered:()=>nodes['#form .fields']?.added||'',
++  type(name,value,i){const el=at(name,i);el.value=value;el.dispatchEvent({type:'input'})},
++  hide(){document.hidden=true;on.visibilitychange();document.hidden=false},leave(){on.pagehide({})},
++  press:(a,v='0')=>run(`modalAction.handle('${a}','${v}')`),close:()=>run('requestClose()'),
++  async save(){node('#form').onsubmit({preventDefault(){}});await new Promise(r=>setTimeout(r,5))}};
++}
++const entry='real.entries[0]';
++
++test('text typed in the follow-up form returns after the page is discarded, on the same entry only',()=>{
++ for(const way of ['hide','leave']){
++  const a=page();a.run(`record(${entry})`);a.type('note','تكلّمت مع المقاول');a.type('next','ننتظر العينة');a[way]();
++  const b=page(a.disk);
++  b.run(`record({...${entry},id:'other'})`);assert.equal(b.offered(),'');b.close();
++  b.run(`record(${entry})`);assert.match(b.offered(),/ما انحفظت/);assert.equal(b.at('note').value,'');
++  b.press('keptBack');
++  assert.equal(b.at('note').value,'تكلّمت مع المقاول');assert.equal(b.at('next').value,'ننتظر العينة');
++  assert.equal(b.offered(),'');assert.equal(b.disk.size,1);
++ }
++});
++test('a finished save clears the kept text, a failed one keeps it',async()=>{
++ const a=page();a.run(`record(${entry})`);a.type('note','كلام');a.hide();
++ a.run('broken=true');await a.save();assert.equal(a.run('sheet.open'),true);assert.equal(a.disk.size,1);
++ a.run('broken=false');await a.save();
++ assert.equal(a.run('sheet.open'),false);assert.equal(a.run(`${entry}.history.length`),2);assert.equal(a.disk.size,0);
++ a.run(`record(${entry})`);assert.equal(a.offered(),'');
++});
++test('confirmed close drops this text. Closing without a decision keeps an earlier offer',()=>{
++ const a=page();a.run(`record(${entry})`);a.type('note','قديم');a.hide();
++ a.answer(false);a.close();assert.equal(a.run('sheet.open'),true);
++ const b=page(a.disk);b.run(`record(${entry})`);b.close();assert.equal(b.asked.length,0);
++ b.run(`record(${entry})`);assert.match(b.offered(),/ما انحفظت/);
++ b.type('note','جديد');b.hide();
++ assert.equal(JSON.parse([...b.disk.values()][0]).length,2,'both texts are kept');
++ b.close();assert.equal(JSON.parse([...b.disk.values()][0]).length,1);
++ b.run(`record(${entry})`);b.press('keptDrop');assert.equal(b.disk.size,0);assert.equal(b.offered(),'');
++});
++test('an entry that changed later shows a caution, and nothing is stored without typing or in the demo',()=>{
++ const a=page();a.run(`record(${entry})`);a.hide();a.leave();assert.equal(a.disk.size,0);
++ a.type('note','كلام');a.hide();a.close();
++ a.run(`record(${entry})`);a.type('note','كلام');a.hide();
++ const b=page(a.disk);b.run(`record({...${entry},updated:9})`);assert.match(b.offered(),/تغيّرت بعدها/);
++ const c=page();c.run(`activeDemo=true;demoBook=real;record(${entry})`);c.type('note','تجربة');c.hide();assert.equal(c.disk.size,0);
++});
++test('assignment text returns without photos, and confirmation ticks are never restored',()=>{
++ const a=page();a.run(`step(${entry},'assign')`);a.type('who','أبو خالد');a.type('task','إعادة الصبغ');a.at('hidden').checked=true;a.type('point','الوصلة');a.leave();
++ const b=page(a.disk);b.run(`step(${entry},'assign')`);b.press('keptBack');
++ assert.deepEqual(['who','task','point'].map(k=>b.at(k).value),['أبو خالد','إعادة الصبغ','الوصلة']);assert.equal(b.at('hidden').checked,true);
++ const x=page();x.run(`step(${entry},'proof')`);x.type('result','سليم');x.at('seen').checked=true;x.hide();
++ assert.doesNotMatch([...x.disk.values()][0],/seen|data:image/);
++ const y=page(x.disk);y.run(`step(${entry},'proof')`);y.press('keptBack');assert.equal(y.at('result').value,'سليم');assert.equal(y.at('seen').checked,false);
++});
++test('the duration form asks before closing typed text, and keeps it for a discarded page',()=>{
++ const a=page();a.run(`crew(${entry})`);a.close();assert.equal(a.asked.length,0);assert.equal(a.run('sheet.open'),false);
++ a.run(`crew(${entry})`);a.type('hours','12');a.hide();
++ a.answer(false);a.close();assert.equal(a.asked.length,1);assert.equal(a.run('sheet.open'),true);assert.equal(a.at('hours').value,'12');
++ const b=page(a.disk);b.run(`crew(${entry})`);b.press('keptBack');assert.equal(b.at('hours').value,'12');
++ a.answer(true);a.close();assert.equal(a.run('sheet.open'),false);assert.equal(a.disk.size,0);
++});
+diff --git a/tests/round-text.test.cjs b/tests/round-text.test.cjs
+new file mode 100644
+index 0000000..21418a8
+--- /dev/null
++++ b/tests/round-text.test.cjs
+@@ -0,0 +1,92 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const src=f=>fs.readFileSync(path.join(__dirname,'../public',f+'.js'),'utf8');
++const json=x=>JSON.parse(JSON.stringify(x)),KEY='daftar-leave-1:';
++// Shared disk and tab storage. Session values above the limit are refused, as in Safari.
++function world(limit=15000){
++ let rows=new Map();const tab=new Map();
++ const base={transaction(){
++  const work=new Map(rows),queue=[];let ended=false;
++  const tx={abort(){ended=true},objectStore:()=>({
++   get(k){const r={};queue.push(()=>{r.result=structuredClone(work.get(k));r.onsuccess?.()});return r},
++   put(v,k){v=structuredClone(v);queue.push(()=>work.set(k,v))},delete(k){queue.push(()=>work.delete(k))}})};
++  queueMicrotask(()=>{while(!ended&&queue.length)queue.shift()();if(ended)tx.onabort();else{rows=work;tx.oncomplete()}});
++  return tx;
++ }};
++ const sessionStorage={getItem:k=>tab.get(k)??null,removeItem:k=>tab.delete(k),
++  setItem(k,v){if(v.length>limit)throw Object.assign(Error('quota'),{name:'QuotaExceededError'});tab.set(k,v)}};
++ async function page(){
++  const on={},ctx=vm.createContext({sessionStorage,structuredClone,window:{addEventListener:(k,f)=>on[k]=f},
++   indexedDB:{open(){const q={result:base};queueMicrotask(()=>q.onsuccess());return q}}});
++  for(const f of ['calc','materials','flow','visual-core','store'])vm.runInContext(src(f),ctx);
++  const DB=vm.runInContext('DB',ctx);await DB.open();return {DB,on};
++ }
++ return {tab,page,round:()=>json(rows.get('round11'))};
++}
++const pic=(n,size=900)=>'data:image/jpeg;base64,'+String.fromCharCode(65+n%26)+String(n).padStart(3,'0')+'A'.repeat(size);
++const row=(n,extra)=>({raw:'سطر '+n,title:'بند '+n,place:'المجلس',kind:'paint',flags:[],take:true,local:true,manual:false,before:pic(n),scan:null,neg:false,...extra});
++const round=(rows=Array.from({length:30},(_,i)=>row(i)))=>({site:'أ',shared:'',memo:'',due:'',rows});
++async function leave(w,saved,typed,rev=1){
++ const a=await w.page();await a.DB.walk({rev:0,data:saved});
++ a.DB.stage('round',typed,rev);a.on.pagehide({});
++ assert.equal(JSON.parse(w.tab.get(KEY+'round')).textOnly,true);
++ return a;
++}
++const back=async w=>{const {DB}=await w.page();await DB.recover();return DB};
++
++test('30 photos: the last words return to their own rows, every photo and scan stays, and the warning goes',async()=>{
++ const saved=round();saved.rows[4].photos=[pic(50),pic(51)];saved.rows[4].scan={tag:'socket',danger:false};saved.rows[9].before='';
++ saved.rows[12]=row(11);
++ const typed=json(saved);typed.rows[4].title='آخر كلام';typed.rows[29].place='السطح';typed.rows[12].title='نفس الصورة';typed.memo='باقي نص';
++ const w=world();await leave(w,saved,typed);
++ assert.ok(!w.tab.get(KEY+'round').includes('base64'));
++ const DB=await back(w);
++ assert.deepEqual(w.round(),{rev:2,data:typed});assert.equal(DB.interrupted(),false);
++ await (await w.page()).DB.recover();assert.equal(w.round().rev,2);
++});
++test('notes added after the last save come back with the photo rows intact',async()=>{
++ const saved=round(),typed=json(saved);typed.rows.splice(3,0,row(70,{before:''}));
++ const w=world();await leave(w,saved,typed);await back(w);
++ assert.deepEqual(w.round().data,typed);
++});
++test('the save finished but its reply was lost: nothing is written twice',async()=>{
++ const saved=round(),typed=json(saved);typed.rows[0].title='جديد';
++ const w=world(),a=await leave(w,saved,typed);
++ a.on.pageshow({});await a.DB.walk({rev:1,data:typed});
++ const DB=await back(w);
++ assert.deepEqual(w.round(),{rev:2,data:typed});assert.equal(DB.interrupted(),false);
++});
++test('no safe match keeps the stored round and the text export',async()=>{
++ const cases={
++  'new photo never saved':r=>{r.rows[2].before=pic(90)},
++  'photo removed on screen':r=>{r.rows[2].before=''},
++  'extra photo':r=>{r.rows[2].photos=[pic(91)]},
++  'scan changed':r=>{r.rows[2].scan={tag:'socket'}},
++  'row gone':r=>{r.rows.pop()}
++ };
++ for(const [name,edit] of Object.entries(cases)){
++  const saved=round(),typed=json(saved);typed.rows[2].title='كلام';edit(typed);
++  const w=world();await leave(w,saved,typed);const DB=await back(w);
++  assert.deepEqual(w.round(),{rev:1,data:saved},name);assert.equal(DB.interrupted(),true,name);
++  assert.equal(DB.copies()[0].record.value.rows[2].title,'كلام',name);
++ }
++ // Another tab saved a newer round, or the copy comes from an earlier version.
++ const saved=round(),typed=json(saved),newer=json(saved);typed.rows[2].title='كلام';newer.rows[2].title='أحدث';
++ const w=world();await leave(w,saved,typed);await (await w.page()).DB.walk({rev:1,data:newer});
++ let DB=await back(w);assert.deepEqual(w.round(),{rev:2,data:newer});assert.equal(DB.interrupted(),true);
++ const x=world();await leave(x,saved,typed);
++ const {marks,...old}=JSON.parse(x.tab.get(KEY+'round'));x.tab.set(KEY+'round',JSON.stringify(old));
++ DB=await back(x);assert.deepEqual(x.round(),{rev:1,data:saved});assert.equal(DB.interrupted(),true);
++});
++test('coming back to the same page saves the round and clears its own text copy only',async()=>{
++ const saved=round(),typed=json(saved);typed.rows[1].title='كمّلت';
++ const w=world(),a=await leave(w,saved,typed);
++ // Leaving twice with the same words keeps one copy.
++ a.on.pageshow({});a.on.pagehide({});assert.equal(w.tab.has(KEY+'round:1'),false);
++ a.on.pageshow({});
++ const other=json(typed);other.rows[1].before=pic(95);
++ a.DB.settled('round',a.DB.stage('round',other,1));assert.equal(a.DB.interrupted(),true);
++ const item=a.DB.stage('round',typed,1);await a.DB.walk({rev:1,data:typed});a.DB.settled('round',item);
++ assert.equal(a.DB.interrupted(),false);
++});
+diff --git a/tests/unreadable.test.cjs b/tests/unreadable.test.cjs
+new file mode 100644
+index 0000000..5a37d44
+--- /dev/null
++++ b/tests/unreadable.test.cjs
+@@ -0,0 +1,128 @@
++'use strict';
++const test=require('node:test'),assert=require('node:assert/strict');
++const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const src=f=>fs.readFileSync(path.join(__dirname,'../public',f+'.js'),'utf8');
++const json=x=>JSON.parse(JSON.stringify(x));
++// Requests may fail one by one. As in a browser, an unhandled failure aborts the whole transaction.
++function disk(start={}){
++ let rows=new Map(Object.entries(start));
++ const bad=new Set();let cut;
++ const base={transaction(){
++  const work=new Map(rows),queue=[];let ended=false;
++  const ask=(k,value)=>{const r={};queue.push(()=>{
++   if(!bad.has(k)){r.result=value();return r.onsuccess?.()}
++   let held=false;r.error=Error('damaged');r.onerror?.({preventDefault(){held=true},stopPropagation(){}});
++   if(!held){tx.error=r.error;ended=true}
++  });return r};
++  const tx={abort(){ended=true},objectStore:()=>({get:k=>ask(k,()=>work.get(k)),count:k=>ask('count',()=>+work.has(k)),
++   put(v,k){queue.push(()=>work.set(k,v))},delete(k){queue.push(()=>work.delete(k))}})};
++  queueMicrotask(()=>{cut?.(tx);while(!ended&&queue.length)queue.shift()();if(ended)tx.onabort();else{rows=work;tx.oncomplete()}});
++  return tx;
++ }};
++ return {bad,rows:()=>rows,cut:f=>{cut=f},open(){const q={result:base};queueMicrotask(()=>q.onsuccess());return q}};
++}
++function page(indexedDB){
++ const ctx=vm.createContext({indexedDB,structuredClone});
++ for(const f of ['calc','materials','flow','visual-core','store'])vm.runInContext(src(f),ctx);
++ return vm.runInContext('({DB,Flow})',ctx);
++}
++const {Flow}=page(disk());
++const item=id=>json(Flow.fresh({id,site:'أ',title:'بند '+id,place:'المجلس',kind:'paint'},9));
++const stored=(entries,extra)=>({book:{rev:3,sites:['أ'],ids:Object.keys(entries)},rev:3,...Object.fromEntries(Object.entries(entries).map(([k,v])=>['entry:'+k,v])),...extra});
++
++test('one damaged entry leaves the rest open, and later saves keep its raw record and its place in the index',async()=>{
++ const {items,...half}=item('half');
++ const wrong={half,other:{...item('x')},text:'نص',hist:{...item('hist'),history:[null]}};
++ const d=disk(stored({a:item('a'),...wrong,gone:item('gone'),b:item('b')}));
++ const raw=json(Object.fromEntries(d.rows()));d.bad.add('entry:gone');
++ const {DB}=page(d);await DB.open();
++ const book=DB.prepare(await DB.load());
++ assert.deepEqual(json(book.entries.map(b=>b.id)),['a','b']);
++ assert.equal(DB.unread,5);
++ const edited={...book.entries[0],title:'معدّل',updated:10};
++ let next={...book,rev:4,entries:[edited,book.entries[1]]};
++ await DB.put(next,book);
++ await DB.put({...next,rev:5,entries:[item('new'),...next.entries]},next);
++ for(const id of [...Object.keys(wrong),'gone'])assert.deepEqual(json(d.rows().get('entry:'+id)),raw['entry:'+id],id);
++ assert.deepEqual([...d.rows().get('book').ids].sort(),['a','b','gone','half','hist','new','other','text']);
++ // The record becomes readable again after the fault clears.
++ d.bad.clear();
++ const later=page(d).DB;await later.open();
++ const again=await later.load();
++ assert.equal(later.unread,4);
++ assert.deepEqual(json(again.entries.map(b=>b.id)).sort(),['a','b','gone','new']);
++ assert.equal(again.entries.find(b=>b.id==='a').title,'معدّل');
++});
++test('a save that forgets the unreadable list still keeps it, and never writes over the raw record',async()=>{
++ const d=disk(stored({a:item('a'),bad:'تالف'}));
++ const {DB}=page(d);await DB.open();
++ const {lost,...book}=await DB.load();
++ await DB.put({...book,rev:4},book);
++ assert.deepEqual([...d.rows().get('book').ids],['a','bad']);
++ await assert.rejects(DB.put({...book,rev:5,entries:[...book.entries,item('bad')]},{...book,rev:4}));
++ assert.equal(d.rows().get('entry:bad'),'تالف');assert.equal(d.rows().get('rev'),4);
++});
++test('restoring a backup over a damaged entry adds one copy and keeps the raw record',async()=>{
++ const d=disk(stored({a:item('a'),bad:'تالف'}));
++ const {DB}=page(d);await DB.open();const book=await DB.load();
++ const file={format:'daftar-field-1',book:{sites:['أ'],entries:[item('a'),item('bad')]}};
++ let n=0;const id=()=>'copy-'+(++n);
++ const p=DB.plan(json(file),book,null),{next,count}=DB.merge(book,p,false,false,id);
++ assert.equal(count,1);await DB.put(next,book);
++ assert.equal(d.rows().get('entry:bad'),'تالف');
++ const back=await DB.load();
++ assert.deepEqual(json(back.entries.map(b=>[b.id,b.importedFrom??''])).sort(),[['a',''],['copy-1','bad']]);
++ assert.equal(DB.merge(back,DB.plan(json(file),back,null),false,false,id).changed,false);
++});
++test('an unreadable note or round draft does not lock the notebook, and new drafts go beside it',async()=>{
++ const round={rev:7,data:{site:'أ',rows:[{before:'صورة'}]}};
++ const d=disk(stored({a:item('a')},{draft:{title:'قديمة'},'draft-rev':4,round11:round}));
++ d.bad.add('draft').add('round11');
++ const {DB}=page(d);await DB.open();
++ assert.equal((await DB.load()).entries.length,1);
++ assert.equal(await DB.read('draft'),undefined);assert.equal(await DB.read('round11'),undefined);
++ assert.equal(DB.unread,2);
++ await DB.draft({title:'جديدة'});await DB.walk({rev:0,data:{site:'ب',rows:[]}});
++ const again=page(d).DB;await again.open();
++ assert.equal((await again.read('draft')).title,'جديدة');assert.equal((await again.read('round11')).data.site,'ب');
++ await again.draft(null);await again.walk({rev:1,data:null});
++ assert.equal(d.rows().get('draft').title,'قديمة');assert.deepEqual(d.rows().get('round11'),round);
++ // Readable again: the old draft returns once the newer one is finished.
++ d.bad.clear();const last=page(d).DB;await last.open();
++ assert.equal((await last.read('draft')).title,'قديمة');
++ assert.deepEqual(json(await last.read('round11')),round);assert.equal(last.unread,0);
++ await last.walk({rev:7,data:null});assert.equal(d.rows().get('round11').data,null);
++});
++test('a stock ledger that cannot be read is not replaced by a new one',async()=>{
++ const d=disk(stored({a:item('a')},{materials:{events:[1],docs:[]}}));d.bad.add('materials');
++ const {DB}=page(d);await DB.open();const book=await DB.load();
++ assert.equal(book.entries.length,1);assert.equal(DB.unread,1);
++ await DB.put({...book,rev:4},book);
++ await assert.rejects(DB.put({...book,rev:5,materials:{events:[],docs:[]}},{...book,rev:4}),/المخزن/);
++ assert.deepEqual(d.rows().get('materials').events,[1]);
++});
++test('leaving during the read is not taken for damage',async()=>{
++ const d=disk(stored({a:item('a')},{draft:{title:'أ'}}));
++ const {DB}=page(d);await DB.open();
++ // Browsers fail every open request before the abort event.
++ for(const k of ['draft','entry:a','materials'])d.bad.add(k);
++ d.cut(tx=>{tx.oncomplete=()=>tx.onabort()});
++ await assert.rejects(DB.read('draft'));await assert.rejects(DB.load());
++ d.cut(null);d.bad.clear();assert.equal(DB.unread,0);
++ await DB.draft({title:'ب'});assert.equal(d.rows().get('draft').title,'ب');assert.equal(d.rows().has('draft-2'),false);
++});
++test('the notice gives the count in Arabic and stays quiet when all is readable',()=>{
++ const els={},ctx=vm.createContext({document:{querySelector:s=>els[s]??={}}});
++ vm.runInContext(src('ui')+';storageOK=true;const DB={unread:2,interrupted:()=>false,copies:()=>[]};nav()',ctx);
++ assert.match(els['#bar'].innerHTML,/role="alert".*ما قدرنا نقرأ.*2/);
++ vm.runInContext('DB.unread=0;nav()',ctx);assert.equal(els['#bar'].innerHTML,'');
++ vm.runInContext('DB.unread=2;activeDemo=true;nav()',ctx);assert.doesNotMatch(els['#bar'].innerHTML,/نقرأ/);
++});
++test('a round or draft of the wrong shape is kept aside too',async()=>{
++ for(const raw of ['نص',{rev:2},{rev:2,data:{rows:'x'}},{rev:2,data:{rows:[null]}}]){
++  const d=disk({round11:raw,draft:[1]}),{DB}=page(d);await DB.open();
++  assert.equal(await DB.read('round11'),undefined);assert.equal(await DB.read('draft'),undefined);assert.equal(DB.unread,2);
++  await DB.walk({rev:0,data:{site:'أ',rows:[]}});await DB.draft({title:'أ'});
++  assert.deepEqual(d.rows().get('round11'),raw);assert.deepEqual(d.rows().get('draft'),[1]);
++ }
++});
