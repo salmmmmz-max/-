@@ -40,7 +40,7 @@
     (p.orders.some(x=>x.kind==='thinner')?'المواد الرئيسية والثينر.':'المواد الرئيسية فقط.')+' يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // Once a site has an approved order or logged stock, only what is still missing is a request.
- const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site));
+ const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site||e.siteVariants?.some(v=>v.site===p.site)));
  // events: pass the stock log to export the additional order instead of the first draft.
  function csv(p,demo=false,date='',events=null){
   // With a stock log the real balance decides. The stock typed in the takeoff can be old.
@@ -134,7 +134,7 @@
   const info=collect(list,siteName);
   const demo=typeof activeDemo!=='undefined'&&activeDemo;
   // Material left in the store outlives the items it was bought for.
-  const stores=keeps()?[...new Set(saved().events.map(e=>e.site))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
+  const stores=keeps()?[...new Set(saved().events.flatMap(e=>[e.site,...(e.siteVariants||[]).map(v=>v.site)]))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
   const shelves=stores.length?'<p>مواقع ما فيها شغل مفتوح ولها مخزن مسجّل</p>'+stores.map((s,i)=>btn('s11shelf','مخزن '+s,'box','pale full',i)).join(''):'';
   if(!info.site){
    const pick=info.sites.map((s,i)=>btn('s11site',s,'site','pale full',i)).join('');
@@ -241,7 +241,7 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
-  const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
+  const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount||x.siteConflict)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
@@ -252,10 +252,10 @@
    ${batches.map((list,i)=>`<section class="alert"><b>حركات من نسخة ثانية تخالف سجلك</b><p>هالحركات ما دخلت رصيدك. راجع اللي صار فعلًا ثم قرّر.</p>
     ${list.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}<small>${e.type==='settle'?(e.use==='count'?'قرارها: محسوبة':'قرارها: غير محسوبة')+' · ':''}${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}
     <div class="row wrapline">${btn('s11take','خذها من النسخة','check','pale small',i)}${btn('s11keep','خل سجلي مثل ما هو','x','quiet small',i)}</div></section>`).join('')}
-   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>${x.recount?'الرصيد معلّق':'موجود '+E(format(x.onHand))+' '+x.unit}</b></div>
+   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>${x.recount||x.siteConflict?'الرصيد معلّق':'موجود '+E(format(x.onHand))+' '+x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
-    <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust',x.recount?'إعادة الجرد':'جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
+    <div class="row wrapline">${x.siteConflict?'':`${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust',x.recount?'إعادة الجرد':'جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}`}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
    ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])}${e.countHold?' (فرق مستبعد)':e.resolves?' (إعادة عدّ)':''} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
    ${settled.length?`<details><summary>حركات قرّرت عليها · ${settled.length}</summary>${settled.map(({e,use},i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${use==='count'?'محسوبة':'غير محسوبة'} · ${E(when(e.at))}</small>${e.type==='receive'?btn('s11flip',use==='count'?'لا تحسبها':'احسبها','edit','quiet small',i):''}</div>`).join('')}</details>`:''}
    ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(marked(sent))}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}

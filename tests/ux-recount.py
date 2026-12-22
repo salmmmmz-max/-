@@ -133,9 +133,73 @@ def parallel_delivery(browser,device,reverse):
     print('Concurrent receipt, reverse',reverse,'held, recounted 12, issue 13 blocked, CSV shortage 1, B 21',flush=True)
     p.context.close()
 
+def site_conflict(browser,device,reverse):
+    p=prepared(browser,device)
+    east,old=p.evaluate("""()=>{
+      const key=Materials.key('paint','أبيض');
+      const base={id:'receipt',type:'receive',key,site:'أ',qty:10,at:1};
+      const initial={docs:[],events:[base,{...base,id:'other',site:'ب',qty:21}]};
+      const file=(site,materials)=>({format:'daftar-field-1',book:{entries:[],sites:[site,'ب'],materials}});
+      return [file('الشرقي',Materials.renameSite(initial,'أ','الشرقي')),
+        file('أ',{docs:[],events:Materials.record(initial.events,{...base,id:'out',type:'issue',qty:6,at:2}).events})];
+    }""")
+    local,other=(old,east) if reverse else (east,old)
+    restore(p,local,'بنضيف')
+    for _ in range(2):
+        restore(p,other,'تعارض موقع الحركة')
+        p.reload()
+        p.wait_for_selector('[data-a=quick11]')
+        assert p.evaluate('storageOK')
+        for site in ['الشرقي','أ']:
+            result=p.evaluate("""site=>{
+              const e=book().materials.events,key=Materials.key('paint','أبيض');
+              const item=Flow.fresh({id:'wall',site,place:'غرفة',title:'حائط',kind:'paint'},2);
+              item.items=[{name:'أبيض',kind:'paint',coats:2,coverage:5,pack:16,rows:[{l:5,w:6.5}]}];
+              const shelf=s=>Materials.ledger(e,s).materials[key];
+              const spend=s=>Materials.record(e,{id:'test',site:s,type:'issue',qty:9,at:3,key}).ok;
+              return [e.length,shelf(site).onHand,spend(site),shelf('ب').onHand,spend('ب'),
+                Supply11.csv(Materials.plan([item],site),false,'',e)];
+            }""",site)
+            assert result==[3,None,False,21,True,''],result
+    p.evaluate("Supply11.stock(all(),'الشرقي')")
+    assert 'تعارض موقع الحركة' in p.locator('#form').inner_text()
+    assert not p.locator('[data-a=s11issue],[data-a=s11adjust]').count()
+    p.context.close()
+    print('Site rename, reverse',reverse,'both held after two offline restores, issue 9 and CSV blocked, B 21 usable',flush=True)
+
+def verified_name(browser,device):
+    p=prepared(browser,device)
+    first,second=p.evaluate("""()=>{
+      const key=Materials.key('paint','أبيض');
+      const base={id:'same',type:'receive',key,site:'الشرقي',qty:10,at:1};
+      const file=(site,events)=>({format:'daftar-field-1',book:{entries:[],sites:[site],materials:{docs:[],events}}});
+      return [file('الشرقي',[base]),file('أ',[{...base,site:'أ'},{...base,site:'أ',id:'i',type:'issue',qty:6,at:2}])];
+    }""")
+    restore(p,first,'بنضيف')
+    p.locator('[data-a=nav][data-v=site]').first.click()
+    p.locator('[data-a=rename][data-v="الشرقي"]').click()
+    p.locator('#form [name=site]').fill('أ')
+    submit(p)
+    p.wait_for_function("book().materials.events[0].site==='أ'")
+    p.reload()
+    for _ in range(2):
+        restore(p,second,'بنضيف')
+        p.reload()
+        p.wait_for_selector('[data-a=quick11]')
+        assert p.evaluate("""()=>{
+          const e=book().materials.events,key=Materials.key('paint','أبيض');
+          return e.length===2&&Materials.ledger(e,'أ').materials[key].onHand===4&&
+            !Materials.record(e,{id:'over',site:'أ',type:'issue',qty:9,at:3,key}).ok;
+        }""")
+    print('Explicit rename on original before restore: 10 minus 6 leaves 4, issue 9 refused twice offline',flush=True)
+    p.context.close()
+
 with sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('WebKit',browser.version,flush=True)
+    verified_name(browser,pw.devices["iPhone 15"])
+    for reverse in [False,True]:
+        site_conflict(browser,pw.devices["iPhone 15"],reverse)
     for reverse in [False,True]:
         parallel_delivery(browser,pw.devices["iPhone 15"],reverse)
     for a,b,actual in [(12,12,12),(8,8,8),(12,8,10),(8,12,0)]:

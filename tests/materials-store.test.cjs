@@ -147,3 +147,49 @@ test('a parallel movement may already be in the physical count, including a reco
   }
  }
 });
+test('a shared movement moved to another site locks both identities across restore and backup',()=>{
+ const start={events:[delivery,movement('B','receive',21,2,{site:'ب'})],docs:[]};
+ const east={...book,sites:['الشرقي','ب'],entries:[],materials:M.renameSite(start,'أ','الشرقي')};
+ const old={...book,sites:['أ','ب'],entries:[],materials:{...start,events:[...start.events,movement('use','issue',6,3)]}};
+ const spend=(s,site)=>M.record(s.events,movement('over','issue',9,4,{site})).ok;
+ for(const [x,y] of [[east,old],[old,east]]){
+  let merged=receiveFile(x,y).next;
+  for(const other of [y,x,y]){
+   const s=merged.materials;
+   for(const site of ['الشرقي','أ']){
+    assert.equal(spend(s,site),false);
+    const shelf=M.ledger(s.events,site).materials[shelfKey];
+    assert.equal(shelf.onHand,null);assert.ok(shelf.siteConflict);
+    assert.equal(M.purchase(M.plan([{...entry,site}],site),s.events).ok,false);
+    assert.equal(M.request({...entry,site},s.events).text,'');
+    assert.equal(M.recount(s.events,movement('new','adjust',10,5,{site,note:'عد'})).ok,false);
+   }
+   assert.equal(s.events.length,3);assert.equal(s.events.find(e=>e.id==='use').qty,6);
+   assert.equal(M.ledger(s.events,'ب').materials[shelfKey].onHand,21);
+   assert.equal(spend(s,'ب'),true);
+   assert.equal(receiveFile(merged,other).changed,false);
+   merged=receiveFile(empty,json(merged)).next;
+  }
+ }
+ const aligned={...east,sites:old.sites,materials:M.renameSite(east.materials,'الشرقي','أ')};
+ for(const [x,y] of [[aligned,old],[old,aligned]]){
+  const s=receiveFile(x,y).next.materials;
+  assert.equal(balance(s).onHand,4);assert.equal(spend(s,'أ'),false);
+ }
+ const separate=M.mergeState(start,{docs:[],events:[{...delivery,id:'different',site:'أ '}]});
+ assert.equal(balance(separate.state).onHand,10);
+});
+test('a site hold persists even when both names exist and no event is added',()=>{
+ const local={...book,sites:['أ','الشرقي'],materials:{events:[delivery],docs:[]}};
+ const there={...local,materials:M.renameSite(local.materials,'أ','الشرقي')};
+ const plan=DB.plan(file(there),local,null);
+ assert.equal(plan.stock.added,0);
+ assert.equal(plan.stock.siteConflicts.length,1);
+ const r=receiveFile(local,there);
+ assert.ok(r.changed);
+ assert.deepEqual(json(r.next.materials.events[0].siteVariants),json(there.materials.events));
+ assert.equal(balance(r.next.materials).onHand,null);
+ assert.equal(receiveFile(json(r.next),there).changed,false);
+ const bad=json(r.next);bad.materials.events[0].siteVariants[0].id='unrelated';
+ assert.equal(DB.validate(file(bad)),false);
+});

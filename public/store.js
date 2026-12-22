@@ -488,7 +488,7 @@ const DB=(()=>{
   const next={...book,...(p.partialSource?{partialSource:true}:{}),sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
   const recover=p.draftMode==='restore'?p.d:null;
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
-  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!!p.stock.countChanged||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
+  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!!p.stock.siteChanged||!!p.stock.countChanged||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
  return {dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

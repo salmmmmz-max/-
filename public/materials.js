@@ -162,6 +162,8 @@
  const wholePacks=(qty,pack)=>{const n=Math.round(qty/pack);return near([n*pack])===near([qty])?n:null};
  const fields=['id','at','site','key','type','qty','ref','order','note','use'];
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''))&&JSON.stringify(a.resolves)===JSON.stringify(b.resolves);
+ const siteMessage='تعارض موقع الحركة · الصرف والطلب متوقفان. راجع النسختين الأصليتين ووحّد الاسم قبل الدمج فقط إذا كان المخزن واحدًا.';
+ const identities=e=>[e,...(e.siteVariants||[])];
  const recountMessage='تعارض جرد · أعد عدّ المادة وسجّل الموجود الفعلي قبل الصرف أو الطلب.';
  const needsCount=list=>{
   const closed=new Set(list.filter(e=>!e.countHold&&e.resolves).flatMap(e=>e.resolves));
@@ -189,6 +191,16 @@
   if(e.type==='cancel'&&!e.order)return fail('حدّد الطلب اللي تلغي باقيه.');
   if(e.type==='settle'?!['count','skip'].includes(e.use)||blank(e.ref):e.use!=null)return fail('حدّد القرار على الحركة المعلّقة.');
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
+  if(e.siteVariants!==undefined){
+   if(!Array.isArray(e.siteVariants)||!e.siteVariants.length)return fail(siteMessage);
+   out.siteVariants=[];
+   for(const v of e.siteVariants){
+    if(v?.id!==e.id||v.siteVariants!==undefined)return fail(siteMessage);
+    const other=readEvent(v);
+    if(!other.ok)return fail(siteMessage);
+    out.siteVariants.push(other.event);
+   }
+  }
   if(e.countHold)out.countHold=true;
   if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
@@ -273,6 +285,13 @@
   const held=parts.held.filter(e=>e.site===site).map(e=>e.id),settled=parts.settled.filter(e=>e.site===site).map(({id,use})=>({id,use}));
   try{for(const k of new Set(mine.map(e=>e.key)))materials[k]=balance(k,mine.filter(e=>e.key===k))}
   catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held,settled});throw e}
+  // A missing movement on the alternate shelf must not look like an empty,
+  // untracked shelf. Keep both identities locked even after a fresh import.
+  for(const e of u.events)if(e.siteVariants)for(const v of identities(e))if(v.site===site){
+   const b=materials[v.key]??=balance(v.key,[]);
+   if(!b.siteConflict)b.warnings.push({code:'site',text:siteMessage});
+   b.siteConflict=true;b.onHand=null;
+  }
   return {ok:true,error:'',site,materials,conflicts:u.conflicts,invalid,held,settled};
  }
  const empty=k=>balance(k,[]);
@@ -281,6 +300,7 @@
  // difference is still a meaningful confirmation of the physical balance.
  function recount(events,raw){
   const l=ledger(events,raw.site),b=l.materials?.[raw.key];
+  if(b?.siteConflict)return fail(siteMessage);
   if(!l.ok||!b?.recount)return fail('تغيّر الجرد. افتح المخزن من جديد.');
   const actual=Q.num(raw.qty);
   if(blank(raw.qty)||unclear(raw.qty)||!Number.isFinite(actual)||actual<0)return fail('اكتب العدد الفعلي أو صفر.');
@@ -297,6 +317,7 @@
   const now=ledger(events,e.site);
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
+  if(b.siteConflict||e.siteVariants)return fail(siteMessage);
   if(e.countHold||!fresh&&e.resolves||b.recount&&!fresh&&['issue','return-supplier','adjust','order'].includes(e.type))return fail(recountMessage);
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
   if(e.type==='settle'){
@@ -379,6 +400,23 @@
    }
   }
   const u=join();
+  // A shared id in different warehouses is evidence of a conflict, never
+  // authority to move inventory. Store the alternate records outside totals.
+  const sources=new Map();
+  for(const e of good){
+   if(!sources.has(e.id))sources.set(e.id,[]);
+   sources.get(e.id).push(e);
+  }
+  let siteChanged=false;
+  u.events=u.events.map(e=>{
+   const variants=(e.siteVariants||[]).slice();
+   for(const incoming of sources.get(e.id)||[])for(const v of identities(incoming)){
+    if(v.site===e.site&&v.key===e.key||variants.some(x=>same(x,v)))continue;
+    const {siteVariants,...snapshot}=v;
+    variants.push(snapshot);siteChanged=true;
+   }
+   return variants.length?{...e,siteVariants:variants}:e;
+  });
   // A count can include a shipment recorded only on the other device. Compare all
   // stock changes, ignoring device clocks. Suspend only adjustments, never receipts
   // or a shared prefix. Replaying either subset cannot start another fork.
@@ -393,7 +431,7 @@
    for(const id of [...left,...right])heldIds.add(id);
   }
   u.events=u.events.map(e=>e.type==='adjust'&&heldIds.has(e.id)&&!e.countHold?{...e,countHold:true}:e);
-  return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
+  return {events:u.events,siteChanged,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
    pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
  }
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
@@ -409,6 +447,7 @@
    const b=l.materials[k]||empty(k),kind=list[0].kind,rows=list.flatMap(x=>x.rows),packs=[...new Set(list.map(x=>x.r.pack))];
    // The pack only matters for rounding, need is summed in the base unit.
    const base=qs=>kind==='thinner'?qs:qs.map(q=>({...q,pack:rows[0].q.pack}));
+   if(b.siteConflict)return fail(b.name+' · '+siteMessage);
    if(b.recount)return fail(b.name+' · '+recountMessage);
    const open=[],credit=[],over=[];
    let used=0;
@@ -587,7 +626,8 @@
    .map(([e])=>({site:e.site,key:e.key}));
   const wasHeld=new Set(a.events.filter(e=>e.countHold).map(e=>e.id));
   const countChanged=m.events.some(e=>e.countHold&&!wasHeld.has(e.id));
-  return {state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions,recounts,countChanged};
+  const siteConflicts=m.events.filter(e=>e.siteVariants).map(e=>identities(e).map(v=>v.site+' · '+parseKey(v.key).name));
+  return {siteConflicts,siteChanged:m.siteChanged,state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions,recounts,countChanged};
  }
  // Movements set aside by a restore. take=true records them under the normal rules, all or nothing;
  // take=false keeps the local record.
@@ -718,6 +758,7 @@
  }
  // What the latest version of an approved document actually ordered.
  function orderedText(doc,events,date=''){
+  if(events.some(e=>e.siteVariants&&identities(e).some(v=>v.site===doc.site)))return '';
   const tag=doc.id+'#'+doc.version;
   return supplierText(doc.site,events.filter(e=>e.type==='order'&&e.ref===tag&&e.site===doc.site).map(e=>({key:e.key,name:parseKey(e.key).name,qty:e.qty})),doc.lines,date);
  }
@@ -732,6 +773,7 @@
     const k=key(kind,name);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(q);
    }
   }
+  if([...byKey.keys()].some(k=>l.materials?.[k]?.siteConflict))return {lines:[],held:[siteMessage],text:''};
   if([...byKey.keys()].some(k=>l.materials?.[k]?.recount))return {lines:[],held:[recountMessage],text:''};
   const lines=[...byKey].map(([k,qs])=>{
    const {kind,name}=parseKey(k),r=quantity(kind,kind==='thinner'?qs:qs.map(q=>({...q,pack:qs[0].pack}))),stock=l.ok&&l.materials[k];
