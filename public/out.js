@@ -116,17 +116,64 @@ async function printBook(list,title){
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
  await Promise.allSettled($$('#paper img').map(x=>x.decode()));window.print();
 }
-// Preserve the single-file restore format without joining every JPEG into
-// one JS string. Each entry becomes its own immutable blob part.
-function backupBlob({book,...rest}){
- const {entries,...meta}=book;
- const pieces=[JSON.stringify(rest).slice(0,-1),',"book":',JSON.stringify(meta).slice(0,-1),',"entries":['];
- for(const [i,entry] of entries.entries()){
-  if(i)pieces.push(',');
-  pieces.push(new Blob([JSON.stringify(entry)]));
+// Keep the original single JSON file. The envelope and each entry/round row
+// are written separately, so the photos never have to share one JS string.
+function backupCounts({book,round,draft}){
+ return [book.entries.length,round?.rows.length??-1,draft?1:0,book.materials?.events.length||0,book.materials?.docs.length||0];
+}
+function backupBlob(obj){
+ const {book,round,...rest}=obj,{entries,...meta}=book;
+ const parts=[JSON.stringify({...rest,counts:backupCounts(obj)}).slice(0,-1)];
+ function records(name,fields,rows){
+  const prefix=JSON.stringify(fields).slice(0,-1);
+  parts.push(',"'+name+'":',prefix,prefix.length>1?',':'',name==='book'?'"entries":[':'"rows":[');
+  for(const [i,row] of rows.entries()){
+   if(i)parts.push(',');
+   parts.push(new Blob([JSON.stringify(row)]));
+  }
+  parts.push(']}');
  }
- pieces.push(']}}');
- return new Blob(pieces,{type:'application/json'});
+ if(round){const {rows,...fields}=round;records('round',fields,rows)}
+ else if(round===null)parts.push(',"round":null');
+ records('book',meta,entries);
+ parts.push('}');
+ return new Blob(parts,{type:'application/json'});
+}
+// Index quoted tokens (keys included) instead of materializing file.text().
+// Native JSON.parse checks every token and the entire remaining grammar.
+// Indices are generated for ALL strings, so user values cannot spoof a reference.
+async function readBackup(file,chunkSize=512*1024){
+ const decoder=new TextDecoder('utf-8',{fatal:true}),strings=[],syntax=[];
+ let token=null,escaped=false;
+ for(let pos=0;pos<file.size;pos+=chunkSize){
+  const end=Math.min(pos+chunkSize,file.size);
+  const text=decoder.decode(await file.slice(pos,end).arrayBuffer(),{stream:end<file.size});
+  let start=0;
+  for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(escaped){escaped=false;continue}
+   if(token!==null&&c==='\\'){escaped=true;continue}
+   if(c!=='"')continue;
+   if(token===null){
+    syntax.push(text.slice(start,i));
+    token=[];start=i;
+   }else{
+    token.push(text.slice(start,i+1));
+    syntax.push('"'+strings.length+'"');
+    strings.push(JSON.parse(token.join('')));
+    token=null;start=i+1;
+   }
+  }
+  (token||syntax).push(text.slice(start));
+ }
+ if(token!==null)throw Error('Incomplete string');
+ const raw=JSON.parse(syntax.join(''),(_,v)=>{
+  if(typeof v==='string')return strings[v];
+  if(!v||typeof v!=='object'||Array.isArray(v))return v;
+  return Object.fromEntries(Object.entries(v).map(([k,x])=>[strings[k],x]));
+ });
+ if(Object.hasOwn(raw,'counts')&&JSON.stringify(raw.counts)!==JSON.stringify(backupCounts(raw)))throw Error('Incomplete backup');
+ return raw;
 }
 function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
@@ -137,7 +184,10 @@ function backup(){
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
  const dates=DB.dateWarning(obj.book,obj.draft,obj.round);
  if(dates&&!confirm(dates+' تصدّر النسخة بالقيم الأصلية؟'))return;
- fileLink(backupBlob(obj),(partial||real.partialSource?'Daftar-partial-':'Daftar-')+today()+'.json');
+ let file;
+ try{file=backupBlob(obj)}catch{return warn('تعذّر تجهيز الملف. احتفظ بأصل الدفتر على هذا الجهاز.')}
+ if(file.size>256*1024*1024&&!confirm('النسخة كبيرة وقد لا تكفي ذاكرة الجهاز لاسترجاعها. احتفظ بالأصل واختبر الاسترجاع على جهاز منفصل قبل المسح. تتابع التصدير؟'))return;
+ fileLink(file,(partial||real.partialSource?'Daftar-partial-':'Daftar-')+today()+'.json');
  toast(partial||real.partialSource?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
@@ -274,6 +324,6 @@ function prefs(){
  });
  if($('#importer'))$('#importer').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{restore(JSON.parse(await f.text()))}catch{warn('تعذّرت قراءة ملف النسخة.')}
+  try{restore(await readBackup(f))}catch{warn('تعذّرت قراءة النسخة كاملة. لم تُسترجع بيانات. احتفظ بالأصل وتحقق من الملف ومساحة الجهاز.')}
  };
 }
