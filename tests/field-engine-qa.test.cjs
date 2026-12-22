@@ -154,11 +154,12 @@ test('C8 a failed upgrade leaves the installed version complete, a retry moves a
  let blocked='https://x/field10.js';const on={};
  const res=url=>({ok:true,redirected:false,headers:{get:()=>''},clone:()=>({text:async()=>'sheetTitle'}),url});
  const self={registration:{scope:'https://x/'},location:{origin:'https://x'},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
- vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),Response,
+ vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),clearTimeout,AbortController,Response,
   fetch:async u=>{if(u===blocked)throw Error('offline');return res(u)}}));
  const fire=n=>{let p;on[n]({waitUntil:x=>p=x});return p};
  await assert.rejects(fire('install'));
  assert.deepEqual([...stores.get(D11).values()],['old','old']);
+ assert.deepEqual([...stores.keys()].filter(n=>n!=='daftar-vision-1'),[D11]);   // the half update gives its room back
  blocked='';await fire('install');await fire('activate');
  assert.equal(stores.has(D11),false);
  const shell=[...stores].find(([n])=>n!=='daftar-vision-1')[1];
@@ -514,6 +515,16 @@ test('C31 a restored copy can be ordered once its original is gone, never next t
  assert.deepEqual(need([o,c]),[20]);assert.deepEqual(need([c]),[20]);assert.deepEqual(need([{...o,trashed:5},c]),[20]);
  assert.deepEqual(need([{...o,state:'accepted'},c]),[]);assert.deepEqual(need([c,{...c,id:'c2'}]),[]);assert.deepEqual(need([{...wall('d',50),recoveredDraft:true}]),[]);
  const a=approve(plan([o]));assert.equal(M.impact(a.doc,[o,c]).affected,false);assert.deepEqual(M.impact(a.doc,[c]).lines[0].changes.map(x=>x.type),['deleted','added']);
+});
+test('C31 the original or a second copy coming back after approval is never added to the approved copy',()=>{
+ const pipe=(id,l,x)=>({...entry(id,{kind:'length',name:'أنبوب',rows:[{l}]}),...x}),o=pipe('o',5,{trashed:9}),c=pipe('c',7,{importedFrom:'o'});
+ const a=approve(plan([o,c])),doc=JSON.parse(JSON.stringify(a.doc)),events=JSON.parse(JSON.stringify(a.state.events));
+ assert.equal(M.impact(doc,[o,c]).affected,false);
+ const back=[{...o,trashed:0},c],x=M.impact(doc,back).lines[0],b=M.purchase(plan(back),events).lines[0];
+ assert.deepEqual([x.newNeed,x.newOrdered,x.changes.map(y=>y.type)],[5,5,['held','added']]);assert.deepEqual([b.need,b.onOrder,b.qty],[5,7,0]);
+ const two=[o,c,{...c,id:'c2'}],y=M.impact(doc,two).lines[0];
+ assert.deepEqual([y.newNeed,y.newOrdered,y.changes.map(z=>z.type)],[null,null,['invalid']]);assert.equal(plan(two).lines.length,0);assert.equal(plan(two).issues.length,2);
+ assert.deepEqual([doc.lines[0].ordered,events.map(e=>[e.type,e.qty])],[7,[['order',7]]]);assert.deepEqual(M.leftOut(doc,back),{});
 });
 test('C32 the quantity stays after a Latin product name in the copied texts',()=>{
  const pipe=[entry(1,{kind:'length',name:'PVC 110',rows:[{l:25}],pack:6})],p=plan(pipe),a=approve(p);
