@@ -86,8 +86,9 @@
  #app .hero h1{margin:0 0 9px;font-size:1.22rem;overflow-wrap:anywhere;max-width:75%}
  #app .hero .date{white-space:normal;flex-wrap:wrap}
  #app .hero .villa{opacity:.32;width:36%}
- #app .hero .quick{display:flex;width:100%;gap:5px}
- #app .quick .btn{flex:1 1 78px;line-height:1.5;padding:6px 4px;font-size:.86rem;gap:4px}
+ #app .hero .quick{display:flex;flex-direction:row;width:100%;gap:5px}
+ #app .quick .btn{flex:1 1 0;line-height:1.3;padding:6px 4px;font-size:.86rem;gap:4px}
+ #app .quick .btn svg{display:none}
  #app .quick .ghost{background:#104e50;color:white}
  #app .section:has(#scope){margin:4px 0 8px;flex-wrap:wrap}
  #app .entry{grid-template-columns:auto minmax(0,1fr);gap:6px 10px;text-align:start}
@@ -108,6 +109,8 @@
  #app:has(#urgentRow:not(:empty)) .heroContent{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}
  #app:has(#urgentRow:not(:empty)) .hero h1{margin:0;font-size:1.05rem}
  #app:has(#urgentRow:not(:empty)) .date{font-size:.75rem}
- #urgentRow .entry{padding-block:10px}
- #urgentRow .entry .who{gap:0 10px}
+ #urgentRow .entry{padding-block:9px;line-height:1.4}
+ #app>.fieldStatus{padding:5px 0;line-height:1.4}
+ #app .heroContent{padding:9px}
+ #urgentRow .entry .who{gap:0 10px;line-height:1.4}
 }

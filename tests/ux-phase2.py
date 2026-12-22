@@ -17,7 +17,7 @@ def measure(browser, device, width, height, after):
     variant = 'after' if after else 'before'
     device = dict(device, viewport=dict(width=width, height=height), device_scale_factor=1)
     p = prepared(browser, device)
-    p.context.set_offline(True)
+    # prepared() closes the origin before reload. WebKit network emulation also blocks blob: images.
     p.wait_for_function('shellReady')
     p.evaluate("""async () => {
       const entries=Array.from({length:7},(_,i)=>Flow.fresh({
@@ -39,7 +39,12 @@ def measure(browser, device, width, height, after):
         info = p.evaluate("""() => {
           const b=document.querySelector('.entry'),r=b.getBoundingClientRect();
           const nav=document.querySelector('nav').getBoundingClientRect();
-          return {top:r.top,bottom:r.bottom,limit:nav.top,text:b.innerText,
+          const q=document.querySelector('.hero .quick'),buttons=[...q.querySelectorAll('button')].map(e=>e.getBoundingClientRect());
+          const who=b.querySelector('.who').getBoundingClientRect();
+          return {direction:getComputedStyle(q).flexDirection,who:who.bottom,
+            sizes:buttons.map(x=>[x.width,x.height]),
+            overlap:buttons.some((a,i)=>buttons.slice(i+1).some(d=>a.left<d.right&&a.right>d.left&&a.top<d.bottom&&a.bottom>d.top)),
+            top:r.top,bottom:r.bottom,limit:nav.top,text:b.innerText,
             overflow:document.documentElement.scrollWidth-innerWidth,
             short:[...document.querySelectorAll('#app button,#top button')].filter(e=>e.offsetWidth&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.dataset.a)}
         }""")
@@ -47,8 +52,10 @@ def measure(browser, device, width, height, after):
         if after:
             assert all(x in info['text'] for x in ['المطبخ','فني الكهرباء','استدعِ المختص'])
             assert info['overflow'] <= 1
-            if scale == 100:
-                assert info['bottom'] <= info['limit']
+            assert info['direction']=='row' and len(info['sizes'])==3
+            assert not info['overlap'] and not info['short']
+            assert min(min(x) for x in info['sizes'])>=44
+            assert 0<info['who']<=info['bottom']<=info['limit'],info
     p.evaluate("document.documentElement.style.fontSize='100%'")
     p.locator('#scope').select_option('أ')
     p.evaluate("window.uxTaps=0;document.addEventListener('click',e=>{if(e.target.closest('button'))window.uxTaps++},true)")
@@ -124,3 +131,6 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     finally:
         os.chdir(root)
         b.close()
+
+# Include the restored-site regression in the same CI invocation.
+run_path('tests/ux-sites.py')

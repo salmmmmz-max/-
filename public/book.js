@@ -42,7 +42,7 @@ function newEntry(old,visual=false){
   if(!locked){const s=field('site').value,p=field('place').value;
    const probe=reader?.merged({id:old?.id,created:old?.created,site:s,place:p,importedFrom:old?.importedFrom})||{};
    $('#prior').innerHTML=Revisit.notice(probe,Revisit.history(probe,all()),true);
-   $('#places').innerHTML=[...new Set(all().filter(b=>norm(b.site)===norm(s)).map(b=>b.place))].map(x=>option(x,x)).join('')}
+   $('#places').innerHTML=[...new Set(all().filter(b=>b.site===s).map(b=>b.place))].map(x=>option(x,x)).join('')}
  };
  modal(visual?'تشخيص بالصورة':old?'تعديل الملاحظة':'ملاحظة جديدة',`<div class="scanIntro" ${photo?'hidden':''} id="scanIntro"><b>صوّر المشكلة والدفتر يفحصها تلقائيًا</b><small>من مكان آمن، خلّ المشكلة واضحة ومعها جزء من محيطها. ما تحتاج تختار نوع الشغل أو تحدّد مكان العطل.</small><small class="safetyLine">إذا فيه خطر مباشر، ابتعد واتصل بطوارئ قطر 999. لا تنتظر التصوير.</small>${visual?Scan.catalog():''}${visual?`<div class="checkZone">${check('pairNow','خذ الرأي الثاني تلقائيًا لهالصورة')}<small>يرسل 768 رقم تصف ملامحها لخادم الدفتر، بدون اسم الموقع أو الصورة. إذا ما فيه نت يظل فحص الجهاز.</small></div>`:''}${visual&&!activeDemo&&!old&&draft?'<p class="alert">فتحت مسوّدتك الحالية. كمّلها قبل بدء ملاحظة ثانية.</p>':''}</div><div id="photoSlot">${slot()}</div><div id="reading" aria-live="polite"></div>
  ${old?.roundReview?'<section class="advise"><b>راجع نص الجولة قبل التكليف</b><p>'+E(old.roundRaw)+'</p>'+check('rConfirmed','تأكدت من وصف البند ومكانه بعد المراجعة')+'</section>':''}
@@ -57,7 +57,8 @@ function newEntry(old,visual=false){
    if(!v.title&&!photo)return warn('اكتب الملاحظة أو أرفق صورة.');
    if(locked){v.site=old.site;v.place=old.place}
    if(!v.site)return warn('اكتب اسم الموقع.');
-   v.site=book().sites.find(x=>norm(x)===norm(v.site))||v.site;
+   if(!book().sites.includes(v.site)&&book().sites.some(x=>norm(x)===norm(v.site)))
+    return warn('فيه موقع باسم مشابه. اختر اسم الموقع المطابق من القائمة.');
    v.title=v.title||'معاينة بالصور';v.before=photo;reader.merged(v);
    if(old?.recoveredDraft){
     if(!v.place||!v.title.trim())return warn('راجع وصف المسوّدة المسترجعة ومكانها قبل حفظ البند.');

@@ -1,0 +1,65 @@
+"""WebKit, server shut down before import. No real photos or site data."""
+import base64
+from runpy import run_path
+
+globals().update(run_path('tests/field-offline.py'))
+
+
+def case(browser, device, local, incoming, selected):
+    p = prepared(browser, device)
+    image = io.BytesIO()
+    Image.new('RGB', (48, 48), 'orange').save(image, 'JPEG')
+    pic = 'data:image/jpeg;base64,' + base64.b64encode(image.getvalue()).decode()
+    original, other = p.evaluate("""([local, incoming, pic])=>{
+      function file(site,id,qty) {
+        const b=Flow.fresh({id,site,title:'صبغ',kind:'paint',place:'المجلس'},3);
+        const assigned=Flow.move(b,{type:'assign',who:'فني',criterion:'مراجعة'},4).item;
+        const item=Flow.move(assigned,{type:'submit'},5).item;
+        const key=Materials.key('paint','A');
+        const events=[{site,id:'r'+id,at:6,type:'receive',key,qty,order:'o'+id}];
+        return {format:'daftar-field-1',book:{sites:[site],entries:[item],materials:{events,docs:[]}}};
+      }
+      const one=file(local,'local',2), two=file(incoming,'other',7);
+      two.round={site:incoming,shared:'',memo:'',due:'',rows:[
+        {title:'صورة الجولة',raw:'صورة الجولة',before:pic,kind:'paint',place:'غرفة',flags:[],local:true,take:true,scan:null}]};
+      if(!DB.validate(one)||!DB.validate(two))throw Error('invalid synthetic file');
+      return [one,two];
+    }""", [local, incoming, pic])
+    restore(p, original, 'بنضيف')
+    restore(p, other, 'بنسترجع مسوّدة الجولة')
+    restore(p, other, 'مسوّدة الجولة موجودة')
+    p.reload()
+    p.wait_for_selector('#scope')
+    assert snap(p) == other['round']
+    assert p.evaluate('book().sites') == [local, incoming]
+    before = p.evaluate('[book().materials,all()]')
+    assert len(before[0]['events']) == len(before[1]) == 2
+    assert all(b['state']=='submitted' for b in before[1])
+    p.locator('#scope').select_option(selected)
+    assert incoming in p.locator('[data-a=quick11]').first.inner_text()
+    click(p, 'quick11')
+    field = p.locator('[name=qsite]')
+    assert field.input_value() == incoming
+    locked = not field.is_editable()
+    submit(p)
+    p.wait_for_selector('.q11stat')
+    p.reload()
+    p.wait_for_selector('#scope')
+    record = p.evaluate('all().find(x=>x.before)')
+    print(local, incoming, selected, 'locked', locked, 'saved', record['site'],flush=True)
+    assert record['site'] == incoming and record['before'] == pic
+    assert locked == (selected != incoming)
+    assert snap(p) is None
+    assert p.evaluate('[book().materials,all().filter(x=>!x.before)]') == before
+    assert p.evaluate('all().length') == 3
+    p.context.close()
+
+
+with sync_playwright() as pw:
+    b = pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
+    print('Offline WebKit', b.version, flush=True)
+    names = ['مبنى 1', 'مبنى ١']
+    for order in [names, names[::-1]]:
+        for selected in names:
+            case(b, pw.devices['iPhone 15'], *order, selected)
+    b.close()
