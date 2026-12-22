@@ -155,7 +155,7 @@ function offline({room=0,quota=false}={}){
    fetch:async(u,o={})=>{const url=u.url||u,n=url.split('/').pop();b.asked[n]=(b.asked[n]||0)+1;
     if(n===b.down)throw Error('offline');
     if(b.stuck.has(n))await new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(Error('aborted'))));
-    return new Response('sheetTitle '+n,{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
+    return new Response('sheetTitle '+n+(b.text||''),{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
  };
  b.boot();
  b.install=()=>{let p;on.install({waitUntil:x=>p=x});return p};
@@ -183,9 +183,12 @@ test('a phone without room does not download the big model again at every openin
  b.room=1e10;b.boot();assert.equal((await b.prepare()).space,true);assert.equal(big(),spent);
  b.full=false;b.clock+=864e5+1;b.boot();assert.deepEqual({...await b.prepare()},{type:'vision-ready',ok:true,space:false});
 });
-test('an update that fails under the same version name leaves the installed copy whole',async()=>{
- const b=offline();await b.install();const name=[...b.stores.keys()].find(n=>n!=='daftar-vision-1'),had=b.stores.get(name).size;
- assert.ok(had>50);
- b.down='materials.js';b.boot();await assert.rejects(b.install());
- assert.equal(b.stores.get(name)?.size,had);
+test('an update under the same version name changes every file together or none',async()=>{
+ const b=offline();b.text='A';await b.install();
+ const name=[...b.stores.keys()].find(n=>n!=='daftar-vision-1'),held=async()=>[...new Set(await Promise.all([...b.stores.get(name).values()].map(async r=>(await r.clone().text()).slice(-1))))].join(),count=b.stores.get(name).size;
+ assert.ok(count>50);assert.equal(await held(),'A');
+ b.text='B';b.down='materials.js';b.boot();await assert.rejects(b.install());
+ assert.deepEqual([await held(),b.stores.get(name).size,[...b.stores.keys()].filter(n=>n!=='daftar-vision-1')],['A',count,[name]]);
+ b.down='';b.boot();await b.install();
+ assert.deepEqual([await held(),b.stores.get(name).size,[...b.stores.keys()].filter(n=>n!=='daftar-vision-1')],['B',count,[name]]);
 });
