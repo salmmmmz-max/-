@@ -64,12 +64,19 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
         if not p.locator('#form').count():
             if kind=='draft':p.evaluate('newEntry()')
             else:click(p,'quick11')
+        location='site' if kind=='draft' else 'qsite'
+        p.locator(f'#form [name={location}]').fill('فيلا ١٢')
+        if kind=='draft':p.locator('#form [name=place]').fill('غرفة ٣')
         p.evaluate('''name=>{
             const el=document.querySelector('#form [name='+name+']');
             el.value='عودة';el.dispatchEvent(new Event('input',{bubbles:true}));
             window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
         }''',name)
         assert p.evaluate("DB.away && DB.interrupted()")
+        # Emulate the browser resetting autocomplete-off inputs while frozen.
+        p.evaluate('''()=>document.querySelectorAll('#sheet input[autocomplete="off"]').forEach(el=>el.value=el.defaultValue)''')
+        assert p.locator(f'#form [name={location}]').input_value()=='فيلا ١٢'
+        if kind=='draft':assert p.locator('#form [name=place]').input_value()=='غرفة ٣'
         assert p.evaluate("DB.load().then(()=>false,()=>true)")
         p.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
         wait_saved(p,'عودة')
@@ -116,4 +123,3 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
         p.context.close()
     browser.close()
     server.shutdown()
-

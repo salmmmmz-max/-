@@ -91,3 +91,10 @@ document.addEventListener('click',e=>{
  }
 })();
 window.addEventListener('afterprint',()=>$('#paper').innerHTML='');
+// WebKit resets autocomplete-off fields to their defaults on a history return.
+// Preserve only the visible form's text inputs, never file or password fields.
+window.addEventListener('pagehide',()=>{
+ for(const el of $$('#sheet input[autocomplete="off"]')){
+  if(el.type==='text')el.defaultValue=el.value;
+ }
+});
