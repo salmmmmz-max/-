@@ -282,7 +282,7 @@
   const state=saved(),title={receive:'استلام مادة',issue:'صرف مادة',return:'إرجاع للمخزن',adjust:'جرد فعلي',cancel:'إلغاء الباقي من الطلب'}[type];
   const waiting=x.orders.filter(o=>o.outstanding>0),orders=Object.fromEntries(waiting.map(o=>[o.id,'طلب '+when(o.at)+' · باقي '+format(o.outstanding)+' '+x.unit]));
   const uses=q=>Q.calc(q).ok&&(x.kind==='thinner'?q.kind==='paint'&&(Q.num(q.thinner)||0)>0:Materials.key(q.kind,q.name)===x.key);
-  const items=list.filter(b=>b.site===siteName&&b.state!=='accepted'&&(b.items||[]).some(uses)||x.items?.[b.id]);
+  const items=list.filter(b=>!b.quarantineCopy&&(b.site===siteName&&b.state!=='accepted'&&(b.items||[]).some(uses)||x.items?.[b.id]));
   const refs=Object.fromEntries([['','بدون بند محدّد'],...items.map(b=>[b.id,(b.place||'')+' · '+b.title+(type==='return'&&x.items?.[b.id]?' · مصروف '+format(x.items[b.id].used)+' '+x.unit:'')])]);
   const first=waiting[0]?.outstanding,preset=['receive','cancel'].includes(type)&&first?String(first):'';
   const waitingReview=type==='receive'&&Materials.ledger(state.events,siteName).held.some(id=>state.events.find(e=>e.id===id)?.key===x.key);

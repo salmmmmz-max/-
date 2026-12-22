@@ -58,7 +58,7 @@
  function doubles(entries){
   const live=entries.filter(b=>b&&!b.trashed),ids=new Set(live.map(b=>b.id)),copies=new Map();
   for(const b of live)if(b.importedFrom)copies.set(b.importedFrom,(copies.get(b.importedFrom)||0)+1);
-  return b=>b.recoveredDraft?'draft':!b.importedFrom?'':ids.has(b.importedFrom)?'original':copies.get(b.importedFrom)>1?'twin':'';
+  return b=>b.quarantineCopy?'original':b.recoveredDraft?'draft':!b.importedFrom?'':ids.has(b.importedFrom)?'original':copies.get(b.importedFrom)>1?'twin':'';
  }
  function collect(list,siteName){
   const entries=list.filter(b=>b&&!b.trashed&&typeof b.site==='string'&&b.site.trim());

@@ -38,7 +38,7 @@ function cardText(b){
   accepted?'تاريخ الاستلام — '+when(b.closed||b.updated):'',
   accepted&&b.inspectionResult?'نتيجة المختص — '+b.inspectionResult:'',
   b.reason&&!accepted?'سبب الإرجاع — '+b.reason:'',
-  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
+  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.quarantineCopy?'نسخة من بند معزول · الكميات للمراجعة فقط، خارج الإجمالي والطلب والصرف.':'',b.items.map(q=>{
    const r=Q.calc(q);
    return [globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]),order(q,r),thinnerText(r),q.tools?.join('، ')].filter(Boolean).join(' · ');
   }).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
@@ -78,7 +78,7 @@ function partialReport(){
  return DB.unreadable(book())?'<p class="alert">تقرير جزئي · البنود المتعذّرة خارج الحصر والإجماليات. لا تعتمد المجموع للطلب أو الاستلام.</p>':'';
 }
 function reports(){
- let list=reportList(),lines=list.flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
+ let list=reportList(),lines=list.filter(b=>!b.quarantineCopy).flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
  const prices=lines.filter(o=>!o.r.warnings?.length&&o.r.cost!=null);
  app.innerHTML=`<div class="section row"><h1>التقارير</h1>${siteSelect()}</div>
  ${partialReport()}${Quick11.panel(inSite(),true)}
@@ -111,6 +111,7 @@ async function printBook(list,title){
  ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(Flow.proofLabel(b))} · ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
  <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
  ${roundPhotos(b).map((photo,i,list)=>i%2?'':'<div class="printpics">'+pics(photo,'الجولة · صورة إضافية '+(i+1))+pics(list[i+1],'الجولة · صورة إضافية '+(i+2))+'</div>').join('')}
+ ${b.quarantineCopy?'<p>نسخة من بند معزول · الكميات للمراجعة فقط وخارج الإجمالي.</p>':''}
  ${b.items.map(q=>`<p><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> — ${E(summaryQty(q))}<br>
  ${Q.calc(q).warnings?.length?'':q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
@@ -194,7 +195,8 @@ function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
  const original=real,prior=draft;
  let p;try{p=DB.plan(raw,original,prior)}catch{return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
- const {conflicts,draftMode}=p;
+ const {conflicts,quarantined,draftMode}=p;
+ const held=new Set(quarantined),ordinary=conflicts.filter(b=>!held.has(b));
  const round=Quick11.snapshot(),incoming=raw.round||null;
  const roundMode=!incoming?'none':DB.equal(round.data,incoming)?'same':round.data?'conflict':'restore';
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
@@ -202,14 +204,18 @@ function restore(raw){
  const dates=DB.dateWarning(raw.book,raw.draft,incoming);
  const info=`${p.partialSource?'<div class="advise">نسخة جزئية · قد ينقص الحصر بعض البنود. راجع الأصل قبل الاعتماد على الإجماليات.</div>':''}${dates?'<div class="advise">'+E(dates)+'</div>':''}${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
- ${conflicts.length?`<div class="advise"><b>${conflicts.length} بند بنفس الرقم ومحتوى مختلف</b>${names(conflicts)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>إذا ما اخترتها، تبقى بنودك الحالية فقط.</small></div>`:''}
+ ${quarantined.length?`<div class="advise"><b>تعارض مع بند معزول · ${quarantined.length}</b>${names(quarantined)}
+ <p>ما نقدر نقرأ الأصل. بنحتفظ به وبرقمه وروابط المخزون ونسترجع بقية البيانات.</p>
+ ${check('keepIsolated','استرجع البنود المعزولة من الملف كنسخ مستقلة بصورها')}
+ <small>لكل نسخة رقم جديد. كمياتها للمراجعة فقط، خارج إجمالي الحصر وطلب المواد والصرف.</small></div>`:''}
+ ${ordinary.length?`<div class="advise"><b>${ordinary.length} بند بنفس الرقم ومحتوى مختلف</b>${names(ordinary)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>هذه النسخ تدخل في إجمالي الحصر إذا فيها كميات.</small></div>`:''}
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}
  ${roundMode==='restore'?'<p>بنسترجع مسوّدة الجولة وصورها.</p>':roundMode==='same'?'<p>مسوّدة الجولة موجودة عندك.</p>':roundMode==='conflict'?'<div class="advise">فيه مسوّدتين مختلفتين. بنحفظ جولتك الحالية وما بنكتب فوقها. احتفظ بملف النسخة حتى تكمّل الحالية، ثم استرجع الثانية.</div>':''}
  ${p.stock.added-(p.stock.waiting||0)>0?`<p>بنضيف ${p.stock.added-(p.stock.waiting||0)} من حركات المخزن والطلبات المعتمدة.</p>`:''}${p.stock.waiting?`<div class="advise">${p.stock.waiting} حركة مخزن في النسخة تخالف سجلك. رصيدك ما يتغيّر، وبتلقاها في شاشة المخزن تقرّر عليها.</div>`:''}${p.stock.conflicts.length>(p.stock.decisions?.length||0)?'<div class="advise">فيه سجلات مخزن مختلفة عن اللي عندك. سجلك يبقى مثل ما هو.</div>':''}
- <small>بنحتفظ بكل شغلك الحالي. النسخ المستقلة تدخل في إجماليات الحصر إذا فيها كميات.</small>`;
+ <small>بنحتفظ بكل شغلك الحالي.</small>`;
  modal('مراجعة الاسترجاع',info,'دمج النسخة',async v=>{
   if(real!==original||draft!==prior||!storageOK||activeDemo)return warn('تغيّرت بيانات الدفتر. افتح النسخة من جديد.');
-  const {next,recover,count,changed}=DB.merge(original,p,!!v.keepBoth,!!v.keepDraft,uid);
+  const {next,recover,count,changed}=DB.merge(original,p,!!v.keepBoth,!!v.keepDraft,uid,Date.now(),!!v.keepIsolated);
   const change=roundMode==='restore'?{rev:round.rev,data:incoming}:null;
   if(change&&!DB.equal(Quick11.snapshot(),round))return warn('تغيّرت الجولة. افتح ملف النسخة من جديد.');
   if(changed||change){

@@ -152,6 +152,7 @@ jobs:
           python tests/ux-legacy.py
           python tests/ux-partial.py
           python tests/ux-resume.py
+          python tests/ux-quarantine.py
           DAFTAR_PHASE2=1 python tests/upgrade-offline.py
       - name: Dependency security audit
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}

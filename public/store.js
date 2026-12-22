@@ -376,7 +376,7 @@ const DB=(()=>{
       ||(d.due&&!dateOK(d.due)))return false;
   }
   return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
-   &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
+   &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')&&(b.quarantineCopy==null||b.quarantineCopy===true&&!!b.importedFrom)
    &&['retestDate','retestResult'].every(k=>b[k]==null||txt(b[k]))
    &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||dateOK(b.due))
    &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
@@ -434,13 +434,20 @@ const DB=(()=>{
    if(!copies.has(b.importedFrom))copies.set(b.importedFrom,[]);
    copies.get(b.importedFrom).push(b);
   }
-  const conflicts=[],additions=[];
+  // DB.load deliberately leaves unreadable entries out of the visible list.
+  // Their ids still belong to the original records, including all stock links.
+  const reserved=new Set(book[missing]||[]);
+  const conflicts=[],quarantined=[],additions=[];
   let same=0;
   for(const b of raw.book.entries){
    const existing=current.get(b.id);
-   if(!existing){additions.push(b);continue}
-   if(equal(existing,b)||(copies.get(b.id)||[]).some(x=>equal(x,copy(b,x.id))))same++;
-   else conflicts.push(b);
+   const held=reserved.has(b.id);
+   if(!existing&&!held){additions.push(b);continue}
+   if(equal(existing,b)||(copies.get(b.id)||[]).some(x=>equal(x,copy(b,x.id,held)))){
+    same++;continue;
+   }
+   conflicts.push(b);
+   if(held)quarantined.push(b);
   }
   const d=raw.draft||null;
   const recovered=d&&fromDraft(d);
@@ -449,13 +456,34 @@ const DB=(()=>{
   const sites=[...new Set([...book.sites,...raw.book.sites])];
   // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
   const stock=raw.book.materials?Materials.mergeState(book.materials,raw.book.materials):{state:book.materials,added:0,conflicts:[]};
-  return {additions,same,conflicts,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
+  return {additions,same,conflicts,quarantined,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
  }
- function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
- function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
-  const additions=p.additions.slice();
-  if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
-  if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
+ function copy(b,id,held=false){return {...b,id,importedFrom:b.id,...(held?{quarantineCopy:true}:{}),title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
+ function merge(book,p,keepBoth,keepDraft,id,at=Date.now(),keepIsolated=keepBoth){
+  const additions=p.additions.slice(),reserved=new Set(book[missing]||[]);
+  // Never reuse a historical reference for a newly generated copy. Leave
+  // receipts, issues and approved quantities bound to their original ids.
+  const used=new Set(reserved);
+  for(const b of [...book.entries,...additions,...p.conflicts]){
+   used.add(b.id);if(b.importedFrom)used.add(b.importedFrom);
+  }
+  const stock=p.stock.state;
+  for(const e of stock?.events||[])used.add(e.ref);
+  for(const x of stock?.pending||[])used.add(x.event.ref);
+  for(const doc of stock?.docs||[])for(const version of [doc,...doc.history]){
+   for(const line of version.lines)for(const row of line.rows)used.add(row.id);
+   for(const row of version.excluded)used.add(row.id);
+  }
+  function freshId(){
+   const key=id();
+   if(used.has(key))throw Error('رقم النسخة مرتبط بسجل سابق. أعد المحاولة.');
+   used.add(key);return key;
+  }
+  for(const b of p.conflicts){
+   const held=reserved.has(b.id);
+   if(held?keepIsolated:keepBoth)additions.push(copy(b,freshId(),held));
+  }
+  if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:freshId()},at));
   const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
   const next={...book,...(p.partialSource?{partialSource:true}:{}),sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
   const recover=p.draftMode==='restore'?p.d:null;

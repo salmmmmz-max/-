@@ -152,6 +152,7 @@ function detail(b){
  ${!done&&b.before?'<small>صوّر «بعد» بالكاميرا وحرّك الشفافية عشان تضبط نفس زاوية «قبل».</small>':''}</div>
  </div><div class="stack">
  <div class="panel space"><div class="row"><h3>${I('ruler')} حصر الكميات</h3>${!done?btn('quantity',!b.items.length&&Revisit.measure(b).suggested?'حصر '+Flow.types[Revisit.measure(b).kind]:'إضافة','plus','pale small'):''}</div>
+ ${b.quarantineCopy?'<p class="advise">نسخة من بند معزول · الكميات للمراجعة فقط، خارج الإجمالي وطلب المواد والصرف.</p>':''}
  ${b.items.map((q,i)=>`<div class="line"><div><b>${E(q.name||Flow.types[q.kind])}</b><p class="hint">${E(summaryQty(q))}</p>${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div>${!done?ico('quantity','تعديل الحصر','edit',i)+ico('delqty','حذف الحصر','trash',i):''}</div>`).join('')||'<p class="hint">احسب الصبغ والبلاط والخرسانة أو سجّل أطوال وكميات على نفس البند.</p>'}
  <div class="line"><div><h3>${I('time')} وقت الشغل</h3><p class="hint">${c?.ok?E(crewText(b.crew)):'قارن المدة لفني واحد ومع زيادة العدد.'}</p></div>${!done?btn('crew',c?'تعديل':'احسب','','pale small'):''}</div></div>
  ${previous.length?`<div class="panel space"><h3>سجل نفس المكان</h3>${previous.map(x=>`<button class="line full" data-a="view" data-v="${x.id}">${E(x.title)} ${tag(x)}</button>`).join('')}</div>`:''}
