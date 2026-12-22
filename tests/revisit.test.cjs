@@ -57,3 +57,15 @@ test('safe rendering, accepted evidence and previous photo comparison, guarded t
  assert.equal(r.plan(a),'');
  assert.equal(r.rateForm({items:[{}]}),'');
 });
+test('ambiguous takeoff and productivity cannot produce hours in the shared engine',()=>{
+ if(!Q.ambiguous)return;
+ const pipe=l=>({kind:'length',rows:[{l}]});
+ for(const raw of ['1,250','١،٢٥٠','۱,۲۵۰']){
+  const q=pipe(raw);
+  assert.equal(Revisit.hours(q,1),null);
+  assert.equal(q.rows[0].l,raw);
+  assert.equal(Revisit.hours(pipe('1250'),raw),null);
+ }
+ for(const [l,rate,h] of [['1250','1',1250],['١٢٥٠','١٢٥٠',1],['١٫٢٥','1',1.25],['1250','1.25',1000]])
+  assert.equal(Revisit.hours(pipe(l),rate),h);
+});
