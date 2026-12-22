@@ -34,3 +34,17 @@ test('pagehide fences simultaneous reads and writes even without the back cache'
  events.pageshow({persisted:false});
  const read=d.load();transactions.at(-1).oncomplete();await read;
 });
+test('a second rapid exit keeps both conflict versions for independent export',()=>{
+ const events={},data=new Map();
+ const sessionStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const ctx=vm.createContext({sessionStorage,window:{addEventListener:(k,f)=>events[k]=f}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.store=DB',ctx);
+ for(const key of ['draft','round']){
+  for(const [rev,title] of [[1,'قديم'],[2,'جديد'],[2,'جديد'],[2,'أحدث']]){
+   events.pageshow({});
+   ctx.store.stage(key,{title},rev);
+   events.pagehide({});
+  }
+  assert.deepEqual([...data].filter(([k])=>k.startsWith('daftar-leave-1:'+key)).map(([,v])=>JSON.parse(v).value.title),['قديم','جديد','أحدث']);
+ }
+});

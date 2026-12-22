@@ -22,26 +22,43 @@ const DB=(()=>{
   away=true;
   for(const tx of live)try{tx.abort()}catch{}
   live.clear();
-  // A tab-local fallback only for the last, still unconfirmed edit.
-  for(const [key,item] of pending)try{
-   const name=prefix+key,old=JSON.parse(sessionStorage.getItem(name));
-   if(!old||old.rev===item.rev){
-    sessionStorage.setItem(name,JSON.stringify(item));
-    sessionStorage.removeItem(prefix+'full');
+  for(const [key,item] of pending)checkpoint(key,item);
+ });
+ // Only the first pending edit can be replayed automatically. If it is still
+ // present, keep later distinct edits in independent, export-only slots.
+ function checkpoint(key,item){
+  let slot=key;
+  try{
+   for(let i=1;;i++){
+    const prior=fallback(slot);
+    if(!prior)break;
+    if(equal(prior.value,item.value))return;
+    slot=key+':'+i;
    }
-  }catch{
-   // Never replace the durable photos with a smaller recovery copy.
-   // The text-only copy is for explicit export, never automatic replay.
-   try{
+   try{sessionStorage.setItem(prefix+slot,JSON.stringify(item))}
+   catch{
+    // A text-only copy must never replace durable photos.
     const text=JSON.stringify({...item,textOnly:true},(k,v)=>
      k==='before'?'':k==='photos'||k==='scan'?undefined:v);
-    if(!sessionStorage.getItem(prefix+key))sessionStorage.setItem(prefix+key,text);
-   }catch{try{sessionStorage.setItem(prefix+'full','1')}catch{}}
+    sessionStorage.setItem(prefix+slot,text);
+   }
+   sessionStorage.removeItem(prefix+'full:'+key);
+  }catch{try{sessionStorage.setItem(prefix+'full:'+key,'1')}catch{}}
+ }
+ function copies(){
+  const result=[];
+  for(const key of ['draft','round']){
+   for(let i=0;;i++){
+    const slot=i?key+':'+i:key,record=fallback(slot);
+    if(record?.value)result.push({key,slot,record});
+    if(i&&!record)break;
+   }
   }
- });
+  return result;
+ }
  globalThis.window?.addEventListener?.('pageshow',()=>{away=false});
  function interrupted(){
-  try{return !!['draft','round','full'].find(k=>sessionStorage.getItem(prefix+k))}catch{return false}
+  try{return !!['draft','round','draft:1','round:1','full','full:draft','full:round'].find(k=>sessionStorage.getItem(prefix+k))}catch{return false}
  }
  function fallback(key){
   try{return JSON.parse(sessionStorage.getItem(prefix+key))}catch{return null}
@@ -49,7 +66,7 @@ const DB=(()=>{
  async function recover(){
   for(const key of ['draft','round']){
    const item=fallback(key);
-   if(!item||item.textOnly||!item.value||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:item.value}))continue;
+   if(!item||fallback(key+':1')||item.textOnly||!item.value||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:item.value}))continue;
    try{
     const current=await read(key==='draft'?'draft':'round11');
     const value=key==='draft'?current:current?.data;
@@ -293,5 +310,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {stage,settled,recover,interrupted,fallback,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

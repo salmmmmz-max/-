@@ -30,9 +30,11 @@ async function click(a,v,el){
  case 'nav':return home(v);
  case 'back':focusId='';render();window.scrollTo(0,beforeDetail);return Walk11.resume();
  case 'leaveBackup':{
-  const file={format:'daftar-field-1',book:{sites:[],entries:[]},draft:DB.fallback('draft')?.value,round:DB.fallback('round')?.value};
+  const selected=DB.copies().find(x=>x.slot===v);
+  if(!selected)return warn('تغيّرت النسخة. راجع مسوّدات الاسترجاع.');
+  const file={format:'daftar-field-1',book:{sites:[],entries:[]},[selected.key]:selected.record.value};
   if(!(file.draft||file.round)||!DB.validate(file))return toast('ارجع للصفحة السابقة وانسخ التعديل قبل الإغلاق.');
-  return fileLink(new Blob([JSON.stringify(file)],{type:'application/json'}),'Daftar-recovery.json');
+  return fileLink(new Blob([JSON.stringify(file)],{type:'application/json'}),'Daftar-recovery-'+v.replace(':','-')+'.json');
  }
  case 'quick11':return Quick11.open();
  case 'round11':return Quick11.summary(v,el.dataset.site);

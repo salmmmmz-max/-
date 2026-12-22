@@ -88,6 +88,24 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
         record=exported[key] if key=='draft' else exported[key]['rows'][0]
         assert record['title']=='تعارض' and record['before']==pic
         assert p.evaluate(read,kind)==['عودة',pic]
+        # An existing stale conflict must not swallow another pre-debounce edit.
+        if kind=='draft':p.evaluate('newEntry()')
+        else:click(p,'quick11')
+        p.locator(f'#form [name={name}]').fill('جديد ٠')
+        p.goto(away)
+        p.goto(url)
+        p.wait_for_function('storageOK')
+        buttons=p.locator('[data-a=leaveBackup]')
+        assert buttons.count()==2
+        for i,expected in enumerate(['تعارض','جديد ٠']):
+            with p.expect_download() as dl:
+                buttons.nth(i).click()
+            exported=json.loads(dl.value.path().read_text())
+            record=exported[key] if key=='draft' else exported[key]['rows'][0]
+            assert record['title']==expected and record['before']==pic
+            assert p.evaluate('(file)=>DB.validate(file)',exported)
+        assert p.evaluate(read,kind)==['عودة',pic]
+        print(kind,'both recovery downloads verified, durable version unchanged',flush=True)
         p.context.close()
     browser.close()
     server.shutdown()

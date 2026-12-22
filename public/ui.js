@@ -97,10 +97,16 @@ const glyph=b=>`<span class="glyph ${E(b.kind)}">${b.before?`<img src="${b.befor
 const countState=(ls,s)=>ls.filter(b=>s==='active'?b.state!=='accepted':s==='all'||b.state===s).length;
 function leaveAlert(){
  if(activeDemo||!DB.interrupted())return '';
- const pending=[DB.fallback('draft'),DB.fallback('round')].filter(Boolean);
- const warning=pending.some(x=>x.textOnly)?'المساحة ما تكفي للصور. نسخة الاسترجاع للنص فقط.':'';
- return `<div class="alert" role="alert">آخر تعديل ما تأكّد حفظه. ارجع للصفحة السابقة قبل إغلاق التبويب.
-  ${warning}${pending.length?btn('leaveBackup','تصدير مسوّدة الاسترجاع','download','pale'):'ما توفّرت مساحة لنسخة الاسترجاع.'}</div>`;
+ const copies=DB.copies();
+ const buttons=copies.map(({key,slot,record},i)=>{
+  const d=record.value;
+  const label=key==='draft'?'ملاحظة':'جولة';
+  const preview=String(d.title||d.memo||d.rows?.[0]?.title||d.place||d.site||'').slice(0,44);
+  return btn('leaveBackup','تصدير '+label+' '+(i+1)+' · '+preview+(record.textOnly?' (نص فقط)':''),'download','pale full',slot);
+ }).join('');
+ const full=DB.fallback('full:draft')||DB.fallback('full:round')||DB.fallback('full');
+ return `<div class="alert" role="alert">آخر تعديل ما تأكّد حفظه. صدّر النسخ قبل إغلاق التبويب.
+  ${full?'المساحة ما كفت لآخر تعديل. ارجع للصفحة السابقة وانسخه.':''}${buttons}</div>`;
 }
 function nav(){
  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
