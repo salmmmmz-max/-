@@ -76,7 +76,9 @@ def case(browser, device, local, incoming, selected):
             p.wait_for_function("async x=>{const d=(await DB.read('round11')).data;return d.site===x[0]&&d.memo===x[1]}",arg=[incoming+space,conflict])
             p.reload()
             p.wait_for_selector('#scope')
-            assert snap(p)==dict(other['round'],site=incoming+space,memo=conflict)
+            # Editing a site always invalidates duplicate confirmation.
+            rows=[dict(r,confirm='') for r in other['round']['rows']]
+            assert snap(p)==dict(other['round'],site=incoming+space,memo=conflict,rows=rows)
             assert p.evaluate('[book().materials,all()]')==before
             p.locator('#scope').select_option(selected)
             click(p,'quick11')
