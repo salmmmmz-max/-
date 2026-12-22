@@ -86,10 +86,55 @@ def make(p,kind,reverse):
         reopen(p)
     return save(p)
 
+def parallel_issues(browser,reverse):
+    p=reader(browser,ROOT)
+    a,b=snapshots(p,'clean')
+    b=json.loads(json.dumps(b))
+    for i,f in enumerate((a,b)):
+        f['book']['entries'].append(dict(f['book']['entries'][0],id='local',site='أ'))
+        f['book']['materials']['events'][-1].update(id='issue'+str(i),ref='local' if reverse else '')
+    for f in ([b,a] if reverse else [a,b]):
+        restore(p,f,'بنضيف')
+        reopen(p)
+    def check(p):
+        assert status(p,'أ',1)==[None,False,21,True]
+        assert p.evaluate("""()=>{
+          const e=book().materials.events,key=Materials.key('paint','أبيض'),s=Materials.ledger(e,'أ').materials[key];
+          return book().entries.length===2&&e.length===4&&s.bookBalance===-2&&s.issued===12&&
+            s.recount.length===2&&Materials.record(e,{id:'new',site:'أ',type:'receive',key,at:9,qty:10}).balance.onHand===null;
+        }""")
+    check(p)
+    data=save(p)
+    assert data['format']=='daftar-field-2'
+    p.context.close()
+    # A file already exported by 4708244 carries both issues but no hold.
+    old=json.loads(json.dumps(a))
+    old['book']['materials']['events'].append(b['book']['materials']['events'][-1])
+    for f in [old,data]:
+        p=reader(browser,ROOT)
+        for _ in range(2):
+            restore(p,f,'تعارض جرد')
+            reopen(p)
+            check(p)
+            assert save(p)['format']=='daftar-field-2'
+        p.evaluate("Supply11.stock(all(),'أ')")
+        click(p,'s11adjust')
+        p.locator('[name=s11qty]').fill('4')
+        p.locator('[name=s11note]').fill('عدّ فعلي بعد مراجعة الصرف')
+        submit(p)
+        p.wait_for_function('book().materials.events.length===5')
+        reopen(p)
+        restore(p,f,'بنضيف')
+        reopen(p)
+        assert status(p,'أ',9)==[4,False,21,True]
+        p.context.close()
+    print('Parallel issues',reverse,'both restores twice, 2 entries and photos intact, deficit held, recount 4, B 21',flush=True)
+
 PICS=[jpeg(c) for c in ['orange','blue','green']]
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('Offline reader compatibility WebKit',browser.version,flush=True)
+    for reverse in [False,True]:parallel_issues(browser,reverse)
     base=tree_at(tmp,BASE)
     previous=tree_at(tmp,PREVIOUS)
     interim=tree_at(tmp,INTERIM)

@@ -123,7 +123,7 @@ function backupCounts({book,round,draft}){
  return [book.entries.length,round?.rows.length??-1,draft?1:0,book.materials?.events.length||0,book.materials?.docs.length||0];
 }
 function backupBlob(obj){
- const {book,round,...rest}=obj,{entries,...meta}=book;
+ const {book,round,...rest}={...obj,book:DB.protectIssues(obj.book)},{entries,...meta}=book;
  Object.assign(rest,DB.backupHeader(book));
  const parts=[JSON.stringify({...rest,counts:backupCounts(obj)}).slice(0,-1)];
  function records(name,fields,rows){
@@ -181,7 +181,7 @@ function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
  const partial=DB.unreadable(real);
  if(partial&&!confirm('النسخة لن تشمل '+partial+' من البنود المتعذّرة. احتفظ بالأصل. تصدّر نسخة جزئية؟'))return;
- const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
+ const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.protectIssues(DB.prepare(real)),draft:draft||null,round:Quick11.snapshot().data};
  if(partial)obj.book={...obj.book,partialSource:true};
  Object.assign(obj,DB.backupHeader(obj.book));
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
@@ -216,7 +216,7 @@ function restore(raw){
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}
  ${roundMode==='restore'?'<p>بنسترجع مسوّدة الجولة وصورها.</p>':roundMode==='same'?'<p>مسوّدة الجولة موجودة عندك.</p>':roundMode==='conflict'?'<div class="advise">فيه مسوّدتين مختلفتين. بنحفظ جولتك الحالية وما بنكتب فوقها. احتفظ بملف النسخة حتى تكمّل الحالية، ثم استرجع الثانية.</div>':''}
  ${p.stock.siteConflicts?.length?`<div class="alert"><b>تعارض موقع الحركة</b><p>بنحفظ السجلين ونوقف الصرف والطلب للمادة في الموقعين. احتفظ بالأصلين. إذا تأكدت أنه مخزن واحد، ألغِ الدمج ووحّد الاسم في الأصلين قبل الاسترجاع. الجرد وحده لا يحل اختلاف الموقع.</p>${p.stock.siteConflicts.map(row=>'<p>'+E(row.join(' ↔ '))+'</p>').join('')}</div>`:''}
- ${p.stock.recounts?.length?`<div class="alert"><b>تعارض جرد · يلزم عدّ فعلي جديد</b><p>بنحفظ الحركات دون اعتماد فروق غير مؤكدة. الصرف والطلب متوقفان لهذه المادة حتى تسجّل الجرد من المخزن.</p>${p.stock.recounts.map(x=>'<p>'+E(x.site+' · '+Materials.parseKey(x.key).name)+'</p>').join('')}</div>`:''}
+ ${p.stock.recounts?.length?`<div class="alert"><b>تعارض جرد · يلزم عدّ فعلي جديد</b><p>بنحفظ الحركات ونعلّق الرصيد عند عجز الصرف أو اختلاف الجرد. الصرف والطلب متوقفان لهذه المادة حتى تسجّل الجرد من المخزن.</p>${p.stock.recounts.map(x=>'<p>'+E(x.site+' · '+Materials.parseKey(x.key).name)+'</p>').join('')}</div>`:''}
  ${p.stock.added-(p.stock.waiting||0)>0?`<p>بنضيف ${p.stock.added-(p.stock.waiting||0)} من حركات المخزن والطلبات المعتمدة.</p>`:''}${p.stock.waiting?`<div class="advise">${p.stock.waiting} حركة مخزن في النسخة تخالف سجلك. رصيدك ما يتغيّر، وبتلقاها في شاشة المخزن تقرّر عليها.</div>`:''}${p.stock.conflicts.length>(p.stock.decisions?.length||0)?'<div class="advise">فيه سجلات مخزن مختلفة عن اللي عندك. سجلك يبقى مثل ما هو.</div>':''}
  <small>بنحتفظ بكل شغلك الحالي.</small>`;
  modal('مراجعة الاسترجاع',info,'دمج النسخة',async v=>{

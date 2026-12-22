@@ -345,11 +345,11 @@ const DB=(()=>{
  // of the fields whose loss would change a protected balance or takeoff.
  function backupHeader(book){
   const state=book.materials,events=state?.events||[],pending=(state?.pending||[]).map(x=>x.event);
-  const guarded=e=>e.siteVariants||e.type==='adjust';
+  const guarded=e=>e.siteVariants||e.issueHold||e.type==='adjust';
   const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
   if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
   const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
-   e.countHold??false,e.resolves??null,e.siteVariants??null]);
+   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[])]);
   return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
  }
  function check(raw){
@@ -441,12 +441,8 @@ const DB=(()=>{
  function fromDraft(d){
   return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
  }
- // A v1 round trip through an old reader can already have lost the holds.
- // Never infer warehouse identity from names. With a stranded issue and a
- // second location for that material, a safe balance cannot be reconstructed.
- function legacyStock(raw){
-  if(raw?.format!=='daftar-field-1'||!raw.book?.materials)return raw;
-  const {book}=raw,{events}=book.materials,groups=new Map(),sites=new Map(),locked=new Set();
+ function shelves(events){
+  const groups=new Map(),sites=new Map(),locked=new Set();
   for(const e of events){
    if(e.siteVariants)for(const v of [e,...e.siteVariants])locked.add(JSON.stringify([v.site,v.key]));
    if(!sites.has(e.key))sites.set(e.key,new Set());
@@ -455,13 +451,42 @@ const DB=(()=>{
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(e);
   }
+  for(const id of locked)groups.delete(id); // warehouse identity must be resolved first
+  return {groups,sites};
+ }
+ // Keep all issues in the book balance. A later delivery cannot release
+ // an overdraft without a fresh count, even after another backup round trip.
+ function protectIssues(book,recounts=[]){
+  const events=book?.materials?.events;
+  if(!events?.some(e=>e.type==='issue'))return book;
+  const held=new Set();
+  for(const group of shelves(events).groups.values()){
+   const issues=group.filter(e=>e.type==='issue');
+   if(!issues.length)continue;
+   const {site,key}=issues[0],b=Materials.ledger(group,site).materials[key];
+   if(b?.onHand<0){
+    for(const e of issues)held.add(e.id);
+    recounts.push({site,key});
+   }
+  }
+  if(!held.size)return book;
+  return {...book,materials:{...book.materials,events:events.map(e=>held.has(e.id)?{...e,issueHold:true}:e)}};
+ }
+ // A v1 round trip through an old reader can already have lost the holds.
+ // Never infer warehouse identity from names. With a stranded issue and a
+ // second location for that material, a safe balance cannot be reconstructed.
+ function legacyStock(raw){
+  if(raw?.format!=='daftar-field-1'||!raw.book?.materials)return raw;
+  const {book}=raw,{events}=book.materials,{groups,sites}=shelves(events);
   const hold=new Set();
-  for(const [shelf,group] of groups){
-   if(locked.has(shelf))continue;
+  for(const group of groups.values()){
    const [{site,key}]=group;
    if(sites.get(key).size>1&&group.some(e=>e.type==='issue')){
     const ledger=Materials.ledger(group,site);
-    if(!ledger.ok||ledger.materials[key]?.onHand<0)return null;
+    const b=ledger.materials[key];
+    // A shared receipt and competing issues on one shelf are recoverable.
+    // An orphan issue might belong to another warehouse after a rename.
+    if(!ledger.ok||b?.onHand<0&&!b.received)return null;
    }
    const counts=group.filter(e=>e.type==='adjust');
    // Multiple differences, or a count alongside any movement,
@@ -479,6 +504,7 @@ const DB=(()=>{
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
   raw=legacyStock(raw);
   if(!raw)throw Object.assign(Error('تعارض مخزن في نسخة قديمة'),{code:'legacy-stock'});
+  raw={...raw,book:protectIssues(raw.book)};
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
   for(const b of book.entries)if(b.importedFrom){
@@ -507,6 +533,10 @@ const DB=(()=>{
   const sites=[...new Set([...book.sites,...raw.book.sites])];
   // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
   const stock=raw.book.materials?Materials.mergeState(book.materials,raw.book.materials):{state:book.materials,added:0,conflicts:[]};
+  if(raw.book.materials){
+   const combined={materials:stock.state},safe=protectIssues(combined,stock.recounts);
+   if(safe!==combined){stock.state=safe.materials;stock.countChanged=true}
+  }
   return {additions,same,conflicts,quarantined,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
  }
  function copy(b,id,held=false){return {...b,id,importedFrom:b.id,...(held?{quarantineCopy:true}:{}),title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
@@ -541,5 +571,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!!p.stock.siteChanged||!!p.stock.countChanged||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {backupHeader,dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {protectIssues,backupHeader,dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

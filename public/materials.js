@@ -167,7 +167,7 @@
  const recountMessage='تعارض جرد · أعد عدّ المادة وسجّل الموجود الفعلي قبل الصرف أو الطلب.';
  const needsCount=list=>{
   const closed=new Set(list.filter(e=>!e.countHold&&e.resolves).flatMap(e=>e.resolves));
-  return list.filter(e=>e.countHold&&!closed.has(e.id)).map(e=>e.id).sort();
+  return list.filter(e=>(e.countHold||e.issueHold)&&!closed.has(e.id)).map(e=>e.id).sort();
  };
  function readEvent(e){
   if(!e||typeof e!=='object')return fail('الحركة غير مكتملة.');
@@ -179,6 +179,7 @@
   if(!Object.hasOwn(types,e.type))return fail('نوع الحركة غير معروف.');
   const qty=Q.num(e.qty);
   if(unclear(e.qty))return fail(unclear(e.qty));
+  if(e.issueHold!==undefined&&(e.type!=='issue'||e.issueHold!==true))return fail('راجع حالة الصرف.');
   if(e.countHold!==undefined&&(e.type!=='adjust'||e.countHold!==true))return fail('راجع حالة الجرد.');
   if(e.resolves!==undefined&&(e.type!=='adjust'||!Array.isArray(e.resolves)||!e.resolves.length||
      !e.resolves.every(id=>typeof id==='string'&&id.trim()&&id.length<=80&&id!==e.id)))return fail('راجع مراجع الجرد.');
@@ -201,6 +202,7 @@
     out.siteVariants.push(other.event);
    }
   }
+  if(e.issueHold)out.issueHold=true;
   if(e.countHold)out.countHold=true;
   if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
@@ -318,6 +320,7 @@
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
   if(b.siteConflict||e.siteVariants)return fail(siteMessage);
+  if(e.issueHold)return fail(recountMessage);
   if(e.countHold||!fresh&&e.resolves||b.recount&&!fresh&&['issue','return-supplier','adjust','order'].includes(e.type))return fail(recountMessage);
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
   if(e.type==='settle'){
@@ -410,6 +413,7 @@
   let siteChanged=false;
   u.events=u.events.map(e=>{
    const variants=(e.siteVariants||[]).slice();
+   if(e.type==='issue'&&!e.issueHold&&sources.get(e.id)?.some(v=>v.issueHold&&same(e,v)))e={...e,issueHold:true};
    for(const incoming of sources.get(e.id)||[])for(const v of identities(incoming)){
     if(v.site===e.site&&v.key===e.key||variants.some(x=>same(x,v)))continue;
     const {siteVariants,...snapshot}=v;
@@ -617,7 +621,7 @@
    if(!docs.some(x=>x.id===id))put(copyDoc);
   }
   const counts=new Map();
-  for(const e of m.events)if(e.type==='adjust'){
+  for(const e of m.events)if(e.type==='adjust'||e.issueHold){
    const k=JSON.stringify([e.site,e.key]);
    if(!counts.has(k))counts.set(k,[]);
    counts.get(k).push(e);
@@ -625,7 +629,8 @@
   const recounts=[...counts.values()].filter(group=>needsCount(group).length)
    .map(([e])=>({site:e.site,key:e.key}));
   const wasHeld=new Set(a.events.filter(e=>e.countHold).map(e=>e.id));
-  const countChanged=m.events.some(e=>e.countHold&&!wasHeld.has(e.id));
+  const issuesHeld=new Set(a.events.filter(e=>e.issueHold).map(e=>e.id));
+  const countChanged=m.events.some(e=>e.countHold&&!wasHeld.has(e.id)||e.issueHold&&!issuesHeld.has(e.id));
   const siteConflicts=m.events.filter(e=>e.siteVariants).map(e=>identities(e).map(v=>v.site+' · '+parseKey(v.key).name));
   return {siteConflicts,siteChanged:m.siteChanged,state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions,recounts,countChanged};
  }

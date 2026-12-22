@@ -105,3 +105,48 @@ test('stripped v1 conflicts never silently reapprove a stranded issue or concurr
   assert.equal(DB.validate(damaged),false);
  }
 });
+
+test('two independent issues survive export and replay, suspending only the overdrawn shelf',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const entries=['أ','ب'].map((site,i)=>Flow.fresh({id:'item'+i,title:'صبغ',site,kind:'paint',place:'غرفة'},2));
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ for(const reverse of [false,true])for(const ref of ['',entries[0].id])for(const qty of [6,5,4])for(const withB of [true,false]){
+  const source=(id,q)=>{
+   const raw=file([first,...(withB?[independent]:[]),{...movement(id,'issue',q),...(ref?{ref}:{})}]);
+   raw.book.entries=entries;
+   return raw;
+  };
+  const left=source('i1',6),right=source('i2',qty);
+  const [a,b]=reverse?[right,left]:[left,right];
+  const merged=merge(merge(empty,a),b);
+  const saved=await read({format:'daftar-field-1',book:merged});
+  assert.ok(DB.validate(saved));
+  const old=source('i1',6);
+  old.book.materials.events.push(right.book.materials.events.at(-1));
+  for(const backup of [old,saved]){
+   let book=empty;
+   for(let i=0;i<2;i++){
+    book=merge(book,backup);
+    assert.equal(book.entries.length,2);
+    assert.equal(book.materials.events.length,withB?4:3);
+    const raw={book},s=shelf(raw),e=book.materials.events;
+    if(withB)assert.equal(shelf(raw,'ب').onHand,21);
+    assert.equal(s.issued,6+qty);
+    assert.equal(s.onHand,qty===4?0:null);
+    assert.equal(Materials.record(e,movement('x','issue',1)).ok,false);
+    if(qty>4){
+     assert.equal(saved.format,'daftar-field-2');
+     assert.equal(s.bookBalance,4-qty);
+     assert.equal(s.recount.length,2);
+     const arrival=Materials.record(e,movement('next','receive',10));
+     assert.equal(arrival.balance.onHand,null);
+     const fresh=Materials.recount(e,{...movement('actual','adjust',4),at:5});
+     assert.equal(fresh.balance.onHand,4);
+     const replay=merge({...book,materials:{...book.materials,events:fresh.events}},backup);
+     assert.equal(shelf({book:replay}).onHand,4);
+     assert.equal(Materials.record(replay.materials.events,movement('bad','issue',9)).ok,false);
+    }
+   }
+  }
+ }
+});
