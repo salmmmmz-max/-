@@ -149,7 +149,7 @@ const Quick11=(()=>{
    saveStatus('جاري حفظ المسوّدة…');
    sync=sync.then(async()=>{
     try{await DB.walk({rev,data:copy});rev++;problem=null;if(!ending&&data()===value)saveStatus('المسوّدة على هالجهاز')}
-    catch(e){problem=e;dirty=true;saveStatus(e.name==='QuotaExceededError'?'امتلأ التخزين · صدّر نسخة قبل الخروج':'المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
+    catch(e){if(!/[ء-ي]/.test(e.message)&&e.name!=='QuotaExceededError')e=new Error('تعذّر الوصول للتخزين. صدّر نسخة قبل إعادة الفتح.');problem=e;dirty=true;saveStatus(e.name==='QuotaExceededError'?'امتلأ التخزين · صدّر نسخة قبل الخروج':'المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
    });
    return sync;
   }

@@ -204,7 +204,7 @@ const DB=(()=>{
   }
   const d=raw.draft||null;
   const recovered=d&&fromDraft(d);
-  const archived=d&&book.entries.some(x=>x.recoveredDraft===true&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
+  const archived=d&&book.entries.some(x=>typeof x.recoveredDraft==='boolean'&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
   const draftMode=!d?'none':equal(d,localDraft)||archived?'same':localDraft?'conflict':'restore';
   const sites=[...new Set([...book.sites,...raw.book.sites])];
   // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
