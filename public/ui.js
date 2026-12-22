@@ -150,21 +150,31 @@ function roundBar(list){
  if(!items.length)return '';
  return `<section class="roundBox"><b>أولويات الجولة</b><div class="roundList">${items.map(([k,label,n])=>`<button data-a="filter" data-v="${k}" aria-pressed="${filter===k}" class="chip roundFilter ${k}"><b>${n}</b> ${label}</button>`).join('')}</div></section>`;
 }
+function fieldStatus(){
+ const note=!storageOK?'التخزين متعذّر':shellReady?'التدوين جاهز بلا نت':'التدوين محلي · الفتح بلا نت غير مؤكّد';
+ const scan=offlineOK&&shellReady?'الفحص الكامل منزّل':storageLimited?'الفحص · المساحة غير كافية':'الفحص الكامل غير جاهز';
+ return '<span>'+note+'</span><span>'+scan+'</span>';
+}
 function dashboard(){
  const list=inSite(),has=all().length>0;
  app.innerHTML=`<div class="hero"><img src="./villa.svg" class="villa" alt="">
  <div class="heroContent"><div class="date">${I('cal',18)}${df(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<bdi class="df-version">D11</bdi></div>
  <h1>${site?E(site):'جولة الموقع'}</h1>
- <div class="quick">${btn('quick11',Quick11.hasDraft()?'كمّل الجولة':'جولة سريعة','home','amber')}${btn('scanNow','شخّص بصورة','camera','ghost')}</div></div></div>
+ <div class="quick">${btn('quick11',Quick11.label(),'home','amber')}${!Quick11.hasDraft()?btn('roundPhoto','صوّر بند','camera','ghost'):''}${btn('scanNow','شخّص بصورة','camera','ghost')}</div></div></div>
+ <div class="fieldStatus" role="status">${fieldStatus()}</div>
+ ${Quick11.foreign()?btn('new','سجّل بند في '+site+' · تبقى مسوّدة '+Quick11.owner(),'plus','pale full'):''}
  ${draft&&!activeDemo?`<div class="panel row soft"><strong>مسوّدة · ${E(draft.site||'بدون موقع')}</strong>${btn('resume11','كمّل التسجيل','edit','small')}${ico('discard','مسح المسوّدة','trash')}</div>`:''}
- ${Quick11.panel(list)}
- ${roundBar(list)}
+
+
  ${has||book().sites.length?`<div class="section row"><h2>متابعة البنود</h2>${siteSelect()}${ico('search','بحث في البنود','search')}</div>
  <div id="searchbar" ${needle?'':'hidden'}><input id="search" type="search" aria-label="بحث" value="${E(needle)}" placeholder="ابحث بالموقع أو الملاحظة أو اسم الفني"></div>
+ <div id="urgentRow" class="list"></div>
+ ${roundBar(list)}
  <div class="chips">${Object.entries({active:'المفتوحة',open:'للمعاينة',assigned:'قيد التنفيذ',submitted:'للاستلام',accepted:'المستلمة',all:'الكل'}).map(([k,t])=>`<button class="chip ${filter===k?'on':''}" data-a="filter" data-v="${k}">${t} <b>${countState(list,k)}</b></button>`).join('')}</div>
  <div class="list" id="entries"></div>`:`<div class="row section"><h2>جرّب جولة ميدانية</h2>${btn('demo','فتح المثال','lab','pale small')}</div>
  <div class="list examples">${demoBook.entries.slice(0,3).map(b=>entryRow(b,true)).join('')}</div>
  <p class="hint center">هذي بنود تجريبية. أول ما تسجّل ملاحظتك، بيظهر دفترك هنا.</p>`}`;
+ ($('#urgentRow')||app).insertAdjacentHTML($('#urgentRow')?'afterend':'beforeend',Quick11.panel(list));
  if($('#entries'))refreshRows();
  if($('#search'))$('#search').oninput=e=>{needle=e.target.value;refreshRows()};
 }
@@ -172,15 +182,17 @@ function entryRow(b,d=false){
  const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
  const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
- const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.who||b.next||'';
+ const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.state==='assigned'?(b.task||'تابع التنفيذ'):'عاين البند';
  return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${glyph(b)}
  <div class="entrymain">${highlight?`<span class="entryFlag ${risk.level>=2?'severe':''}">${I('flag',14)} ${E(highlight)}</span>`:''}<strong>${E(b.title)}</strong><div class="sub">${I('pin',15)}${E(b.site)} · ${E(b.place||'بدون تحديد')}</div></div>
- <div class="who">${E(action)}</div><div class="rowend">${tag(b)}${b.due&&b.state!=='accepted'?`<small class="${overdue?'late':''}">${overdue?'متأخر • ':''}${E(due(b))}</small>`:''}</div>${I('left',18)}</button>`;
+ <div class="who"><b>${E(b.who||'غير مكلّف')}</b><span>${E(action)}${b.state!=='accepted'&&b.next&&b.next!==action?' · '+E(b.next):''}</span></div><div class="rowend">${tag(b)}${b.due&&b.state!=='accepted'?`<small class="${overdue?'late':''}">${overdue?'متأخر • ':''}${E(due(b))}</small>`:''}</div>${I('left',18)}</button>`;
 }
 function refreshRows(){
  const priority=b=>Guard.priority(b,today());
  const list=inSite().filter(b=>(roundFilters[filter]?roundFilters[filter][1](b):countState([b],filter))&&norm([b.title,b.site,b.place,b.who,b.note,b.next,b.criterion,b.reason,b.task,b.scan?.confirmed,Guard.sentence(b.scan)].join(' ')).includes(norm(needle))).sort((a,b)=>priority(a)-priority(b)||b.updated-a.updated);
- $('#entries').innerHTML=list.map(b=>entryRow(b)).join('')||`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
+ const lead=$('#urgentRow');
+ if(lead)lead.innerHTML=list.length?entryRow(list[0]):'';
+ $('#entries').innerHTML=list.length?list.slice(lead?1:0).map(b=>entryRow(b)).join(''):`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
 }
 function sitesView(){
  app.innerHTML=`<div class="section row"><h1>المواقع</h1>${btn('addsite','موقع جديد','plus')}</div><div class="cards">

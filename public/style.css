@@ -118,7 +118,7 @@ details>*+*{margin-top:10px}
 @media(max-width:840px){
  .wrap,main{width:93vw}.toolbar{height:76px}.brand{font-size:1.18rem}.saved span{display:none}
  nav .btn{padding-inline:12px}.detailgrid{grid-template-columns:1fr}.cards{grid-template-columns:1fr}
- .entry{grid-template-columns:auto 1fr 110px auto}.who{display:none}
+ .entry{grid-template-columns:auto 1fr 110px auto}.entry .who{grid-column:2/-1;grid-row:2}
  .hero{min-height:210px}.hero h1{font-size:2.3rem}
 }
 @media(max-width:680px){

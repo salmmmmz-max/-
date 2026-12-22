@@ -37,6 +37,7 @@ async function click(a,v,el){
   return fileLink(new Blob([JSON.stringify(file)],{type:'application/json'}),'Daftar-recovery-'+v.replace(':','-')+'.json');
  }
  case 'quick11':return Quick11.open();
+ case 'roundPhoto':return Quick11.open(true);
  case 'round11':return Quick11.summary(v,el.dataset.site);
  case 'walk11':return Walk11.open(inSite(),site);
  case 'daily11':return Daylog11.open(inSite(),site);
@@ -74,10 +75,12 @@ document.addEventListener('click',e=>{
  if('serviceWorker'in navigator&&window.isSecureContext){
   try{
    const sw=navigator.serviceWorker;
-   const showOffline=()=>{if($('#offstatus'))$('#offstatus').textContent=offlineStatus()};
-   sw.addEventListener('controllerchange',()=>{shellReady=!!sw.controller;showOffline()});
+   const showOffline=()=>{
+    document.querySelectorAll('.fieldStatus').forEach(el=>el.innerHTML=fieldStatus());
+    if($('#offstatus'))$('#offstatus').textContent=offlineStatus()};
+   sw.addEventListener('controllerchange',()=>{shellReady=!!sw.controller;offlineOK=false;storageLimited=false;showOffline();sw.controller?.postMessage('prepare-vision')});
    sw.addEventListener('message',e=>{
-    if(e.data?.type!=='vision-ready')return;
+    if(e.data?.type!=='vision-ready'||e.source&&sw.controller&&e.source!==sw.controller)return;
     offlineOK=e.data.ok===true;
     storageLimited=e.data.space===true;
     showOffline();

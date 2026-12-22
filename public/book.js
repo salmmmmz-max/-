@@ -4,7 +4,7 @@ function newEntry(old,visual=false){
  let photo=data.before||'',timer,reader,clips=[];
  const clipLife=new AbortController();
  const lists=(id,ls)=>`<datalist id="${id}">${[...new Set(ls.filter(Boolean))].map(x=>option(x,x)).join('')}</datalist>`;
- const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
+ const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="fieldStatus" role="status">${fieldStatus()}</div><div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
  const rescue=()=>{
   const box=$('#noteRescue');
   if(!box||clipLife.signal.aborted||!box.hidden)return;

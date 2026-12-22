@@ -16,9 +16,11 @@ class Upgrade(Shell):
         self.send_header('Cache-Control','no-store')
         super().end_headers()
 
+phase_two=os.getenv('DAFTAR_PHASE2')=='1'
+baseline='3bbd52f509bcbe23360e1653f948cd29373c5660' if phase_two else 'ff7a8de20fbe85b492dfa501b8db82a6f40fcf07'
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     old=Path(tmp)/'public'
-    with subprocess.Popen(['git','archive','ff7a8de20fbe85b492dfa501b8db82a6f40fcf07','public'],stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen(['git','archive',baseline,'public'],stdout=subprocess.PIPE) as proc:
         subprocess.run(['tar','-xf','-','-C',tmp],stdin=proc.stdout,check=True)
         assert proc.wait()==0
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
@@ -53,7 +55,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             previous.close()
             p.wait_for_selector('[data-a=quick11]')
             assert p.evaluate("DB.read('round11')")==before
-            assert p.evaluate("typeof Materials!=='undefined' && typeof FieldCapture!=='undefined'")== (phase=='retry')
+            assert p.evaluate("typeof Materials!=='undefined' && typeof FieldCapture!=='undefined'")== (phase_two or phase=='retry')
+            if phase_two:
+                assert p.evaluate("typeof Quick11.label==='function'")== (phase=='retry')
             print(phase,status,flush=True)
         assert p.evaluate("""async()=>{for(const f of ['field-capture.js','materials.js','supply11.js','recognise.js','vision-client.js','vision/field10.json']){
           if(!(await fetch(f)).ok)return false
