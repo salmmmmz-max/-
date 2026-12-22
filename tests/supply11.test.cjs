@@ -2,6 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 require('../public/calc.js');
+require('../public/materials.js');
 require('../public/supply11.js');
 const {plan,draft,csv}=globalThis.Supply11;
 const paint=(l,extra={})=>({kind:'paint',name:'صبغ السقف',rows:[{l,w:1}],pack:16,coats:2,coverage:'٥',waste:'10',price:175,...extra});
@@ -79,10 +80,18 @@ test('independent credits in same unit require acknowledgement, even for differe
 });
 
 test('different specification or product never merges, review cannot cross site or edit boundaries',()=>{
- for(const extra of [{coats:3},{coverage:5.1},{pack:12},{thinner:1},{waste:9},{name:'صبغ السقف 2'},{kind:'tile'}]){
+ for(const extra of [{pack:12},{thinner:1},{name:'صبغ السقف 2'},{kind:'tile'}]){
   const p=plan([entry(1,paint(5)),entry(2,paint(5,extra))]);
   assert.equal(p.groups.length,2);
   assert.ok(p.lines.every(x=>!x.merged));
+ }
+ // Same product with other coats, coverage or waste: one offer, still nothing without a person.
+ for(const extra of [{coats:3},{coverage:5.1},{waste:9}]){
+  const p=plan([entry(1,paint(5)),entry(2,paint(5,extra))]);
+  assert.equal(p.groups.length,1);
+  assert.equal(p.groups[0].varied,true);
+  assert.equal(p.lines.length,0);
+  assert.equal(p.canExport,false);
  }
  const list=[entry(1,tile(.3)),entry(2,tile(.3))];
  const key=plan(list).groups[0].key;
@@ -122,8 +131,13 @@ test('draft is price-free and contains no work locations, CSV quotes user data, 
 
 test('piece counts round up individually, other materials stay separate, tools are excluded',()=>{
  const count={kind:'count',name:'قفل',rows:[{n:2}],waste:10,price:4};
- const p=plan([entry(1,count),entry(2,count),entry(3,{kind:'concrete',name:'خلطة',rows:[{l:2,w:3,h:.15}],price:10})]);
- assert.equal(p.groups.length,3);
+ const list=[entry(1,count),entry(2,count),entry(3,{kind:'concrete',name:'خلطة',rows:[{l:2,w:3,h:.15}],price:10})];
+ assert.equal(plan(list).groups.length,2);
+ assert.equal(plan(list).canExport,false);
+ const together=reviewed(list);
+ assert.equal(together.orders[0].r.ordered,5); // 2.2 + 2.2 pieces, not 3 + 3
+ const p=reviewed(list,'separate');
+ assert.equal(p.lines.length,3);
  assert.equal(p.total,33);
  assert.match(draft(p),/3 قطعة/);
  assert.match(draft(p),/0.9 م³/);
@@ -155,7 +169,7 @@ test('modal preview follows the selected site, checkbox edits and explicit stock
  const context=vm.createContext({
   document:{querySelector:element,body:{classList:{add(){}}}}
  });
- for(const file of ['calc.js','ui.js','supply11.js']){
+ for(const file of ['calc.js','materials.js','ui.js','supply11.js']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../public',file),'utf8'),context);
  }
  for(const name of ['s11use0_0','s11use0_1','s11m0','s11s0','s11verified'])fieldMap.set(name,{checked:true,value:''});
