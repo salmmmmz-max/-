@@ -63,7 +63,8 @@ def run(browser,device,a,b,actual):
     # An independent receipt of the same size is a movement, not a count.
     if actual==10:
         second=json.loads(json.dumps(local))
-        second['book']['materials']['events']=[dict(second['book']['materials']['events'][0],id='real-second')]
+        second['book']['materials']['events']=p.evaluate('book().materials.events')
+        second['book']['materials']['events'].append(dict(second['book']['materials']['events'][0],id='real-second',at=2000000000000))
         for _ in range(2):
             restore(p,second,'بنضيف')
             reopen()
@@ -83,9 +84,60 @@ def run(browser,device,a,b,actual):
     print('Counts',a,b,'held across two offline restores, recounted',actual,'old snapshots replayed safely',flush=True)
     p.context.close()
 
+def parallel_delivery(browser,device,reverse):
+    p=prepared(browser,device)
+    counted,shipment=p.evaluate("""()=>{
+      const item=Flow.fresh({id:'wall',site:'أ',place:'غرفة',title:'حائط',kind:'paint'},2);
+      item.items=[{name:'أبيض',kind:'paint',coats:2,coverage:5,pack:16,rows:[{l:5,w:6.5}]}];
+      const key=Materials.key('paint','أبيض'),base={id:'base',site:'أ',type:'receive',key,qty:10,at:1};
+      const fork=qty=>[base,{...base,id:'c'+qty,type:'adjust',qty:qty-10,note:'جرد',at:2}];
+      const events=Materials.mergeEvents(fork(8),fork(12)).events;
+      events.push({...base,id:'siteB',site:'ب',qty:21});
+      const file=events=>({format:'daftar-field-1',book:{entries:[item],sites:['أ','ب'],materials:{events,docs:[]}}});
+      return [file(Materials.recount(events,{...base,id:'count',qty:12,note:'فعلي',at:180003}).events),
+        file([...events,{...base,id:'shipment',qty:2,at:3}])];
+    }""")
+    local,other=(shipment,counted) if reverse else (counted,shipment)
+    def verify(expected):
+        p.reload()
+        p.wait_for_selector('[data-a=quick11]')
+        assert p.evaluate('storageOK')
+        qty,received,b,allowed,csv=p.evaluate("""()=>{
+          const e=book().materials.events,key=Materials.key('paint','أبيض');
+          const shelf=s=>Materials.ledger(e,s).materials[key];
+          return [shelf('أ').onHand,shelf('أ').received,shelf('ب').onHand,
+            Materials.record(e,{...e[0],id:'out',type:'issue',qty:13,at:200000}).ok,
+            Supply11.csv(Materials.plan(all(),'أ'),false,'',e)];
+        }""")
+        assert (qty,received,b,allowed)==(expected,12,21,False),(qty,received,b,allowed)
+        if expected is None:
+            assert csv==''
+        else:
+            assert '"13","لتر","12","1"' in csv,csv
+    restore(p,local,'بنضيف')
+    for _ in range(2):
+        restore(p,other,'تعارض جرد')
+        verify(None)
+    click(p,'supply11')
+    if p.locator('[data-a=s11site]').count():click(p,'s11site')
+    click(p,'s11stock')
+    click(p,'s11adjust')
+    p.locator('[name=s11qty]').fill('12')
+    p.locator('[name=s11note]').fill('شامل الشحنة')
+    submit(p)
+    p.wait_for_function('book().materials.events.length===7')
+    verify(12)
+    for old in [local,other]:
+        restore(p,old,'مطابق')
+        verify(12)
+    print('Concurrent receipt, reverse',reverse,'held, recounted 12, issue 13 blocked, CSV shortage 1, B 21',flush=True)
+    p.context.close()
+
 with sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('WebKit',browser.version,flush=True)
+    for reverse in [False,True]:
+        parallel_delivery(browser,pw.devices["iPhone 15"],reverse)
     for a,b,actual in [(12,12,12),(8,8,8),(12,8,10),(8,12,0)]:
         run(browser,pw.devices['iPhone 15'],a,b,actual)
     browser.close()

@@ -379,12 +379,12 @@
    }
   }
   const u=join();
-  // Two incomparable count histories on one shelf cannot be ordered by
-  // device clocks. Suspend only their divergent adjustments, never receipts
+  // A count can include a shipment recorded only on the other device. Compare all
+  // stock changes, ignoring device clocks. Suspend only adjustments, never receipts
   // or a shared prefix. Replaying either subset cannot start another fork.
   const forks=new Map(),heldIds=new Set(good.filter(e=>e.countHold).map(e=>e.id));
   for(const e of u.events){
-   if(e.type!=='adjust'||has.has(e.id)&&ids.has(e.id))continue;
+   if((!inward[e.type]&&e.type!=='settle')||(has.has(e.id)&&ids.has(e.id)))continue;
    const k=shelf(e);
    if(!forks.has(k))forks.set(k,[[],[]]);
    forks.get(k)[has.has(e.id)?0:1].push(e.id);

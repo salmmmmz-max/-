@@ -113,3 +113,37 @@ test('independent equal receipts add once each, serial counts share their histor
  const fork=M.mergeState({events:fresh.events,docs:[]},{events:another.events,docs:[]}).state;
  assert.equal(balance(fork).onHand,null);
 });
+test('a parallel movement may already be in the physical count, including a recount',()=>{
+ const wall=item();wall.items[0].rows=[{l:5,w:6.5}];
+ const p=M.plan([wall],'أ');
+ for(const again of [true,false])for(const reverse of [false,true]){
+  const shared=again?receiveFile(branch('a',12,2),branch('b',8,3)).next.materials.events:[delivery];
+  const initial=[...shared,movement('other','receive',21,4,{site:'ب'})];
+  const make=events=>({...book,sites:['أ','ب'],materials:{events,docs:[]}});
+  const shipment=make([...initial,movement('shipment','receive',2,5)]);
+  const counted=make(again?M.recount(initial,movement('actual','adjust',12,180005,{note:'جرد'})).events:
+   [...initial,movement('actual','adjust',2,180005,{note:'جرد'})]);
+  const [x,y]=reverse?[counted,shipment]:[shipment,counted];
+  let merged=x;
+  for(let i=0;i<2;i++){
+   merged=receiveFile(json(merged),y).next;
+   const s=merged.materials;
+   assert.equal(balance(s).onHand,null);
+   assert.equal(balance(s).received,12);
+   assert.equal(M.ledger(s.events,'ب').materials[shelfKey].onHand,21);
+   assert.equal(M.record(s.events,movement('out','issue',13,180006)).ok,false);
+   assert.equal(M.purchase(p,s.events).ok,false);
+  }
+  const fresh=M.recount(merged.materials.events,movement('verify','adjust',12,180007,{note:'عد بعد الشحنة'}));
+  assert.equal(fresh.balance.onHand,12);
+  for(const old of [x,y,merged,x,y]){
+   const events=receiveFile(make(fresh.events),old).next.materials.events;
+   assert.equal(balance({events}).onHand,12);
+   assert.equal(M.record(events,movement('out','issue',13,180008)).ok,false);
+   assert.equal(M.purchase(p,events).lines[0].toBuy,1);
+   const newer=make([...events,movement('new','receive',2,180009)]);
+   for(const [l,r] of [[newer,make(events)],[make(events),newer]])
+    assert.equal(balance(receiveFile(l,r).next.materials).onHand,14);
+  }
+ }
+});
