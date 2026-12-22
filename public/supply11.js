@@ -55,8 +55,8 @@
   };
   return '\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
  }
- function formGroup(g,i,doc=null){
-  const out=g.rows.map(x=>Materials.leftOut(doc,g.kind,x)),gone=out.every(Boolean);
+ function formGroup(g,i,before={}){
+  const mark=g.rows.map(x=>before[Materials.rowTag(g.kind,x.id,x.index)]),out=mark.map(x=>x==='out'),gone=out.every(Boolean);
   const modes=g.multiple?{
    '':'اختر بعد المراجعة',
    merge:'أكّدت التطابق، اجمعها',
@@ -74,6 +74,7 @@
    ${g.different?'<small class="s11-warn">نفس الاسم ورد بعبوة أو خلط مختلف، ففصلنا الحساب.</small>':''}
    ${g.similar?'<small class="s11-warn">فيه مادة ثانية اسمها قريب. إذا هي نفسها وحّد الاسم في الحصر.</small>':''}
    ${g.varied&&g.kind!=='thinner'?'<small>الأوجه أو التغطية أو الهدر مختلفة بين البنود. نجمع احتياج كل بند حسب إعداداته.</small>':''}
+   ${mark.includes('ask')?'<small class="s11-warn">كان فيه حصر مطابق مستبعد وقت الاعتماد وواحد منهم انحذف. تأكّد هل الباقي مطلوب.</small>':''}
    ${out.some(Boolean)?'<small>'+(gone?'استبعدتها':'استبعدت جزء منها')+' وقت الاعتماد، فخليناها برّا الطلب. رجّعها إذا تحتاجها.</small>':''}
    ${g.multiple?'<small>شِل الصح عن أي حصر شريته من قبل.</small>':''}
    ${source}
@@ -135,7 +136,7 @@
     if(a==='s11shelf'&&stores[+v])stock(list,stores[+v]);
    });
   }
-  const groups=[...info.groups,...info.mixing],before=keeps()?Materials.current(saved().docs,info.site):null;
+  const groups=[...info.groups,...info.mixing],before=keeps()?Materials.leftOut(Materials.current(saved().docs,info.site),list):{};
   const held=info.issues.map(x=>`<div class="s11-source">${E(x.source)}<small>${E(x.reason)}</small></div>`).join('');
   const html=`<div class="s11-sheet">
    ${demo?'<div class="alert">مثال تجريبي · ما يصلح للتوريد</div>':''}

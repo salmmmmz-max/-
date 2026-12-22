@@ -413,8 +413,7 @@ test('C23 a renamed site keeps its approved order, stock and waiting movements',
 test('C24 what the person left out, and what the log cannot match, is said and not guessed',()=>{
  const list=[wall(1,50),entry(2,{kind:'length',name:'أنبوب',rows:[{l:9}]})],g=plan(list).groups.find(x=>x.name==='أنبوب');
  const a=approve(plan(list,'أ',{review:{[g.key]:{mode:'skip'}}}));
- assert.deepEqual(plan(list).groups.map(x=>[x.name,x.rows.map(y=>M.leftOut(a.doc,x.kind,y))]).sort(),[['A',[false]],['أنبوب',[true]]]);
- assert.equal(M.leftOut(null,'paint',g.rows[0]),false);
+ assert.deepEqual(M.leftOut(a.doc,list),{[M.rowTag('length',2,0)]:'out'});assert.deepEqual(M.leftOut(null,list),{});
  // Received, used, never logged: named once the item is finished, silent after an issue or a count to zero.
  const add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
  const got=add(a.state.events,move('r',20,'receive',32)),done=[{...list[0],state:'accepted'},list[1]];
@@ -463,6 +462,39 @@ test('C27 refusals show figures that differ, name the missing choice, and point 
  const say=q=>explain(q).lines.map(l=>l.text).join('\n');
  assert.match(say({kind:'concrete',rows:[{name:'نظافة',l:10,w:10,h:.075}]}),/10 × 10 × 0\.075 = 7\.5 م³/);
  assert.match(say({kind:'tile',rows:[{l:30,w:2}],pack:1.4375}),/42 كرتون × 1\.4375 =/);
+});
+test('C28 leaving out one of two identical measurements leaves out that one only',()=>{
+ const q=()=>({kind:'length',name:'أنبوب',rows:[{l:5}]}),pair=(...items)=>[{...entry('i',null),items}],tag=i=>M.rowTag('length','i',i);
+ for(const omit of [0,1]){
+  const list=pair(q(),q()),g=plan(list).groups[0],a=approve(plan(list,'أ',{review:{[g.key]:{mode:'separate',omit:[omit]}}})),doc=JSON.parse(JSON.stringify(a.doc));
+  assert.deepEqual(M.leftOut(doc,list),{[tag(omit)]:'out'});assert.equal(M.impact(doc,list).affected,false);
+  // The sheet reopens with that one unticked: the need stays 5 m and nothing is asked twice.
+  const again=plan(list,'أ',{review:{[g.key]:{mode:'',omit:[omit]}}});
+  assert.deepEqual([again.lines.length,again.lines[0].r.need,M.purchase(again,a.state.events).asked],[1,5,0]);
+  // One of the twins is gone and nothing tells which: asked, not dropped.
+  assert.deepEqual(M.leftOut(doc,pair(q())),{[tag(0)]:'ask'});
+  // The left-out one was edited or moved elsewhere: the other keeps its place.
+  const edited=[q(),q()];edited[omit].rows=[{l:7}];assert.deepEqual(M.leftOut(doc,pair(...edited)),{[tag(omit)]:'out'});
+  // A new different item before them: still exactly one of the two, and never the new one.
+  const moved=M.leftOut(doc,pair({...q(),name:'كيبل'},q(),q()));assert.deepEqual(Object.values(moved),['out']);assert.equal(tag(0) in moved,false);
+ }
+});
+test('C19 a doubtful measurement never gives a figure to the order review or the store request',()=>{
+ const pipe=l=>entry('i',{kind:'length',name:'أنبوب',rows:[{l}]}),cable=entry('c',{kind:'length',name:'كيبل',rows:[{l:9}]}),a=approve(plan([pipe('5')])),bad=pipe('1,250');
+ const x=M.impact(a.doc,[bad]);
+ assert.deepEqual([x.affected,x.lines[0].newNeed,x.lines[0].newOrdered,x.lines[0].changes[0].type],[true,null,null,'invalid']);assert.match(x.lines[0].changes[0].error,/1250/);
+ // The same as an extra line, and as a material that was never in the order.
+ const more={...pipe('5'),items:[pipe('5').items[0],bad.items[0],{...bad.items[0],name:'خرطوم'}]},y=M.impact(a.doc,[more,cable]);
+ assert.deepEqual([y.affected,y.uncovered.map(u=>u.name)],[false,['كيبل']]);assert.equal(plan([more,cable]).issues.length,2);
+ const r=M.request({...bad,items:[bad.items[0],cable.items[0]]},a.state.events);
+ assert.deepEqual(r.lines.map(l=>l.name),['كيبل']);assert.equal(r.held.length,1);assert.match(r.text,/خارج الطلب لين تتراجع:\nأنبوب .*1250/);assert.equal(/أنبوب — /.test(r.text),false);
+ assert.equal(M.request(bad,[]).text,'');assert.equal(M.request(bad,[]).held.length,1);
+});
+test('C29 the supplier text says exactly what was approved: small quantities and odd pack sizes',()=>{
+ const go=(q,qty)=>{const p=plan([entry('i',{kind:'length',name:'أنبوب',...q})]),a=approve(p,qty===undefined?{}:{[p.lines[0].material]:qty}),s=JSON.parse(JSON.stringify(a.state));assert.equal(M.valid(s),true);return [M.orderedText(s.docs[0],s.events),s.events[0].qty]};
+ const odd=go({rows:[{l:'12.5'}],pack:'0.125'});assert.equal(odd[1],12.5);assert.match(odd[0],/100 عبوة × 0\.125 م$/m);
+ for(const n of ['0.004','1.004','2.125','1250.375'])assert.match(go({rows:[{l:n}]})[0],new RegExp('أنبوب — '+n.replace('.','\\.')+' م$','m'));
+ assert.match(go({rows:[{l:9}]},'0.0000004')[0],/أنبوب — 0\.0000004 م$/m);
 });
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
