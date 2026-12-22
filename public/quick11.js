@@ -133,7 +133,7 @@ const Quick11=(()=>{
   if(!activeDemo&&!storageOK)return toast('الحفظ غير متاح على هالمتصفح.');
   const d=data()||blank(site||(book().sites.length===1?book().sites[0]:''));
   const origin=book(),demo=activeDemo;
-  let timer,writing=false,lock=false,dirty=false,ending=false;
+  let pendingRound,timer,writing=false,lock=false,dirty=false,ending=false;
   const exists=()=>!!(d.memo.trim()||d.rows.length||d.shared.trim()||d.due);
   const saveStatus=t=>{
    if($('#q11save'))$('#q11save').textContent=t;
@@ -146,17 +146,27 @@ const Quick11=(()=>{
    setData(value);
    if(demo)return Promise.resolve();
    const copy=value?{...value,rows:d.rows.map(r=>({...r,...(r.photos?{photos:r.photos.slice()}:{})}))}:null;
+   const item=pendingRound=DB.stage('round',copy,rev);
    saveStatus('جاري حفظ المسوّدة…');
    sync=sync.then(async()=>{
-    try{await DB.walk({rev,data:copy});rev++;problem=null;if(!ending&&data()===value)saveStatus('المسوّدة على هالجهاز')}
+    try{
+     await DB.walk({rev,data:copy});rev++;problem=null;
+     DB.settled('round',item);
+     if(pendingRound===item)pendingRound=null;
+     else if(pendingRound)pendingRound.rev=rev;
+     if(!dirty&&!pendingRound&&!ending&&data()===value)saveStatus('المسوّدة على هالجهاز');
+    }
     catch(e){if(!/[ء-ي]/.test(e.message)&&e.name!=='QuotaExceededError')e=new Error('تعذّر الوصول للتخزين. صدّر نسخة قبل إعادة الفتح.');problem=e;dirty=true;saveStatus(e.name==='QuotaExceededError'?'امتلأ التخزين · صدّر نسخة قبل الخروج':'المسوّدة ما انحفظت · '+e.message);if(!sheet.open&&!activeDemo){render();toast('انتبه، ما انحفظت المسوّدة. لا تحدّث الصفحة.')}}
    });
    return sync;
   }
-  function touched(){if(exists())setData(d);dirty=true;clearTimeout(timer);timer=setTimeout(stage,280)}
-  const flush=()=>{if(document.hidden)stage()};
+  function touched(){if(exists())setData(d);dirty=true;
+   if(!demo){pendingRound=DB.stage('round',exists()?d:null,rev);saveStatus('التعديل ما انحفظ بعد')}clearTimeout(timer);timer=setTimeout(stage,280)}
+  const resume=()=>{if(pendingRound&&!ending)sync.then(()=>{if(pendingRound&&!ending){dirty=true;stage()}})};
+  window.addEventListener('pageshow',resume);
+  const flush=()=>{if(!DB.away&&document.hidden)stage()};
   document.addEventListener('visibilitychange',flush);
-  const cleanup=()=>{document.removeEventListener('visibilitychange',flush);clearTimeout(timer);if(!ending)stage()};
+  const cleanup=()=>{window.removeEventListener('pageshow',resume);if(ending&&pendingRound)DB.settled('round',pendingRound);document.removeEventListener('visibilitychange',flush);clearTimeout(timer);if(!ending)stage()};
   modalCleanup=cleanup;
   const memoBox=()=>`<label>ملاحظات الجولة<textarea name="qmemo" rows="4" maxlength="9200" placeholder="المجلس: تقشّر صبغ&#10;حمام الضيوف: تسريب تحت المغسلة&#10;المدخل: بلاطة مكسورة">${E(d.memo)}</textarea></label>
    <small>اكتب أو الصق ملاحظاتك، أو استخدم إملاء الكيبورد. كل ملاحظة بسطر. راجع التقسيم قبل الحفظ.</small>`;
@@ -225,7 +235,7 @@ const Quick11=(()=>{
   }
   function draw(){
    const reviewing=d.rows.length>0;
-   const header=`<div class="q11head"><b>${reviewing?'٢ · راجع كل بند':'١ · سجّل الجولة'}</b><small id="q11save">${demo?'تجربة منفصلة':problem?'راجع حفظ المسوّدة':data()?'مسوّدة محلية':'حفظ تلقائي على الجهاز'}</small></div>`;
+   const header=`<div class="q11head"><b>${reviewing?'٢ · راجع كل بند':'١ · سجّل الجولة'}</b><small id="q11save">${demo?'تجربة منفصلة':problem?'راجع حفظ المسوّدة':pendingRound?'التعديل ما انحفظ بعد':data()?'مسوّدة محلية':'حفظ تلقائي على الجهاز'}</small></div>`;
    modal('جولة سريعة',header+
     (demo?'':`<div id="qrescue" role="alert" class="alert" ${problem?'':'hidden'}>آخر تعديل في الذاكرة فقط. لا تغلق الصفحة. احفظ نسخة في الملفات قبل الخروج ثم وفّر مساحة.${btn('qbackup','احفظ نسخة بالصور','download','primary full')}</div>`)+
     (site&&data()&&norm(site)!==norm(d.site)?`<p class="alert">المسوّدة على موقع مختلف عن العرض الحالي. راجع اسم الموقع قبل الحفظ.</p>`:'')+

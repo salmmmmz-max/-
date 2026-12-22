@@ -11,17 +11,34 @@ function newEntry(old,visual=false){
   box.hidden=false;
   box.scrollIntoView({block:'center'});
  };
+ let pendingNote;
+ const noteState=text=>{if($('#noteState'))$('#noteState').textContent=text};
+ function trackNote(){
+  if(old||activeDemo||!storageOK||!sheet.open)return;
+  const v=values();
+  if(!v.title&&!v.note&&!photo&&!v.place&&!v.next&&!v.due&&v.kind==='tool'&&(!v.site||v.site===site))return;
+  pendingNote=DB.stage('draft',reader.merged({...v,before:photo}));
+  noteState('التعديل ما انحفظ بعد');
+ }
  const persist=()=>{
   if(old||activeDemo||!storageOK||!sheet.open)return;
   const v=values();
   if(!(v.title||v.note||photo||v.place||v.next||v.due||v.kind!=='tool'||v.site&&v.site!==site)){
+   if(pendingNote){DB.settled('draft',pendingNote);pendingNote=null}
    if(draft){draft=null;DB.draft(null).catch(()=>warn('تعذر تحديث المسوّدة.'))}
    return;
   }
   draft=reader.merged({...v,before:photo});
-  DB.draft(draft).catch(rescue);
+  const item=pendingNote=DB.stage('draft',draft);
+  DB.draft(draft).then(()=>{
+   DB.settled('draft',item);
+   if(item===pendingNote&&!clipLife.signal.aborted){
+    pendingNote=null;noteState('انحفظت المسوّدة على هالجهاز');
+    if($('#noteRescue'))$('#noteRescue').hidden=true;
+   }
+  }).catch(()=>{if(item===pendingNote&&!DB.away)rescue()});
  };
- const update=()=>{clearTimeout(timer);timer=setTimeout(persist,220);
+ const update=()=>{trackNote();clearTimeout(timer);timer=setTimeout(persist,220);
   if(!locked){const s=field('site').value,p=field('place').value;
    const probe=reader?.merged({id:old?.id,created:old?.created,site:s,place:p,importedFrom:old?.importedFrom})||{};
    $('#prior').innerHTML=Revisit.notice(probe,Revisit.history(probe,all()),true);
@@ -35,7 +52,7 @@ function newEntry(old,visual=false){
  input('place','وين بالضبط؟',data.place,'الدور والغرفة أو رقم الوحدة','maxlength="120" list="places" autocomplete="off"')+lists('places',[])+'<div id="prior"></div>'}
  <div class="split">${select('kind','نوع الشغل',known,data.kind||'tool')}${input('due','موعد المتابعة',data.due,'','type="date"')}</div>
  <details ${data.note||data.next?'open':''}><summary>تفاصيل وخطوة جاية</summary>${area('note','تفاصيل المعاينة',data.note)}${input('next','وش باقي؟',data.next,'مثلاً أنتظر فحص السبّاك','maxlength="180"')}</details>
- ${old||activeDemo?'':`<div id="noteRescue" class="alert" role="alert" hidden>تعذّر الحفظ على الجهاز. لا تغلق الصفحة. احفظ نسخة في الملفات قبل إعادة الفتح.${btn('noteBackup','احفظ نسخة بالصور','download','primary full')}</div>`}`,
+ ${old||activeDemo?'':`<small role="status" id="noteState"></small><div id="noteRescue" class="alert" role="alert" hidden>تعذّر الحفظ على الجهاز. لا تغلق الصفحة. احفظ نسخة في الملفات قبل إعادة الفتح.${btn('noteBackup','احفظ نسخة بالصور','download','primary full')}</div>`}`,
  old?'حفظ التعديل':'حفظ الملاحظة',async v=>{
    if(!v.title&&!photo)return warn('اكتب الملاحظة أو أرفق صورة.');
    if(locked){v.site=old.site;v.place=old.place}
@@ -52,6 +69,7 @@ function newEntry(old,visual=false){
    clearTimeout(timer);
    try{await commit({entries,sites:[...new Set([b.site,...book().sites])]},!old)}
    catch(e){if(old||activeDemo)throw e;persist();rescue();return}
+   if(pendingNote)DB.settled('draft',pendingNote);
    document.removeEventListener('visibilitychange',flush);clipLife.abort();clips=[];reader.destroy();modalCleanup=null;closeSheet();site=b.site;filter='active';needle='';openEntry(b.id);toast(old?'تم التعديل':'انحفظت الملاحظة');
  },async (a,v)=>{
    if(a==='noteBackup'){clearTimeout(timer);persist();return backup()}
@@ -79,9 +97,10 @@ function newEntry(old,visual=false){
  reader=Scan.mount(old,data,()=>photo,update);
  reader.draw();
  if(photo&&visual&&!data.scan)reader.analyse();
- const flush=()=>{if(!busy&&document.hidden){clearTimeout(timer);persist()}};
+ window.addEventListener('pageshow',()=>{if(pendingNote&&sheet.open){clearTimeout(timer);persist()}},{signal:clipLife.signal});
+ const flush=()=>{if(!DB.away&&!busy&&document.hidden){clearTimeout(timer);persist()}};
  document.addEventListener('visibilitychange',flush);
- modalCleanup=()=>{document.removeEventListener('visibilitychange',flush);clearTimeout(timer);persist();reader.destroy()};
+ modalCleanup=()=>{document.removeEventListener('visibilitychange',flush);clearTimeout(timer);persist();clipLife.abort();reader.destroy()};
  update();
 }
 const photoBox=(b,key,t)=>`<button class="photo" data-a="${b[key]?'zoom':'shot'}" data-v="${key}">${b[key]?`<img src="${b[key]}" alt="${t}">`:I('camera',26)}<span>${t}</span></button>`;

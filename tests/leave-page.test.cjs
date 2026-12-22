@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+// The page goes to the browser's back cache with a form open: pagehide first, then the hidden-page flush asks to write.
+test('leaving the page ends the open write and starts none, coming back writes again',async()=>{
+ const on={},made=[];
+ const db={transaction:()=>{const tx={aborted:false,abort(){this.aborted=true;this.onabort?.()},objectStore:()=>({get:()=>({}),put:()=>({}),delete:()=>({}),count:()=>({})})};made.push(tx);return tx}};
+ const c=vm.createContext({window:{addEventListener:(n,f)=>on[n]=f},structuredClone,console,setTimeout,clearTimeout,
+  indexedDB:{open:()=>{const q={result:db};queueMicrotask(()=>q.onsuccess());return q}}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.D=DB',c);
+ await c.D.open();
+ const first=c.D.draft({title:'أ'});assert.equal(made.length,1);
+ on.pagehide({persisted:true});await assert.rejects(first);assert.equal(made[0].aborted,true);
+ await assert.rejects(c.D.draft({title:'ب'}));assert.equal(made.length,1);
+ on.pageshow({persisted:true});
+ const again=c.D.draft({title:'ج'});assert.equal(made.length,2);made[1].oncomplete();await again;
+ on.pagehide({persisted:true});assert.equal(made[1].aborted,false);
+});
+test('pagehide fences simultaneous reads and writes even without the back cache',async()=>{
+ const events={},transactions=[];
+ const db={transaction(){
+  const tx={objectStore:()=>({get:()=>({})}),abort(){this.ended=true;this.onabort()}};
+  transactions.push(tx);return tx;
+ }};
+ const ctx=vm.createContext({window:{addEventListener:(name,handler)=>events[name]=handler},
+  indexedDB:{open(){const req={result:db};queueMicrotask(()=>req.onsuccess());return req}}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.store=DB',ctx);
+ const d=ctx.store;await d.open();
+ const open=[d.load(),d.read('draft'),d.walk({rev:1,data:{}})];
+ events.pagehide({persisted:false});
+ await Promise.all(open.map(p=>assert.rejects(p)));
+ assert.equal(transactions.length,3);
+ assert.ok(transactions.every(t=>t.ended));
+ await assert.rejects(d.read('round11'));await assert.rejects(d.walk({rev:1,data:{}}));
+ assert.equal(transactions.length,3);
+ events.pageshow({persisted:false});
+ const read=d.load();transactions.at(-1).oncomplete();await read;
+});

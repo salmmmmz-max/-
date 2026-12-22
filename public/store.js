@@ -1,14 +1,76 @@
 'use strict';
 const DB=(()=>{
  let db,draftRev=0;
+ // WebKit can freeze a transaction before firing its completion callback.
+ // Fence the document synchronously, including late visibilitychange handlers.
+ const live=new Set(),pending=new Map(),prefix='daftar-leave-1:';
+ let away=false;
+ function stage(key,value,rev=draftRev){
+  const item={value,rev};
+  if(value)pending.set(key,item);else pending.delete(key);
+  return item;
+ }
+ function settled(key,item){
+  if(pending.get(key)!==item)return;
+  pending.delete(key);
+  try{
+   const record=JSON.parse(sessionStorage.getItem(prefix+key));
+   if(record&&equal(record.value,item.value))sessionStorage.removeItem(prefix+key);
+  }catch{}
+ }
+ globalThis.window?.addEventListener?.('pagehide',()=>{
+  away=true;
+  for(const tx of live)try{tx.abort()}catch{}
+  live.clear();
+  // A tab-local fallback only for the last, still unconfirmed edit.
+  for(const [key,item] of pending)try{
+   const name=prefix+key,old=JSON.parse(sessionStorage.getItem(name));
+   if(!old||old.rev===item.rev){
+    sessionStorage.setItem(name,JSON.stringify(item));
+    sessionStorage.removeItem(prefix+'full');
+   }
+  }catch{
+   // Never replace the durable photos with a smaller recovery copy.
+   // The text-only copy is for explicit export, never automatic replay.
+   try{
+    const text=JSON.stringify({...item,textOnly:true},(k,v)=>
+     k==='before'?'':k==='photos'||k==='scan'?undefined:v);
+    if(!sessionStorage.getItem(prefix+key))sessionStorage.setItem(prefix+key,text);
+   }catch{try{sessionStorage.setItem(prefix+'full','1')}catch{}}
+  }
+ });
+ globalThis.window?.addEventListener?.('pageshow',()=>{away=false});
+ function interrupted(){
+  try{return !!['draft','round','full'].find(k=>sessionStorage.getItem(prefix+k))}catch{return false}
+ }
+ function fallback(key){
+  try{return JSON.parse(sessionStorage.getItem(prefix+key))}catch{return null}
+ }
+ async function recover(){
+  for(const key of ['draft','round']){
+   const item=fallback(key);
+   if(!item||item.textOnly||!item.value||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:item.value}))continue;
+   try{
+    const current=await read(key==='draft'?'draft':'round11');
+    const value=key==='draft'?current:current?.data;
+    if(!equal(value,item.value)){
+     if(item.rev!==(key==='draft'?draftRev:current?.rev||0))continue;
+     if(key==='draft')await draft(item.value);
+     else await walk({rev:item.rev,data:item.value});
+    }
+    if(equal(fallback(key),item))sessionStorage.removeItem(prefix+key);
+   }catch{} // Keep the recovery copy and show the export action.
+  }
+ }
  const run=(mode,callback)=>new Promise((resolve,reject)=>{
+  if(away)return reject(new Error('توقّف الحفظ عند مغادرة الصفحة.'));
   let tx;
   try{tx=db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
   catch{tx=db.transaction('pages',mode)}
-  const s=tx.objectStore('pages');
+  live.add(tx);const s=tx.objectStore('pages');
   let result,error;
-  tx.oncomplete=()=>resolve(result);
-  tx.onabort=()=>reject(error||tx.error||new Error('توقفت عملية الحفظ.'));
+  tx.oncomplete=()=>{live.delete(tx);resolve(result)};
+  tx.onabort=()=>{live.delete(tx);reject(error||tx.error||new Error('توقفت عملية الحفظ.'))};
   tx.onerror=()=>{};
   callback(s,v=>result=v,err=>{error=err;tx.abort()});
  });
@@ -25,9 +87,10 @@ const DB=(()=>{
   }
   const r=s.get(key);r.onsuccess=()=>done(r.result);
  })}
- function draftCheck(s,stop,success){
+ function draftCheck(s,stop,success,repeat){
   const stamp=s.get('draft-rev');
   stamp.onsuccess=()=>{
+   if(repeat&&stamp.result===draftRev+1)return repeat(stamp.result);
    if((stamp.result??0)!==draftRev)return stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ شغلك بنسخة قبل تحديث الصفحة.'));
    success();
   };
@@ -37,7 +100,14 @@ const DB=(()=>{
   s.put(draftRev+1,'draft-rev');done(draftRev+1);
  }
  function trackDraft(next){if(next!=null)draftRev=next}
- function draft(val){return run('readwrite',(s,done,stop)=>draftCheck(s,stop,()=>writeDraft(s,done,val))).then(trackDraft)}
+ // A restored tab may have replayed this exact edit while the old page was frozen.
+ // Acknowledge only identical data one revision ahead. Never bypass the save guard.
+ function draft(val){return run('readwrite',(s,done,stop)=>{
+  draftCheck(s,stop,()=>writeDraft(s,done,val),val?rev=>{
+   const saved=s.get('draft');
+   saved.onsuccess=()=>equal(saved.result,val)?done(rev):stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ نسخة قبل التحديث.'));
+  }:null);
+ }).then(trackDraft)}
  function load(){return run('readonly',(s,done,stop)=>{
   const q=s.get('book');
   q.onsuccess=()=>{
@@ -55,14 +125,15 @@ const DB=(()=>{
   };
  })}
  // Independent from the single-observation draft. A stale tab must never clear a newer walk.
- function stageWalk(s,stop,change){
+ function stageWalk(s,stop,change,replay=false){
   const key='round11',req=s.get(key);
   req.onsuccess=()=>{
+   if(replay&&change.data&&req.result?.rev===change.rev+1&&equal(req.result.data,change.data))return;
    if((req.result?.rev||0)!==change.rev)return stop(new Error('تغيّرت مسوّدة الجولة في صفحة ثانية. خذ نسخة من نصّك قبل تحديث الصفحة.'));
    s.put({rev:change.rev+1,data:change.data},key);
   };
  }
- function walk(change){return run('readwrite',(s,done,stop)=>stageWalk(s,stop,change))}
+ function walk(change){return run('readwrite',(s,done,stop)=>stageWalk(s,stop,change,true))}
  function put(data,prev,clearDraft,recover,roundChange){return run('readwrite',(s,done,stop)=>{
   if(roundChange)stageWalk(s,stop,roundChange);
   if(clearDraft||recover)draftCheck(s,stop,()=>writeDraft(s,done,clearDraft?null:recover));
@@ -222,5 +293,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {stage,settled,recover,interrupted,fallback,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

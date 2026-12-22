@@ -29,6 +29,11 @@ async function click(a,v,el){
  switch(a){
  case 'nav':return home(v);
  case 'back':focusId='';render();window.scrollTo(0,beforeDetail);return Walk11.resume();
+ case 'leaveBackup':{
+  const file={format:'daftar-field-1',book:{sites:[],entries:[]},draft:DB.fallback('draft')?.value,round:DB.fallback('round')?.value};
+  if(!(file.draft||file.round)||!DB.validate(file))return toast('ارجع للصفحة السابقة وانسخ التعديل قبل الإغلاق.');
+  return fileLink(new Blob([JSON.stringify(file)],{type:'application/json'}),'Daftar-recovery.json');
+ }
  case 'quick11':return Quick11.open();
  case 'round11':return Quick11.summary(v,el.dataset.site);
  case 'walk11':return Walk11.open(inSite(),site);
@@ -61,7 +66,7 @@ document.addEventListener('click',e=>{
 });
 (async()=>{
  demoBook=sample();
- try{await DB.open();real=DB.prepare(await DB.load())||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
+ try{await DB.open();await DB.recover();real=DB.prepare(await DB.load())||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
  catch(err){console.error(err)}
  render();
  if('serviceWorker'in navigator&&window.isSecureContext){

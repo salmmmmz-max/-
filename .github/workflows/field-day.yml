@@ -139,6 +139,7 @@ jobs:
         run: |
           python tests/upgrade-offline.py
           python tests/note-offline.py
+          python tests/leave-page.py
           python tests/takeoff-offline.py
           python tests/stock-offline.py
       - name: Dependency security audit

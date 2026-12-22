@@ -95,11 +95,18 @@ function openEntry(id){if(!Walk11.returning(id))Walk11.reset();if(!focusId)befor
 const tag=b=>`<span class="tag ${b.state}">${Flow.states[b.state]}</span>`;
 const glyph=b=>`<span class="glyph ${E(b.kind)}">${b.before?`<img src="${b.before}" alt="">`:I(b.kind,25)}</span>`;
 const countState=(ls,s)=>ls.filter(b=>s==='active'?b.state!=='accepted':s==='all'||b.state===s).length;
+function leaveAlert(){
+ if(activeDemo||!DB.interrupted())return '';
+ const pending=[DB.fallback('draft'),DB.fallback('round')].filter(Boolean);
+ const warning=pending.some(x=>x.textOnly)?'المساحة ما تكفي للصور. نسخة الاسترجاع للنص فقط.':'';
+ return `<div class="alert" role="alert">آخر تعديل ما تأكّد حفظه. ارجع للصفحة السابقة قبل إغلاق التبويب.
+  ${warning}${pending.length?btn('leaveBackup','تصدير مسوّدة الاسترجاع','download','pale'):'ما توفّرت مساحة لنسخة الاسترجاع.'}</div>`;
+}
 function nav(){
  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
- $('#bar').innerHTML=(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ $('#bar').innerHTML=leaveAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
 }
 function siteSelect(){
  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
