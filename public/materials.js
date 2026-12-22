@@ -17,6 +17,8 @@
  // "1,250" can be 1.25 or 1250. A quantity that moves stock or an order is asked again, never guessed.
  const unclear=v=>{const a=Q.ambiguous(v);return a?'راجع الفاصلة في «'+a.raw+'». اكتب '+a.other+' أو '+a.read+'.':''};
  const vague=q=>{const r=Q.calc(q),w=r.ok&&r.warnings.find(w=>w.code==='separator');return w?w.label+' · '+unclear(w.raw):''};
+ // «RAL 9010 — 2 درام»: after a Latin name or a number the next figure would jump in front of the name on screen.
+ const said=name=>/[A-Za-z0-9][^\p{L}\p{N}]*$/u.test(name)?name+'\u200f':name;
  const ref=b=>[clean(b.place),clean(b.title)].filter(Boolean).join(' · ')||'بند بدون وصف';
  // Stock identity. Pack size is left out: 4 L tins and 16 L drums fill the same shelf.
  const key=(kind,name)=>JSON.stringify([kind,clean(name)]);
@@ -52,13 +54,19 @@
  const own=(kind,q)=>kind==='thinner'?{stock:q.thinnerStock,price:q.thinnerPrice}:{stock:q.stock,price:q.price};
 
  /* ---- plan ---- */
+ // A restored copy stands in for its original only when that one is gone and no second copy claims the same.
+ function doubles(entries){
+  const live=entries.filter(b=>b&&!b.trashed),ids=new Set(live.map(b=>b.id)),copies=new Map();
+  for(const b of live)if(b.importedFrom)copies.set(b.importedFrom,(copies.get(b.importedFrom)||0)+1);
+  return b=>!!b.recoveredDraft||!!b.importedFrom&&(ids.has(b.importedFrom)||copies.get(b.importedFrom)>1);
+ }
  function collect(list,siteName){
   const entries=list.filter(b=>b&&!b.trashed&&typeof b.site==='string'&&b.site.trim());
   const sites=[...new Set(entries.map(b=>b.site))];
   const site=siteName||(sites.length===1?sites[0]:'');
   const info={site,sites,groups:[],mixing:[],issues:[],questions:[],active:0,submitted:0};
   if(!site)return info;
-  const seen=new Set(),buckets=new Map(),mixing=new Map();
+  const seen=new Set(),buckets=new Map(),mixing=new Map(),double=doubles(list);
   const put=(map,signature,kind,name,row)=>{
    if(!map.has(signature))map.set(signature,{name,kind,rows:[],pack:row.r.pack,unit:row.r.unit});
    map.get(signature).rows.push(row);
@@ -68,7 +76,7 @@
    if(b.state==='submitted')info.submitted++;
    if(!['open','assigned'].includes(b.state))continue;
    const source=ref(b),hold=reason=>info.issues.push({source,reason});
-   if(b.importedFrom||b.recoveredDraft||b.id&&seen.has(b.id)){
+   if(double(b)||b.id&&seen.has(b.id)){
     hold('نسخة مسترجعة أو مكررة، راجع الأصل أول');continue;
    }
    if(b.id)seen.add(b.id);
@@ -432,7 +440,7 @@
   return {found,used,at,slots,cls};
  }
  function impact(doc,entries){
-  const live=new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b]));
+  const live=new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b])),double=doubles(entries);
   const {found,used}=pair(doc,live);
   const lines=doc.lines.map(line=>{
    const changes=[],now=[];
@@ -449,7 +457,7 @@
   });
   // New measurements of a material this document already covers. Rows left out at approval stay out.
   for(const b of live.values()){
-   if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
+   if(!['open','assigned'].includes(b.state)||double(b))continue;
    for(const [i,q] of (b.items||[]).entries()){
     if(!Q.calc(q).ok||vague(q))continue;
     for(const x of lines){
@@ -463,7 +471,7 @@
   // Measured after approval and not in this order at all, a swapped product for example.
   const uncovered=[];
   for(const b of live.values()){
-   if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
+   if(!['open','assigned'].includes(b.state)||double(b))continue;
    for(const [i,q] of (b.items||[]).entries()){
     if(!Q.calc(q).ok||!clean(q.name)||vague(q))continue;
     for(const [t,kind,name] of [['m',q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['t','thinner',thinnerName(q)]]:[])])
@@ -648,7 +656,7 @@
    // Two pack sizes of one product keep their own counts, as long as they still add up to what is asked.
    const parts=!same&&mine.every(p=>p.pack&&p.packs>0)&&near(mine.map(p=>p.packs*p.pack))===near([x.qty])?mine:null;
    const sizes=parts&&[...new Set(parts.map(p=>p.pack))].map(v=>of(parts.reduce((n,p)=>n+(p.pack===v?p.packs:0),0),parts.find(p=>p.pack===v)));
-   return (i+1)+'. '+x.name+' — '+(whole?of(whole,mine[0]):sizes?.length?sizes.join(' + '):plain(x.qty)+' '+unit);
+   return (i+1)+'. '+said(x.name)+' — '+(whole?of(whole,mine[0]):sizes?.length?sizes.join(' + '):plain(x.qty)+' '+unit);
   }),'يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // What the latest version of an approved document actually ordered.
@@ -675,10 +683,10 @@
   }).filter(x=>x&&x.need>0);
   if(!lines.length)return {lines,held,text:''};
   const up=(x,n=x.need)=>Q.fmt(x.kind==='count'?Math.ceil(n):Math.ceil(n*100-1e-7)/100);
-  return {lines,held,text:['طلب صرف مواد · '+clean(b.site),ref(b),...lines.map((x,i)=>(i+1)+'. '+x.name+' — '+up(x)+' '+x.unit+(x.short?' (الناقص بالمخزن '+up(x,x.short)+' '+x.unit+')':'')),
+  return {lines,held,text:['طلب صرف مواد · '+clean(b.site),ref(b),...lines.map((x,i)=>(i+1)+'. '+said(x.name)+' — '+up(x)+' '+x.unit+(x.short?' (الناقص بالمخزن '+up(x,x.short)+' '+x.unit+')':'')),
    ...(held.length?['خارج الطلب لين تتراجع:',...held]:[]),
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({units,types,unclear,said,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();

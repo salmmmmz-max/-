@@ -29,7 +29,7 @@
  function draft(p,demo=false,date=''){
   if(!p.canExport)return '';
   return [header(p,demo,date),...p.orders.map((x,i)=>
-    (i+1)+'. '+(x.kind==='thinner'?'':kinds[x.kind]+' · ')+x.name+' — '+orderText(x)+(x.merged?' (طلب موحّد)':'')),
+    (i+1)+'. '+(x.kind==='thinner'?'':kinds[x.kind]+' · ')+Materials.said(x.name)+' — '+orderText(x)+(x.merged?' (طلب موحّد)':'')),
     (p.orders.some(x=>x.kind==='thinner')?'المواد الرئيسية والثينر.':'المواد الرئيسية فقط.')+' يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // Once a site has an approved order or logged stock, only what is still missing is a request.
