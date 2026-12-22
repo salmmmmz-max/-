@@ -58,7 +58,7 @@
  function doubles(entries){
   const live=entries.filter(b=>b&&!b.trashed),ids=new Set(live.map(b=>b.id)),copies=new Map();
   for(const b of live)if(b.importedFrom)copies.set(b.importedFrom,(copies.get(b.importedFrom)||0)+1);
-  return b=>!!b.recoveredDraft||!!b.importedFrom&&(ids.has(b.importedFrom)||copies.get(b.importedFrom)>1);
+  return b=>b.recoveredDraft?'draft':!b.importedFrom?'':ids.has(b.importedFrom)?'original':copies.get(b.importedFrom)>1?'twin':'';
  }
  function collect(list,siteName){
   const entries=list.filter(b=>b&&!b.trashed&&typeof b.site==='string'&&b.site.trim());
@@ -440,12 +440,15 @@
   return {found,used,at,slots,cls};
  }
  function impact(doc,entries){
-  const live=new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b])),double=doubles(entries);
+  // A copy approved while it stood alone is held again when its original or a second copy turns up, the same as in the plan.
+  const double=doubles(entries),here=entries.filter(b=>b&&!b.trashed&&b.site===doc.site),copies=new Map(here.filter(double).map(b=>[b.id,double(b)]));
+  const live=new Map(here.filter(b=>!copies.has(b.id)).map(b=>[b.id,b]));
   const {found,used}=pair(doc,live);
   const lines=doc.lines.map(line=>{
    const changes=[],now=[];
    for(const row of line.rows){
     const q=found.get(row),add=(type,extra)=>changes.push({type,id:row.id,source:row.source,oldNeed:row.need,newNeed:null,...extra});
+    if(!q&&copies.has(row.id)){copies.get(row.id)==='original'?add('held',{newNeed:0}):add('invalid',{error:'نسختين لنفس البند، راجع وحدة منهم'});continue}
     if(!q){add('deleted',{newNeed:0});continue}
     const r=quantity(line.kind,[q]);
     if(!r.ok||vague(q)){add('invalid',{error:r.error||vague(q)});continue}
@@ -457,7 +460,7 @@
   });
   // New measurements of a material this document already covers. Rows left out at approval stay out.
   for(const b of live.values()){
-   if(!['open','assigned'].includes(b.state)||double(b))continue;
+   if(!['open','assigned'].includes(b.state))continue;
    for(const [i,q] of (b.items||[]).entries()){
     if(!Q.calc(q).ok||vague(q))continue;
     for(const x of lines){
@@ -471,7 +474,7 @@
   // Measured after approval and not in this order at all, a swapped product for example.
   const uncovered=[];
   for(const b of live.values()){
-   if(!['open','assigned'].includes(b.state)||double(b))continue;
+   if(!['open','assigned'].includes(b.state))continue;
    for(const [i,q] of (b.items||[]).entries()){
     if(!Q.calc(q).ok||!clean(q.name)||vague(q))continue;
     for(const [t,kind,name] of [['m',q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['t','thinner',thinnerName(q)]]:[])])
@@ -614,7 +617,7 @@
  function leftOut(doc,entries){
   const out={};
   if(!doc)return out;
-  const {at,slots,cls}=pair(doc,new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b])));
+  const double=doubles(entries),{at,slots,cls}=pair(doc,new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site&&!double(b)).map(b=>[b.id,b])));
   const twin=s=>JSON.stringify([cls(s),s.row.id,meaning(s.row.q)]);
   const groups=new Map();
   for(const s of slots){const k=twin(s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
