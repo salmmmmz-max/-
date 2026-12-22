@@ -53,7 +53,7 @@ const today=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'
 const addDay=n=>{const d=new Date();d.setDate(d.getDate()+n);return today(d)};
 const df=(t,conf)=>new Date(t).toLocaleDateString('ar-QA-u-nu-latn',conf);
 const day=t=>df(t,{day:'numeric',month:'long',year:'numeric'}),when=t=>df(t,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
-const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
+const due=b=>b.due?.length===11?'راجع السنة · '+b.due:b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
 function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
 function closeSheet(){modalAction?.removeCopy?.();const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
@@ -189,7 +189,8 @@ function nav(){
  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
  const missing=activeDemo?0:DB.unreadable(real);
- $('#bar').innerHTML=leaveAlert()+editNotices()+(missing?'<div class="alert" role="alert">تعذّرت قراءة '+missing+' من البنود. احتفظنا بمراجعها. القائمة والتقارير والتصدير تشمل المقروء فقط. لا تعتمدها للاستلام. أعد فتح الدفتر.</div>':'')+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ const dates=activeDemo?'':DB.dateWarning(real,draft,{due:Quick11.savedDue});
+ $('#bar').innerHTML=(dates?'<div class="alert" role="alert">'+E(dates)+'</div>':'')+leaveAlert()+editNotices()+(missing?'<div class="alert" role="alert">تعذّرت قراءة '+missing+' من البنود. احتفظنا بمراجعها. القائمة والتقارير والتصدير تشمل المقروء فقط. لا تعتمدها للاستلام. أعد فتح الدفتر.</div>':'')+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
 }
 function siteSelect(){
  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
@@ -204,7 +205,7 @@ const roundFilters={
  attention:['تنبيهات',b=>b.state!=='accepted'&&Guard.assessment(b).level>=2],
  hold:['قبل التغطية',awaitingCover],
  check:['ينتظر التحقّق',b=>b.state!=='accepted'&&(b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'||Flow.missed(b)||b.roundReview)],
- late:['متأخر',b=>b.state!=='accepted'&&b.due&&b.due<today()]
+ late:['متأخر',b=>b.state!=='accepted'&&b.due&&b.due.length===10&&b.due<today()]
 };
 function roundBar(list){
  const items=Object.entries(roundFilters).map(([k,[label,fn]])=>[k,label,list.filter(fn).length]).filter(a=>a[2]);
@@ -245,7 +246,7 @@ function stopThumbnails(){
  thumbnails=null;
 }
 function entryRow(b,d=false,defer=false){
- const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
+ const overdue=b.state!=='accepted'&&b.due&&b.due.length===10&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
  const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
  const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.state==='assigned'?(b.task||'تابع التنفيذ'):'عاين البند';

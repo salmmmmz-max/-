@@ -91,7 +91,7 @@ function packets(entries,site,date='',demo=false,allEntries=entries){
    const flags=b.scan&&Guard.sentence(b.scan);
    return ['\n'+(i+1)+'. '+(b.place||'مكان غير محدّد')+' · '+b.title,alert?'تنبيه — '+alert:'',
     flags?'من الموقع — '+flags:'',b.scan?.activeWater?'رُصد تقطير بالموقع':'',
-    Flow.states[b.state]+(b.due?' · '+(b.due<date?'متأخر ':b.due===date?'اليوم ':'')+b.due:''),
+    Flow.states[b.state]+(b.due?' · '+(b.due.length===10&&b.due<date?'متأخر ':b.due===date?'اليوم ':'')+b.due:''),
     hold(b),b.reason?'سبب الإرجاع — '+b.reason:'','المتابعة — '+next,'شرط الاستلام — '+(b.criterion||'راجع المهندس')].filter(Boolean).join('\n');
   })].filter(Boolean).join('\n');
   return {who,count:items.length,text};

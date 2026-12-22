@@ -425,5 +425,5 @@ const Quick11=(()=>{
   draw();if(!demo&&problem)touched();
   if(capture&&!data())return handle('qc','');
  }
- return {owner,label,foreign,panel,open,summary,context,load,snapshot,adopt,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,detachPrimary,analyse};
+ return {get savedDue(){return saved?.due},owner,label,foreign,panel,open,summary,context,load,snapshot,adopt,hasDraft,sameDraft,signals,duplicate,makeRow,makeEntry,detachPrimary,analyse};
 })();

@@ -26,7 +26,7 @@ function cardText(b){
   b.covered?'تغطّى':b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
  const cover=coverage+' · '+Flow.proofLabel(b)+(!accepted&&Flow.missed(b)?' · يلزم تحقّق بديل':'');
  return [accepted?'محضر استلام':'طلب متابعة',b.site+' · '+(b.place||'الموقع العام'),b.title,
-  b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+day(b.due+'T12:00:00'):'',
+  b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+(b.due.length===11?'راجع السنة · '+b.due:day(b.due+'T12:00:00')):'',
   'دورة المتابعة — '+b.cycle,
   !accepted&&risk.level>=2?'تنبيه — '+risk.label+' · '+risk.action:'',
   !accepted&&risk.level===1?'إشارة بصرية محتملة تحتاج معاينة مختص':'',
@@ -72,11 +72,16 @@ function fieldStats(list){
  ${Object.entries({...Guard.verdicts,held:'توقّف عن الترجيح',unrated:'بدون تقييم'}).map(([v,label])=>`<div class="line"><span>${label}</span><b>${d[v]}</b></div>`).join('')}
  <small>هذا سجل ملاحظاتك على الجهاز. ما يغيّر التدريب وما يعطي نسبة دقّة عامة.</small></details>`;
 }
+function partialReport(){
+ if(typeof DB==='undefined')return '';
+ if(book().partialSource)return '<p class="alert">تقرير جزئي · يتضمّن بيانات من نسخة جزئية. راجع الأصول قبل الاعتماد على المجموع.</p>';
+ return DB.unreadable(book())?'<p class="alert">تقرير جزئي · البنود المتعذّرة خارج الحصر والإجماليات. لا تعتمد المجموع للطلب أو الاستلام.</p>':'';
+}
 function reports(){
  let list=reportList(),lines=list.flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
  const prices=lines.filter(o=>!o.r.warnings?.length&&o.r.cost!=null);
  app.innerHTML=`<div class="section row"><h1>التقارير</h1>${siteSelect()}</div>
- ${Quick11.panel(inSite(),true)}
+ ${partialReport()}${Quick11.panel(inSite(),true)}
  <div class="chips">${Object.entries({all:'كل البنود',open:'المفتوحة',accepted:'المستلمة'}).map(([k,v])=>btn('mode',v,'',reportMode===k?'chip on':'chip',k)).join('')}</div>
  ${list.length?`<div class="panel space"><div class="row reportHeading"><h2>${E(site||'كل المواقع')}</h2>${btn('printList','طباعة أو PDF','report')}</div>
  <p>${list.length} بند · ${countState(list,'submitted')} للاستلام · ${countState(list,'accepted')} مستلم</p>
@@ -97,7 +102,7 @@ async function printBook(list,title){
  const marked=new Map();
  for(const b of list)if(b.scan?.focus)marked.set(b,await markedPhoto(b));
  const pics=(img,t)=>img?`<figure><img src="${img}"><figcaption>${t}</figcaption></figure>`:'';
- paper.innerHTML=`<h2>دفتر المهندس ${activeDemo?'· مثال تجريبي':''}</h2><h1>${E(title||'كل المواقع')}</h1><p>${day(Date.now())} · ${list.length} بند · ${countState(list,'accepted')} مستلم</p>`+
+ paper.innerHTML=`${partialReport()}<h2>دفتر المهندس ${activeDemo?'· مثال تجريبي':''}</h2><h1>${E(title||'كل المواقع')}</h1><p>${day(Date.now())} · ${list.length} بند · ${countState(list,'accepted')} مستلم</p>`+
  list.map(b=>`<article><h2>${E(b.title)} · ${Flow.states[b.state]}</h2>
  <b>${E(b.site+' · '+(b.place||'غير محدد'))}</b><p class="pre">${E(cardText(b).split('\n').slice(3).join('\n'))}</p>
  ${b.scan?`<p class="pre">${E(Scan.summary(b.scan))}</p>`:''}
@@ -128,9 +133,12 @@ function backup(){
  const partial=DB.unreadable(real);
  if(partial&&!confirm('النسخة لن تشمل '+partial+' من البنود المتعذّرة. احتفظ بالأصل. تصدّر نسخة جزئية؟'))return;
  const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
+ if(partial)obj.book={...obj.book,partialSource:true};
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
- fileLink(backupBlob(obj),(partial?'Daftar-partial-':'Daftar-')+today()+'.json');
- toast(partial?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
+ const dates=DB.dateWarning(obj.book,obj.draft,obj.round);
+ if(dates&&!confirm(dates+' تصدّر النسخة بالقيم الأصلية؟'))return;
+ fileLink(backupBlob(obj),(partial||real.partialSource?'Daftar-partial-':'Daftar-')+today()+'.json');
+ toast(partial||real.partialSource?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
@@ -141,7 +149,8 @@ function restore(raw){
  const roundMode=!incoming?'none':DB.equal(round.data,incoming)?'same':round.data?'conflict':'restore';
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
  const checks=[...p.additions,...conflicts].filter(b=>b.state==='submitted'&&b.history.at(-1)?.previousClose).length;
- const info=`${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
+ const dates=DB.dateWarning(raw.book,raw.draft,incoming);
+ const info=`${p.partialSource?'<div class="advise">نسخة جزئية · قد ينقص الحصر بعض البنود. راجع الأصل قبل الاعتماد على الإجماليات.</div>':''}${dates?'<div class="advise">'+E(dates)+'</div>':''}${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
  ${conflicts.length?`<div class="advise"><b>${conflicts.length} بند بنفس الرقم ومحتوى مختلف</b>${names(conflicts)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>إذا ما اخترتها، تبقى بنودك الحالية فقط.</small></div>`:''}
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}

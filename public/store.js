@@ -228,14 +228,14 @@ const DB=(()=>{
    if(!m?.ids)return done(m);
    const entries=Array(m.ids.length),blocked=[];
    const known=new Set(m.sites);
-   const out={sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})};
+   const out={...(m.partialSource===true?{partialSource:true}:{}),sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})};
    if(!m.ids.length)done(out);
    let left=m.ids.length;
    function result(id,i,b){
     // Retain an unreadable key in the index. Neither importing nor saving
     // another item may overwrite it or turn a partial read into a deletion.
     if(!b||b.id!==id||!known.has(b.site)||!Array.isArray(b.history)||
-       !Array.isArray(b.items)||!Object.hasOwn(Flow.states,b.state)||
+       !validItems(b.items)||!Object.hasOwn(Flow.states,b.state)||
        typeof b.title!=='string'||!img(b.before)||!img(b.after)||!img(b.proof?.photo)||
        !b.history.every(e=>e&&img(e.photo)))blocked.push(id);
     else entries[i]=b;
@@ -277,6 +277,7 @@ const DB=(()=>{
    if((q.result||0)!==prev.rev)return stop(new Error('تغيّر الدفتر بصفحة ثانية. حدّث الصفحة قبل الحفظ.'));
    const unchanged=new Set(prev.entries);
    const meta={rev:data.rev,sites:data.sites,ids:data.entries.map(b=>b.id)};
+   if(data.partialSource===true||prev.partialSource===true)meta.partialSource=true;
    if(unreadable(prev)){
     const held=prev[missing];
     if(held!==data[missing]||held.some(id=>meta.ids.includes(id))||prev.sites.some(s=>!data.sites.includes(s)))
@@ -315,6 +316,22 @@ const DB=(()=>{
   if(roundChange)remember(roundChange.rev+1,roundChange.data);
  })}
  const img=x=>x==null||x===''||typeof x==='string'&&x.length<6000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x);
+ // Preserve five-digit dates written by old date controls, but never
+ // infer a replacement year or treat them as overdue.
+ const legacyDue=d=>typeof d==='string'&&/^[1-9]\d{4}-\d{2}-\d{2}$/.test(d)
+  &&Number.isFinite(Date.parse('+0'+d+'T00:00:00Z'))
+  &&new Date('+0'+d+'T00:00:00Z').toISOString().slice(2,13)===d;
+ const dateOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)||legacyDue(d);
+ function dateWarning(book,draft,round){
+  const dates=[draft?.due,round?.due,...book.entries.map(b=>b.due)].filter(legacyDue);
+  if(!dates.length)return '';
+  return 'تنبيه · '+dates.length+' من مواعيد المتابعة بسنة من خمس خانات، منها '+dates[0]+'. احتفظنا بالقيمة الأصلية. راجع السنة قبل الاعتماد على الموعد.';
+ }
+ function validItems(items){
+  try{return Array.isArray(items)&&items.every(i=>i&&typeof i==='object'&&Q.calc(i).ok&&
+   (!i.tools||Array.isArray(i.tools)&&i.tools.every(t=>typeof t==='string'&&t.length<10000)))}
+  catch{return false}
+ }
  function check(raw){
   if(raw?.format!=='daftar-field-1'||!Array.isArray(raw.book?.entries)||!Array.isArray(raw.book?.sites))return false;
   if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
@@ -336,7 +353,7 @@ const DB=(()=>{
    const w=raw.round;
    const str=(o,k,max)=>typeof o[k]==='string'&&o[k].length<=max;
    if(typeof w!=='object'||Array.isArray(w)||!Object.keys(w).every(k=>['site','shared','memo','due','rows'].includes(k))
-    ||!str(w,'site',100)||!str(w,'shared',120)||!str(w,'memo',9200)||!str(w,'due',10)||(w.due&&!/^\d{4}-\d{2}-\d{2}$/.test(w.due))
+    ||!str(w,'site',100)||!str(w,'shared',120)||!str(w,'memo',9200)||!str(w,'due',11)||(w.due&&!dateOK(w.due))
     ||!Array.isArray(w.rows)||w.rows.length>70||!w.rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)
     &&Object.keys(r).every(k=>['title','place','raw','kind','flags','before','scan','photos','dateHint','take','local','manual','neg','confirm','replica','hold','danger'].includes(k))
     &&['title','place','raw','kind'].every(k=>str(r,k,9200))&&Array.isArray(r.flags)&&r.flags.length<=50&&r.flags.every(txt)
@@ -348,19 +365,19 @@ const DB=(()=>{
    const d=raw.draft,fields=['site','place','title','note','kind','next','due'];
    if(typeof d!=='object'||Array.isArray(d)||!Object.keys(d).length||!Object.keys(d).every(k=>[...fields,...extra,'before','scan','coverageUnknown'].includes(k))
       ||!fields.every(k=>d[k]==null||txt(d[k]))||!annotations(d)||!img(d.before)||!hasScan(d)
-      ||(d.due&&!/^\d{4}-\d{2}-\d{2}$/.test(d.due)))return false;
+      ||(d.due&&!dateOK(d.due)))return false;
   }
   return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
    &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
    &&['retestDate','retestResult'].every(k=>b[k]==null||txt(b[k]))
-   &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||/^\d{4}-\d{2}-\d{2}$/.test(b.due))
+   &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||dateOK(b.due))
    &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
    &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&(Flow.proofValid(b)||b.proof?.outcome==null&&Flow.proofPresent(b)))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
    &&Object.hasOwn(Flow.states,b.state)&&typeof b.state==='string'&&Number.isFinite(b.created)&&Number.isFinite(b.updated)&&b.created<=b.updated
    &&Array.isArray(b.history)&&b.history.every(t=>Number.isFinite(t.at)&&txt(t.text)&&img(t.photo)&&(!t.scan||validScan(t.scan)))
    &&hasScan(b)
    &&img(b.before)&&img(b.after)&&img(b.proof?.photo)&&(!b.crew||Q.crew(b.crew).ok)
-   &&Array.isArray(b.items)&&b.items.every(i=>Q.calc(i).ok&&(!i.tools||Array.isArray(i.tools)&&i.tools.every(txt)))
+   &&validItems(b.items)
    &&['due','who','point','criterion','note','reason','review','alt','reference'].every(k=>b[k]==null||txt(b[k])));
  }
  // Normalize a copy on every entry path. Never manufacture a retest date
@@ -424,7 +441,7 @@ const DB=(()=>{
   const sites=[...new Set([...book.sites,...raw.book.sites])];
   // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
   const stock=raw.book.materials?Materials.mergeState(book.materials,raw.book.materials):{state:book.materials,added:0,conflicts:[]};
-  return {additions,same,conflicts,draftMode,sites,d,stock};
+  return {additions,same,conflicts,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
  }
  function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
  function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
@@ -432,10 +449,10 @@ const DB=(()=>{
   if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
   if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
   const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
-  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
+  const next={...book,...(p.partialSource?{partialSource:true}:{}),sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
   const recover=p.draftMode==='restore'?p.d:null;
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

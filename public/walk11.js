@@ -37,7 +37,7 @@
   if(b.hidden&&b.proof&&!Flow.proofValid(b))notes.push(Flow.proofLabel(b));
   if(b.hidden&&Flow.proofValid(b))notes.push('دليل الفحص · '+when(b.proof.at)+' · '+(b.proof.result||'صورة مباشرة'));
   if(b.criterion)notes.push('شرط الاستلام · '+b.criterion);
-  return {id:b.id,title:b.title,who:b.who||'',due:b.due||'',late:!!b.due&&b.due<date,
+  return {id:b.id,title:b.title,who:b.who||'',due:b.due||'',late:!!b.due&&b.due.length===10&&b.due<date,
    label,action,notes,hold,risk,priority,copy:!!b.importedFrom};
  }
  const compare=(a,b)=>b.risk.level-a.risk.level||a.priority-b.priority||

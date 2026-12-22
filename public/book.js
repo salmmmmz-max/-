@@ -134,7 +134,7 @@ function detail(b){
  ${b.task?`<p><b>المطلوب</b> · ${E(b.task)}</p>`:''}
  ${!done&&b.next&&b.next!==risk.action&&(!b.task||b.next!==Scan.advice(b.scan||{}).slice(0,180))?`<p>${E(b.next)}</p>`:''}
  ${b.criterion?`<p>${E(b.who)} · شرط الاستلام — ${E(b.criterion)}</p>`:''}
- ${b.due&&!done?`<p class="sub ${b.due<today()?'late':''}">${I('cal',17)}موعد المتابعة · ${E(due(b))}</p>`:''}
+ ${b.due&&!done?`<p class="sub ${b.due.length===10&&b.due<today()?'late':''}">${I('cal',17)}موعد المتابعة · ${E(due(b))}</p>`:''}
  ${b.hidden?`<div class="hold"><b>قبل التغطية · ${E(b.point)}</b>
  ${Flow.proofPresent(b)?`<div class="row">${b.proof.photo?`<button data-a="zoom" data-v="proof"><img class="thumb" src="${b.proof.photo}" alt="قبل التغطية"></button>`:''}<span>${E(({pass:'ناجح',fail:'مرفوض',pending:'معلّق'}[b.proof.outcome]||'توثيق قديم يحتاج مراجعة')+' · '+(b.proof.result||'صورة مباشرة'))} · ${when(b.proof.at)}</span></div>`:''}
  ${b.covered?`<small>${!b.coverState&&b.covered===b.submitted?'وقت التغطية مسجّل آليًا بالنسخة السابقة، راجعه':'تأكّدت التغطية'} · ${when(b.covered)}</small>`:pending?`<p>${b.coverState==='visible'?'العمل ما زال مكشوفًا.':'الفني قال تم. الشغل الحين مكشوف أو تغطّى؟'}</p>`:''}
