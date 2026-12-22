@@ -50,7 +50,7 @@ async function click(a,v,el){
  case 'addsite':return editSite();
  case 'rename':return editSite(v);
  case 'sitereport':case 'picksite':site=v;reportMode='all';return home(a==='sitereport'?'report':'home');
- case 'mode':reportMode=v;return reports();
+ case 'mode':reportMode=v;return render();
  case 'printList':return printBook(reportList(),site);
  default:if(current())return detailAction(a,v,current());
  }
