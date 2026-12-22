@@ -192,3 +192,20 @@ test('a denial applies to its own observation, never the next explicit finding',
   assert.ok(valid(b));
  }
 });
+test('mixed feminine denial and an explicit hazard survive filtering and restore',()=>{
+ require('../public/round11.js');require('../public/field-capture.js');
+ for(const text of ['الصالة ما فيها تسريب لكن فيها ريحة غاز','الغرفة ما فيها تسريب بس فيها دخان','الغرفة ما فيها تقشر وفيها أسلاك مكشوفة','الصالة فيها ريحة غاز وما فيها تسريب','المطبخ ما فيه تسريب لكن ريحة غاز موجودة','الغرفة ما فيها ريحة غاز']){
+  const risk=text!=='الغرفة ما فيها ريحة غاز';
+  const rows=FieldCapture.parse('فيلا ١٢، المجلس فيه رطوبة، '+text).items.map(quick.makeRow);
+  assert.equal(rows.length,2);
+  assert.equal(rows[1].take,risk,text);
+  if(!risk)rows[1].take=true;
+  const entries=rows.filter(r=>r.take).map((r,i)=>quick.makeEntry(d,r,'id'+i,'round',100+i));
+  const file=JSON.parse(JSON.stringify({format:'daftar-field-1',book:{sites:[d.site],entries}}));
+  const empty={sites:[],entries:[],rev:0};
+  const {next}=DB.merge(empty,DB.plan(file,empty,null),false,false,()=>assert.fail());
+  const saved=next.entries.find(x=>x.roundRaw.includes('غاز')||x.roundRaw.includes('دخان')||x.roundRaw.includes('أسلاك'));
+  assert.ok(saved.roundReview,text);
+  assert.equal(Guard.assessment(saved).level>=2,risk,text);
+ }
+});
