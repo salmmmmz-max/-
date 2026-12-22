@@ -14,10 +14,10 @@ def run(browser,device,keep):
     data=p.evaluate("""async photos=>{
       const entry=(id,site,i)=>Flow.fresh({id,title:'بند '+id,site,place:'مجلس',kind:'paint',before:photos[i]},2);
       const one=entry('one','أ',0),two=entry('two','أ',1),three=entry('three','ب',2);
-      two.items=[{name:'أبيض',kind:'paint',rows:[{l:80,w:1}],coats:2,coverage:5,pack:16}];
-      const key=Materials.key('paint','أبيض');
+      two.items=[{name:'رمادي',kind:'paint',rows:[{l:9,w:5}],coats:2,coverage:5,pack:16}];
+      const key=Materials.key('paint','رمادي');
       const receipt=(site,id,qty)=>({site,id,qty,key,type:'receive',at:3});
-      const local={events:[receipt('أ','r1',8),{id:'out',site:'أ',key,at:4,type:'issue',qty:3,ref:'two'}],docs:[]};
+      const local={events:[receipt('أ','r1',9),{id:'out',site:'أ',key,at:4,type:'issue',qty:4,ref:'two'}],docs:[]};
       const approved=Materials.approve(Materials.plan([two],'أ',{confirmedStock:true}),{id:'doc',at:5});
       if(!approved.ok)throw Error(approved.error);
       local.docs.push(approved.doc);
@@ -70,14 +70,21 @@ def run(browser,device,keep):
         assert state['docs'][0]['lines'][0]['rows'][0]['id']=='two'
         assert next(e['ref'] for e in state['events'] if e['id']=='out')=='two'
         assert p.evaluate("""['أ','ب'].map(site=>Materials.ledger(book().materials.events,site)
-              .materials[Materials.key('paint','أبيض')].onHand)""")==[5,16]
+              .materials[Materials.key('paint','رمادي')].onHand)""")==[5,16]
         assert p.evaluate("Materials.plan(all(),'أ').lines.length")==0
         if keep:
             assert p.evaluate("cardText(all().find(e=>e.quarantineCopy)).includes('للمراجعة فقط')")
             copy=next(e for e in entries if e.get('importedFrom')=='two')
             assert copy['id'] not in ['one','two','three'] and copy['before']==photos[1]
             assert copy['items']==data['book']['entries'][1]['items']
-            if turn:assert copy['id']==prior
+            review=p.evaluate('b=>Materials.request(b,book().materials.events)',copy)
+            assert review['lines']==[] and review['text']==''
+            original=p.evaluate('b=>Materials.request(b,book().materials.events)',data['book']['entries'][1])
+            assert original['lines'][0]['need']==14
+            assert p.evaluate('book().materials')==state
+            if turn:
+                assert copy['id']==prior
+                print('No issue text or lines on restored review copy, original needs 14 L, ledger unchanged',flush=True)
             prior=copy['id']
     p.evaluate("""async raw=>{
       const changed=structuredClone(raw);

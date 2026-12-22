@@ -669,6 +669,7 @@
  }
  // A storekeeper gets the item, the place and quantities. No prices, no other site.
  function request(b,events=[]){
+  if(b.quarantineCopy)return {lines:[],held:['نسخة من بند معزول · للمراجعة فقط'],text:''};
   const l=ledger(events,b.site),byKey=new Map(),held=[];
   for(const q of b.items||[]){
    if(vague(q)){held.push((clean(q.name)||'حصر')+' · '+vague(q));continue}

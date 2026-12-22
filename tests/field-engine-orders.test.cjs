@@ -114,3 +114,16 @@ test('store request: item, place and quantities, minus what was issued, no price
  assert.deepEqual([r.lines[0].need,r.lines[0].onHand,r.lines[0].short],[14,10,4]);
  assert.equal(M.request({...b,items:[]}).text,'');
 });
+
+test('a quarantined review copy never produces an issue request or inherits stock references',()=>{
+ const original=wall('two',9,{name:'رمادي',rows:[{l:9,w:5}]});
+ const key=M.key('paint','رمادي');
+ const stock=add(add({events:[]},'receive',9,{key}),'issue',4,{key,ref:'two'});
+ const before=json(stock.events);
+ const review={...original,id:'review',importedFrom:'two',quarantineCopy:true};
+ const r=M.request(review,stock.events);
+ assert.deepEqual(r.lines,[]);
+ assert.equal(r.text,'');
+ assert.equal(M.request(original,stock.events).lines[0].need,14);
+ assert.deepEqual(stock.events,before);
+});
