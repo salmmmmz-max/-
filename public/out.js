@@ -124,6 +124,7 @@ function backupCounts({book,round,draft}){
 }
 function backupBlob(obj){
  const {book,round,...rest}=obj,{entries,...meta}=book;
+ Object.assign(rest,DB.backupHeader(book));
  const parts=[JSON.stringify({...rest,counts:backupCounts(obj)}).slice(0,-1)];
  function records(name,fields,rows){
   const prefix=JSON.stringify(fields).slice(0,-1);
@@ -182,19 +183,22 @@ function backup(){
  if(partial&&!confirm('النسخة لن تشمل '+partial+' من البنود المتعذّرة. احتفظ بالأصل. تصدّر نسخة جزئية؟'))return;
  const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
  if(partial)obj.book={...obj.book,partialSource:true};
+ Object.assign(obj,DB.backupHeader(obj.book));
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
  const dates=DB.dateWarning(obj.book,obj.draft,obj.round);
  if(dates&&!confirm(dates+' تصدّر النسخة بالقيم الأصلية؟'))return;
  let file;
  try{file=backupBlob(obj)}catch{return warn('تعذّر تجهيز الملف. احتفظ بأصل الدفتر على هذا الجهاز.')}
  if(file.size>256*1024*1024&&!confirm('النسخة كبيرة وقد لا تكفي ذاكرة الجهاز لاسترجاعها. احتفظ بالأصل واختبر الاسترجاع على جهاز منفصل قبل المسح. تتابع التصدير؟'))return;
- fileLink(file,(partial||real.partialSource?'Daftar-partial-':'Daftar-')+today()+'.json');
+ const prefix=partial||real.partialSource?'Daftar-partial-':'Daftar-';
+ fileLink(file,prefix+(obj.format==='daftar-field-2'?'v2-':'')+today()+'.json');
+ if(obj.format==='daftar-field-2')return toast((partial||real.partialSource?'نسخة جزئية · ':'')+'نسخة ٢ · افتحها بإصدار يدعم قيود المخزن والحصر. احتفظ بالأصل.');
  toast(partial||real.partialSource?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
  const original=real,prior=draft;
- let p;try{p=DB.plan(raw,original,prior)}catch{return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
+ let p;try{p=DB.plan(raw,original,prior)}catch(e){if(e?.code==='legacy-stock')return warn('توقّف الاسترجاع دون تغيير الدفتر. نسخة قديمة فيها صرف يتجاوز الرصيد ومخزن آخر لنفس المادة. راجع الأصلين وأسماء المواقع قبل الدمج.');return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
  const {conflicts,quarantined,draftMode}=p;
  const held=new Set(quarantined),ordinary=conflicts.filter(b=>!held.has(b));
  const round=Quick11.snapshot(),incoming=raw.round||null;
@@ -202,7 +206,7 @@ function restore(raw){
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
  const checks=[...p.additions,...conflicts].filter(b=>b.state==='submitted'&&b.history.at(-1)?.previousClose).length;
  const dates=DB.dateWarning(raw.book,raw.draft,incoming);
- const info=`${p.partialSource?'<div class="advise">نسخة جزئية · قد ينقص الحصر بعض البنود. راجع الأصل قبل الاعتماد على الإجماليات.</div>':''}${dates?'<div class="advise">'+E(dates)+'</div>':''}${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
+ const info=`${raw.format==='daftar-field-2'?'<p>نسخة ٢ · تحفظ قيود المخزن والحصر. احتفظ بالأصل ولا تستخدم إصدارًا قديمًا.</p>':''}${p.partialSource?'<div class="advise">نسخة جزئية · قد ينقص الحصر بعض البنود. راجع الأصل قبل الاعتماد على الإجماليات.</div>':''}${dates?'<div class="advise">'+E(dates)+'</div>':''}${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
  ${quarantined.length?`<div class="advise"><b>تعارض مع بند معزول · ${quarantined.length}</b>${names(quarantined)}
  <p>ما نقدر نقرأ الأصل. بنحتفظ به وبرقمه وروابط المخزون ونسترجع بقية البيانات.</p>
@@ -212,7 +216,7 @@ function restore(raw){
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}
  ${roundMode==='restore'?'<p>بنسترجع مسوّدة الجولة وصورها.</p>':roundMode==='same'?'<p>مسوّدة الجولة موجودة عندك.</p>':roundMode==='conflict'?'<div class="advise">فيه مسوّدتين مختلفتين. بنحفظ جولتك الحالية وما بنكتب فوقها. احتفظ بملف النسخة حتى تكمّل الحالية، ثم استرجع الثانية.</div>':''}
  ${p.stock.siteConflicts?.length?`<div class="alert"><b>تعارض موقع الحركة</b><p>بنحفظ السجلين ونوقف الصرف والطلب للمادة في الموقعين. احتفظ بالأصلين. إذا تأكدت أنه مخزن واحد، ألغِ الدمج ووحّد الاسم في الأصلين قبل الاسترجاع. الجرد وحده لا يحل اختلاف الموقع.</p>${p.stock.siteConflicts.map(row=>'<p>'+E(row.join(' ↔ '))+'</p>').join('')}</div>`:''}
- ${p.stock.recounts?.length?`<div class="alert"><b>تعارض جرد · يلزم عدّ فعلي جديد</b><p>بنحفظ السجلين دون جمع الفروقات. الصرف والطلب متوقفان لهذه المادة حتى تسجّل الجرد من المخزن.</p>${p.stock.recounts.map(x=>'<p>'+E(x.site+' · '+Materials.parseKey(x.key).name)+'</p>').join('')}</div>`:''}
+ ${p.stock.recounts?.length?`<div class="alert"><b>تعارض جرد · يلزم عدّ فعلي جديد</b><p>بنحفظ الحركات دون اعتماد فروق غير مؤكدة. الصرف والطلب متوقفان لهذه المادة حتى تسجّل الجرد من المخزن.</p>${p.stock.recounts.map(x=>'<p>'+E(x.site+' · '+Materials.parseKey(x.key).name)+'</p>').join('')}</div>`:''}
  ${p.stock.added-(p.stock.waiting||0)>0?`<p>بنضيف ${p.stock.added-(p.stock.waiting||0)} من حركات المخزن والطلبات المعتمدة.</p>`:''}${p.stock.waiting?`<div class="advise">${p.stock.waiting} حركة مخزن في النسخة تخالف سجلك. رصيدك ما يتغيّر، وبتلقاها في شاشة المخزن تقرّر عليها.</div>`:''}${p.stock.conflicts.length>(p.stock.decisions?.length||0)?'<div class="advise">فيه سجلات مخزن مختلفة عن اللي عندك. سجلك يبقى مثل ما هو.</div>':''}
  <small>بنحتفظ بكل شغلك الحالي.</small>`;
  modal('مراجعة الاسترجاع',info,'دمج النسخة',async v=>{

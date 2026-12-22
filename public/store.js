@@ -340,8 +340,24 @@ const DB=(()=>{
    (!i.tools||Array.isArray(i.tools)&&i.tools.every(t=>typeof t==='string'&&t.length<10000)))}
   catch{return false}
  }
+ // Readers predating holds reject unknown formats before planning any writes.
+ // Keep ordinary v1 files portable. A v2 file also carries a redundant index
+ // of the fields whose loss would change a protected balance or takeoff.
+ function backupHeader(book){
+  const state=book.materials,events=state?.events||[],pending=(state?.pending||[]).map(x=>x.event);
+  const guarded=e=>e.siteVariants||e.type==='adjust';
+  const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
+  if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
+  const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
+   e.countHold??false,e.resolves??null,e.siteVariants??null]);
+  return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
+ }
  function check(raw){
-  if(raw?.format!=='daftar-field-1'||!Array.isArray(raw.book?.entries)||!Array.isArray(raw.book?.sites))return false;
+  if(!Array.isArray(raw?.book?.entries)||!Array.isArray(raw.book.sites))return false;
+  if(raw.format==='daftar-field-2'){
+   const header=backupHeader(raw.book);
+   if(header.format!==raw.format||!equal(header.stockGuard,raw.stockGuard))return false;
+  }else if(raw.format!=='daftar-field-1'||Object.hasOwn(raw,'stockGuard'))return false;
   if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
   const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
   if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;
@@ -425,9 +441,44 @@ const DB=(()=>{
  function fromDraft(d){
   return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
  }
+ // A v1 round trip through an old reader can already have lost the holds.
+ // Never infer warehouse identity from names. With a stranded issue and a
+ // second location for that material, a safe balance cannot be reconstructed.
+ function legacyStock(raw){
+  if(raw?.format!=='daftar-field-1'||!raw.book?.materials)return raw;
+  const {book}=raw,{events}=book.materials,groups=new Map(),sites=new Map(),locked=new Set();
+  for(const e of events){
+   if(e.siteVariants)for(const v of [e,...e.siteVariants])locked.add(JSON.stringify([v.site,v.key]));
+   if(!sites.has(e.key))sites.set(e.key,new Set());
+   sites.get(e.key).add(e.site);
+   const key=JSON.stringify([e.site,e.key]);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(e);
+  }
+  const hold=new Set();
+  for(const [shelf,group] of groups){
+   if(locked.has(shelf))continue;
+   const [{site,key}]=group;
+   if(sites.get(key).size>1&&group.some(e=>e.type==='issue')){
+    const ledger=Materials.ledger(group,site);
+    if(!ledger.ok||ledger.materials[key]?.onHand<0)return null;
+   }
+   const counts=group.filter(e=>e.type==='adjust');
+   // Multiple differences, or a count alongside any movement,
+   // could include a parallel receipt. Keep every original; require a new count.
+   if(counts.length&&!counts.some(e=>e.countHold||e.resolves)&&
+      (counts.length>1||group.some(e=>['receive','issue','return','return-supplier'].includes(e.type))))
+    for(const e of counts)hold.add(e.id);
+  }
+  if(!hold.size)return raw;
+  const materials={...book.materials,events:events.map(e=>hold.has(e.id)?{...e,countHold:true}:e)};
+  return {...raw,book:{...book,materials}};
+ }
  function plan(raw,book,localDraft){
   raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
+  raw=legacyStock(raw);
+  if(!raw)throw Object.assign(Error('تعارض مخزن في نسخة قديمة'),{code:'legacy-stock'});
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
   for(const b of book.entries)if(b.importedFrom){
@@ -490,5 +541,5 @@ const DB=(()=>{
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
   return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!!p.stock.siteChanged||!!p.stock.countChanged||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
+ return {backupHeader,dateWarning,unreadable,stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

@@ -9,7 +9,7 @@ let n=0;const id=()=>'x'+(++n),T=1797890400000;
 const item=()=>({...json(Flow.fresh({id:'a1',site:'أ',title:'صبغ',place:'المجلس',kind:'paint'},T)),items:[{kind:'paint',name:'أبيض',rows:[{l:50,w:1}],coats:2,coverage:5,pack:16}]});
 const entry=item(),made=M.commitOrder(null,M.plan([entry],'أ'),{id:'D1',at:T,eventId:id});
 const book={sites:['أ'],entries:[entry],rev:1,materials:json(made.state)};
-const file=b=>({format:'daftar-field-1',book:json(b),draft:null});
+const file=b=>({...DB.backupHeader(json(b)),book:json(b),draft:null});
 const empty={sites:[],entries:[],rev:0};
 
 test('approved orders and stock survive export, restore and a second restore',()=>{

@@ -13,7 +13,7 @@ def run(browser,device,a,b,actual):
       const shared={id:'receive',type:'receive',site:'أ',key,qty:10,at:1};
       const file=(id,n,at)=>({format:'daftar-field-1',book:{sites:['أ'],entries:[item],
         materials:{docs:[],events:[shared,{...shared,id,type:'adjust',qty:n-10,at,note:'جرد'}]}}});
-      return [file('left',a,3),file('right',b,7)];
+      return [file('left',a,3),file('right',b,7)].map(f=>({...f,...DB.backupHeader(f.book)}));
     }""",[a,b])
     def reopen():
         p.reload()
@@ -65,6 +65,7 @@ def run(browser,device,a,b,actual):
         second=json.loads(json.dumps(local))
         second['book']['materials']['events']=p.evaluate('book().materials.events')
         second['book']['materials']['events'].append(dict(second['book']['materials']['events'][0],id='real-second',at=2000000000000))
+        second.update(p.evaluate('b=>DB.backupHeader(b)',second['book']))
         for _ in range(2):
             restore(p,second,'بنضيف')
             reopen()
