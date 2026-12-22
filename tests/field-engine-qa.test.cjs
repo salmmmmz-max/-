@@ -430,6 +430,17 @@ test('C25 buying the same paint in tins instead of drums is a pack change, not a
  assert.deepEqual([x.affected,x.uncovered.length,x.lines[0].oldNeed,x.lines[0].newNeed],[true,0,20,20]);
  assert.deepEqual(x.lines[0].changes.map(c=>[c.type,c.newPack]),[['changed',4]]);
  assert.equal(M.impact(a.doc,list).affected,false);assert.equal(M.purchase(plan(tins),a.state.events).asked,0);
+ // The new order is counted in the pack bought now, the same as the plan, the purchase and the file, both ways.
+ for(const [from,to,packs] of [[16,4,5],[4,16,2]]){
+  const one=pack=>[wall(1,50,{pack,price:pack*10})],first=approve(plan(one(from))),order=first.state.events[0];
+  const none=M.record(first.state.events,move('c',9,'cancel',order.qty,{order:order.id})).events,l=M.impact(first.doc,one(to)).lines[0],b=M.purchase(plan(one(to)),none).lines[0];
+  assert.deepEqual([l.newPacks,l.newOrdered,l.newPack,l.newCost,l.orderChanged],[packs,packs*to,to,packs*to*10,true]);
+  assert.deepEqual([b.packs,b.qty,b.cost],[l.newPacks,l.newOrdered,l.newCost]);
+  assert.ok(csv(plan(one(to)),false,'',none).includes(packs+' درام × '+to+' لتر'));assert.deepEqual([first.doc.lines[0].pack,first.doc.lines[0].ordered],[from,order.qty]);
+ }
+ // One room in drums, the other in tins now: the need is known, the split is the person's.
+ const g=plan([wall(1,50),wall(2,50)]).groups[0].key,duo=approve(plan([wall(1,50),wall(2,50)],'أ',{review:{[g]:{mode:'merge'}}})),z=M.impact(duo.doc,[wall(1,50),wall(2,50,{pack:4})]).lines[0];
+ assert.deepEqual([z.mixed,z.oldNeed,z.newNeed,z.newOrdered,z.newPacks,z.newCost,z.orderChanged],[true,40,40,null,null,null,true]);
  // The mix does not follow the tin when the ratio was "per drum", and tiles behave the same.
  const mix=[wall(1,50,{thinner:3})],b=approve(plan(mix)),y=M.impact(b.doc,[wall(1,60,{pack:4,thinner:3,thinnerPer:16})]);
  assert.deepEqual(y.lines.map(l=>[l.kind,l.oldNeed,l.newNeed]),[['paint',20,24],['thinner',3.75,4.5]]);
