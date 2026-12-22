@@ -29,6 +29,13 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
         name='title' if kind=='draft' else 'qtitle0'
         read="""async key=>{const x=await DB.read(key),r=key==='draft'?x:x?.data?.rows[0];
                   return [r?.title,r?.before]}"""
+        def wait_saved(page,title):
+            # Read the durable value explicitly. A pending promise is not a save.
+            deadline=time.monotonic()+8
+            while time.monotonic()<deadline:
+                if page.evaluate(read,kind)==[title,pic]:return
+                page.wait_for_timeout(80)
+            raise AssertionError('Draft did not reach IndexedDB')
         for n in range(8):
             p.wait_for_function('storageOK')
             if not p.locator('#form').count():
@@ -38,7 +45,7 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
             f=p.locator(f'#form [name={name}]')
             f.fill(title)
             if n%2==0:
-                p.wait_for_function("async ([k,t])=>(await ("+read+")(k))[0]===t",arg=[kind,title])
+                wait_saved(p,title)
                 if n==0:p.wait_for_timeout(3000)
             start=time.monotonic()
             p.goto(away)
@@ -65,29 +72,29 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
         assert p.evaluate("DB.away && DB.interrupted()")
         assert p.evaluate("DB.load().then(()=>false,()=>true)")
         p.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
-        p.wait_for_function("async k=>(await ("+read+")(k))[0]==='عودة'",arg=kind)
+        wait_saved(p,'عودة')
         assert p.evaluate(read,kind)==['عودة',pic]
         assert not p.evaluate('DB.interrupted()')
-        # A different, earlier revision must never replace the new draft.
+        # The second tab wins the durable write. The stale tab must retain
+        # its own unconfirmed edit without replacing the winner on reload.
         key='draft' if kind=='draft' else 'round'
-        p.evaluate('''async key=>{
-            const x=await DB.read(key==='draft'?key:'round11');
-            const value=key==='draft'?x:x.data;
-            (key==='draft'?value:value.rows[0]).title='تعارض';
-            sessionStorage.setItem('daftar-leave-1:'+key,JSON.stringify({rev:0,value}));
-            await DB.recover();
-        }''',key)
-        assert p.evaluate(read,kind)==['عودة',pic]
-        assert p.evaluate('DB.interrupted()')
-        print(kind,'persisted event resume and stale-copy protection passed',flush=True)
-        p.reload()
+        second=p.context.new_page()
+        second.goto(url)
+        second.wait_for_selector('[data-a=quick11]')
+        if kind=='draft':second.evaluate('newEntry()')
+        else:click(second,'quick11')
+        second.locator(f'#form [name={name}]').fill('تعديل ب')
+        wait_saved(second,'تعديل ب')
+        p.locator(f'#form [name={name}]').fill('تعارض')
+        p.goto(away)
+        p.goto(url)
         p.wait_for_selector('[data-a=leaveBackup]')
         with p.expect_download() as dl:
             click(p,'leaveBackup')
         exported=json.loads(dl.value.path().read_text())
         record=exported[key] if key=='draft' else exported[key]['rows'][0]
         assert record['title']=='تعارض' and record['before']==pic
-        assert p.evaluate(read,kind)==['عودة',pic]
+        assert p.evaluate(read,kind)==['تعديل ب',pic]
         # An existing stale conflict must not swallow another pre-debounce edit.
         if kind=='draft':p.evaluate('newEntry()')
         else:click(p,'quick11')
@@ -104,8 +111,9 @@ with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Shell,
             record=exported[key] if key=='draft' else exported[key]['rows'][0]
             assert record['title']==expected and record['before']==pic
             assert p.evaluate('(file)=>DB.validate(file)',exported)
-        assert p.evaluate(read,kind)==['عودة',pic]
+        assert p.evaluate(read,kind)==['تعديل ب',pic]
         print(kind,'both recovery downloads verified, durable version unchanged',flush=True)
         p.context.close()
     browser.close()
     server.shutdown()
+
