@@ -149,6 +149,8 @@
  const minus=(a,b)=>sum([a,-b]);
  // A need such as 10/3 L never ends in decimals. Movements stay exact, figures worked out from a need are shown to 6.
  const near=list=>Math.round(list.reduce((a,b)=>a+b,0)*1e6)/1e6;
+ // Refusals name the exact figures: two decimals can show the same number twice.
+ const plain=n=>String(near([n]));
  const wholePacks=(qty,pack)=>{const n=Math.round(qty/pack);return near([n*pack])===near([qty])?n:null};
  const fields=['id','at','site','key','type','qty','ref','order','note','use'];
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
@@ -205,7 +207,7 @@
   }
   const items={};
   for(const e of [...of('issue'),...of('return')]){
-   const it=items[e.ref||'']??={issued:0,returned:0,used:0};
+   const to=e.ref||'',it=Object.hasOwn(items,to)?items[to]:items[to]={issued:0,returned:0,used:0};
    const f=e.type==='issue'?'issued':'returned';
    it[f]=sum([it[f],e.qty]);it.used=minus(it.issued,it.returned);
   }
@@ -213,8 +215,8 @@
   for(const e of chronological(list)){running=sum([running,inward[e.type]*e.qty]);if(running<0&&negativeAt===null)negativeAt=e.at}
   // Bought directly with no order logged is normal, not an over-delivery.
   const over=orders.length?sum([unordered,...orders.map(o=>o.over)]):0,warnings=[];
-  if(over)warnings.push({code:'over-delivery',qty:over,text:'وصل '+Q.fmt(over)+' '+units[kind]+' زيادة عن المطلوب.'});
-  if(running<0)warnings.push({code:'negative',qty:-running,text:'المصروف أكثر من الموجود بـ '+Q.fmt(-running)+' '+units[kind]+'. راجع الحركات أو سجّل جرد.'});
+  if(over)warnings.push({code:'over-delivery',qty:over,text:'وصل '+plain(over)+' '+units[kind]+' زيادة عن المطلوب.'});
+  if(running<0)warnings.push({code:'negative',qty:-running,text:'المصروف أكثر من الموجود بـ '+plain(-running)+' '+units[kind]+'. راجع الحركات أو سجّل جرد.'});
   else if(negativeAt!==null)warnings.push({code:'late-entry',at:negativeAt,text:'فيه صرف مسجّل قبل وقت استلامه. راجع أوقات الحركات.'});
   for(const [id,it] of Object.entries(items))if(it.used<0)warnings.push({code:'over-return',ref:id,qty:-it.used,text:'المرتجع أكثر من المصروف. راجع الحركات.'});
   return {key:k,kind,name,unit:units[kind],onHand:running,ordered:qty(of('order')),received:qty(of('receive')),
@@ -272,13 +274,14 @@
   }
   if(e.type==='cancel'){
    const left=b.orders.find(o=>o.id===e.order)?.outstanding??0;
-   if(e.qty>left)return fail('الباقي من الطلب '+Q.fmt(left)+u+' فقط.');
+   if(e.qty>left)return fail('الباقي من الطلب '+plain(left)+u+' فقط.');
   }
   if(['issue','return-supplier'].includes(e.type)&&e.qty>b.onHand)
-   return fail('الموجود '+Q.fmt(Math.max(0,b.onHand))+u+' وطلبت '+(e.type==='issue'?'صرف ':'إرجاع ')+Q.fmt(e.qty)+u+'. سجّل الاستلام أول أو قلّل الكمية.');
+   return fail('الموجود '+plain(Math.max(0,b.onHand))+u+' وطلبت '+(e.type==='issue'?'صرف ':'إرجاع ')+plain(e.qty)+u+'. سجّل الاستلام أول أو قلّل الكمية.');
   if(e.type==='return'){
    const used=b.items[e.ref||'']?.used??0;
-   if(e.qty>used)return fail('المصروف '+(e.ref?'لهذا البند ':'')+Q.fmt(Math.max(0,used))+u+' فقط، ما ينرجع '+Q.fmt(e.qty)+u+'.');
+   if(!e.ref&&e.qty>used&&Object.values(b.items).some(x=>x.used>0))return fail('حدّد البند اللي رجعت منه المادة.');
+   if(e.qty>used)return fail('المصروف '+(e.ref?'لهذا البند ':'')+plain(Math.max(0,used))+u+' فقط، ما ينرجع '+plain(e.qty)+u+'.');
   }
   if(e.type==='adjust'&&e.qty<0&&-e.qty>b.onHand)return fail('التسوية تخلّي الرصيد أقل من صفر.');
   const next=[...events,e],after=ledger(next,e.site);
@@ -346,6 +349,7 @@
  // What is still to be bought: need - used on these items - on hand - on the way, each counted once.
  // Extra use on one item is reported and never covers another item's need.
  function remaining(p,events){
+  if(!p?.ready)return fail(p?.errors?.[0]?.reason||'كمّل مراجعة المواد أول.');
   const l=ledger(events,p.site);
   if(!l.ok)return l;
   const byKey=new Map();
@@ -409,13 +413,16 @@
   if(line.kind==='thinner')return q.kind==='paint'&&val(q.thinner)>0&&key('thinner',thinnerName(q))===line.key&&val(q.thinnerPack,20)===line.pack;
   return q.kind===line.kind&&key(q.kind,q.name)===line.key&&val(q.pack,{paint:16,tile:1.44}[q.kind]??null)===line.pack;
  };
+ // The same product bought in another pack size: the wall still needs it, only the packs change.
+ const repacked=(line,q)=>line.kind==='thinner'?q.kind==='paint'&&val(q.thinner)>0&&key('thinner',thinnerName(q))===line.key:q.kind===line.kind&&key(q.kind,q.name)===line.key;
+ const inPack=(line,q)=>line.kind==='thinner'?{...q,thinnerPack:line.pack}:{...q,...(val(q.thinner)?{thinnerPer:mixBasis(q)}:{}),pack:line.pack??''};
  // Items have no ids of their own, and deleting the first one shifts the rest. Match unchanged
  // content first across the whole document, then position, then any item of the same material.
  function pair(doc,live){
   const slots=[...doc.lines.flatMap(line=>line.rows.map(row=>({line,row}))),...doc.excluded.map(row=>({row}))];
   const found=new Map(),used=new Set(),cls=s=>(s.line||s.row).kind==='thinner'?'t':'m';
   const material=(s,q)=>s.line?belongs(s.line,q):cls(s)==='t'?val(q.thinner)>0&&thinnerName(q)===thinnerName(s.row.q):key(q.kind,q.name)===key(s.row.q.kind,s.row.q.name);
-  const steps=[(s,q)=>meaning(q)===meaning(s.row.q),(s,q,i)=>i===s.row.index&&material(s,q),(s,q)=>!!s.line&&material(s,q)];
+  const steps=[(s,q)=>meaning(q)===meaning(s.row.q),(s,q,i)=>i===s.row.index&&material(s,q),(s,q)=>!!s.line&&material(s,q),(s,q,i)=>!!s.line&&i===s.row.index&&repacked(s.line,q),(s,q)=>!!s.line&&repacked(s.line,q)];
   for(const step of steps)for(const s of slots){
    if(found.has(s.row))continue;
    const items=live.get(s.row.id)?.items||[],tag=i=>cls(s)+s.row.id+'#'+i;
@@ -434,8 +441,9 @@
     if(!q){add('deleted',{newNeed:0});continue}
     const r=quantity(line.kind,[q]);
     if(!r.ok){add('invalid',{error:r.error});continue}
-    now.push(q);
-    if(r.need!==row.need)add('changed',{newNeed:r.need});
+    const same=belongs(line,q);
+    now.push(same?q:inPack(line,q));
+    if(r.need!==row.need||!same)add('changed',{newNeed:r.need,...(same?{}:{newPack:r.pack})});
    }
    return {line,changes,now};
   });
@@ -467,7 +475,7 @@
    const r=invalid?null:now.length?quantity(line.kind,now,{stock:line.stock,price:line.price}):{need:0,buy:0,packs:line.packs===null?null:0,ordered:0,cost:line.price===null?null:0};
    return {key:line.key,name:line.name,kind:line.kind,unit:line.unit,pack:line.pack,packLabel:line.packLabel,
     oldNeed:line.need,newNeed:r?.need??null,oldPacks:line.packs,newPacks:r?.packs??null,oldOrdered:line.ordered,newOrdered:r?.ordered??null,
-    oldCost:line.cost,newCost:r?.cost??null,orderChanged:!r||r.ordered!==line.ordered,changes};
+    oldCost:line.cost,newCost:r?.cost??null,orderChanged:!r||r.ordered!==line.ordered||changes.some(c=>'newPack' in c),changes};
   });
   return {id:doc.id,version:doc.version,site:doc.site,affected:!!affected.length,orderChanged:affected.some(x=>x.orderChanged),lines:affected,uncovered};
  }
@@ -545,12 +553,16 @@
  function purchase(p,events){
   const offer=proposal(p,events);
   if(!offer.ok)return offer;
+  const stock=Object.values(ledger(events,p.site).materials);
   const lines=offer.lines.map(x=>{
    const mine=p.lines.filter(q=>q.material===x.key),one=f=>{const v=[...new Set(mine.map(f))];return v.length===1?v[0]:null};
    const pack=one(q=>q.r.pack),price=one(q=>q.price),onHand=x.known?x.onHand:x.typed;
    const packs=pack===null||x.qty===null?null:wholePacks(x.qty,pack),units=pack===null?x.qty:packs;
    return {...x,onHand,pack,packs,packLabel:pack===null?'':one(q=>q.r.packLabel)||'',price,
     cost:x.qty===0?0:price===null||units===null?null:Math.round(units*price*1e6)/1e6,
+    // Named, never deducted: need left out of this order, and stock under a name that differs only in spelling.
+    aside:near(p.excluded.filter(e=>(e.kind==='thinner'?key('thinner',thinnerName(e.q)):key(e.kind,e.q.name))===x.key).map(e=>quantity(x.kind,[e.q]).need)),
+    alike:x.known?[]:stock.filter(m=>m.key!==x.key&&m.kind===x.kind&&m.onHand+m.outstanding>0&&loose(m.name)===loose(x.name)).map(m=>({name:m.name,qty:near([m.onHand,m.outstanding])})),
     surplus:x.qty===null?null:Math.max(0,near([x.used,onHand,x.onOrder,x.qty,-x.need])),source:[...new Set(mine.flatMap(q=>q.rows.map(r=>r.source)))].join(' | ')};
   });
   const asked=lines.filter(x=>x.qty!==0),priced=asked.filter(x=>x.cost!==null);
@@ -613,7 +625,7 @@
   const asked=lines.filter(x=>x.qty>0);
   if(!asked.length)return '';
   return ['طلب مواد · '+clean(site)+(date?' · '+date:''),...asked.map((x,i)=>{
-   const {kind}=parseKey(x.key),unit=units[kind],mine=packs.filter(p=>p.key===x.key),of=(n,p)=>n+' '+p.packLabel+' × '+Q.fmt(p.pack)+' '+unit;
+   const {kind}=parseKey(x.key),unit=units[kind],mine=packs.filter(p=>p.key===x.key),of=(n,p)=>n+' '+p.packLabel+' × '+plain(p.pack)+' '+unit;
    const same=mine.length&&mine.every(p=>p.pack===mine[0].pack&&p.packLabel===mine[0].packLabel),whole=same&&mine[0].pack?wholePacks(x.qty,mine[0].pack):null;
    // Two pack sizes of one product keep their own counts, as long as they still add up to what is asked.
    const parts=!same&&mine.every(p=>p.pack&&p.packs>0)&&near(mine.map(p=>p.packs*p.pack))===near([x.qty])?mine:null;

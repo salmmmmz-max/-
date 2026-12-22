@@ -54,6 +54,10 @@
   const zero = new Qty(0n), hundred = new Qty(100n);
   function read(raw, label, fallback, {integer=false, positive=false, max=limit}={}) {
     const v = num(blank(raw) ? fallback : raw);
+    // "1,500" pieces or "1,250.50": the comma is the reason, so say that and not only "enter a number".
+    const group = typeof raw === "string" && /^\+?\d{1,3}(?:[،,]\d{3})+(?:[.٫]\d+)?$/.test(raw.trim().replace(digits, d => String(d.charCodeAt(0) % 16)));
+    if (group && (!Number.isFinite(v) || integer && !Number.isInteger(v)))
+      bad("راجع الفاصلة في " + label + ": اكتب " + raw.trim().replace(/[،,]/g, "") + " بدون فاصلة الآلاف.");
     if (!Number.isFinite(v) || v < 0 || (positive && v === 0) || v > max ||
         (integer && !Number.isInteger(v))) {
       const rule = (integer ? "عددًا صحيحًا" : "رقمًا") + (positive ? " أكبر من صفر" : " لا يقل عن صفر");
@@ -220,12 +224,12 @@
   function explain(item) {
     const r = calc(item);
     if (!r.ok) return {ok:false, error:r.error, lines:[]};
-    const k = item.kind, side = k === "paint" ? "م²" : r.unit, f = fmt, v = (x,d) => f(num(blank(x) ? d : x));
+    const k = item.kind, side = k === "paint" ? "م²" : r.unit, f = fmt, exact = x => String(num(x)), v = (x,d) => exact(blank(x) ? d : x);
     const lines = item.rows.map((q,i) => {
-      const dims = [k !== "count" && q.l, k !== "count" && k !== "length" && q.w, k === "concrete" && q.h].filter(x => x).map(x => f(x));
+      const dims = [k !== "count" && q.l, k !== "count" && k !== "length" && q.w, k === "concrete" && q.h].filter(x => x).map(exact);
       const n = v(q.n,1), cut = num(blank(q.subtract) ? 0 : q.subtract);
       if (n !== "1" || !dims.length) dims.push(n);
-      return {key:"row", text:(q.name || "جزء " + (i+1)) + ": " + dims.join(" × ") + (cut ? " − " + f(cut) : "") + " = " + f(r.parts[i]) + " " + side};
+      return {key:"row", text:(q.name || "جزء " + (i+1)) + ": " + dims.join(" × ") + (cut ? " − " + exact(cut) : "") + " = " + f(r.parts[i]) + " " + side};
     });
     const add = (key,text) => lines.push({key,text});
     if (item.rows.length > 1) add("net","الصافي: " + f(r.net) + " " + side);
@@ -234,13 +238,13 @@
     if (!r.buy) add("enough","المتوفر يكفي" + (r.surplus ? "، يبقى " + f(r.surplus) + " " + r.unit : ""));
     else {
       add("buy",r.stock ? "الناقص بعد المتوفر: " + f(r.need) + " − " + f(r.stock) + " = " + f(r.buy) + " " + r.unit : "الناقص: " + f(r.buy) + " " + r.unit);
-      if (r.packs !== null) add("order","الشراء: " + f(r.packs) + " " + r.packLabel + " × " + f(r.pack) + " = " + f(r.ordered) + " " + r.unit);
+      if (r.packs !== null) add("order","الشراء: " + f(r.packs) + " " + r.packLabel + " × " + exact(r.pack) + " = " + f(r.ordered) + " " + r.unit);
       else if (r.ordered !== r.buy) add("order","الشراء: " + f(r.ordered) + " " + r.unit);
       if (r.surplus) add("surplus","الباقي بعد الشغل: " + f(r.surplus) + " " + r.unit);
     }
     if (r.thinnerLiters) {
-      add("thinner","خلط الثينر: " + f(r.need) + " × " + v(item.thinner,0) + " ÷ " + f(blank(item.thinnerPer) ? r.pack : item.thinnerPer) + " = " + f(r.thinnerLiters) + " لتر");
-      add("thinnerBuy",r.thinnerBuy ? "شراء الثينر: " + f(r.thinnerPacks) + " عبوة × " + f(r.thinnerPack) + " لتر" : "المتوفر من الثينر يكفي");
+      add("thinner","خلط الثينر: " + f(r.need) + " × " + v(item.thinner,0) + " ÷ " + exact(blank(item.thinnerPer) ? r.pack : item.thinnerPer) + " = " + f(r.thinnerLiters) + " لتر");
+      add("thinnerBuy",r.thinnerBuy ? "شراء الثينر: " + f(r.thinnerPacks) + " عبوة × " + exact(r.thinnerPack) + " لتر" : "المتوفر من الثينر يكفي");
     }
     if (r.cost !== null && r.buy) add("cost","قيمة المادة: " + f(r.cost) + " ر.ق");
     return {ok:true, error:"", lines};
@@ -253,8 +257,9 @@
       const workers = read(input?.workers, "عدد الفنيين",null,multiple);
       const fixed = read(input?.fixed, "الوقت الثابت",0);
       const day = read(input?.day, "ساعات اليوم",null,{positive:true,max:24});
-      const total = hours.over(workers).plus(fixed);
-      return {ok:true,error:"",one:hours.plus(fixed).value(),total:total.value(),days:total.over(day).whole().value()};
+      const total = hours.over(workers).plus(fixed), warnings = [];
+      for (const [key,label] of [["hours","ساعات العمل"],["workers","عدد الفنيين"],["fixed","الوقت الثابت"],["day","ساعات اليوم"]]) doubt(input?.[key], label, warnings);
+      return {ok:true,error:"",...(warnings.length ? {warnings} : {}),one:hours.plus(fixed).value(),total:total.value(),days:total.over(day).whole().value()};
     });
   }
   // Calendar estimate. Work uses the shift only; drying or curing runs on the clock,

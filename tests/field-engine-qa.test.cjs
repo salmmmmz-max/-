@@ -426,6 +426,44 @@ test('C24 what the person left out, and what the log cannot match, is said and n
  assert.deepEqual(M.issuedElsewhere([{...wall('1',50),site:'ب'}],used,'ب').map(x=>[x.qty,x.site]),[[20,'أ']]);
  assert.deepEqual(M.issuedElsewhere([wall('1',50)],used,'أ'),[]);
 });
+test('C25 buying the same paint in tins instead of drums is a pack change, not a wall that needs nothing',()=>{
+ const list=[wall(1,50)],a=approve(plan(list)),tins=[wall(1,50,{pack:4})],x=M.impact(a.doc,tins);
+ assert.deepEqual([x.affected,x.uncovered.length,x.lines[0].oldNeed,x.lines[0].newNeed],[true,0,20,20]);
+ assert.deepEqual(x.lines[0].changes.map(c=>[c.type,c.newPack]),[['changed',4]]);
+ assert.equal(M.impact(a.doc,list).affected,false);assert.equal(M.purchase(plan(tins),a.state.events).asked,0);
+ // The mix does not follow the tin when the ratio was "per drum", and tiles behave the same.
+ const mix=[wall(1,50,{thinner:3})],b=approve(plan(mix)),y=M.impact(b.doc,[wall(1,60,{pack:4,thinner:3,thinnerPer:16})]);
+ assert.deepEqual(y.lines.map(l=>[l.kind,l.oldNeed,l.newNeed]),[['paint',20,24],['thinner',3.75,4.5]]);
+ const tile=pack=>[entry(1,{kind:'tile',name:'بلاط',rows:[{l:12,w:1}],pack})],c=approve(plan(tile(1.44)));
+ assert.deepEqual(M.impact(c.doc,tile(1.62)).lines.map(l=>[l.oldNeed,l.newNeed,l.changes[0].newPack]),[[12,12,1.62]]);
+});
+test('C26 an unfinished review is refused, and what the balance cannot settle is named',()=>{
+ const two=[wall(1,50),wall(2,75)],open=plan(two);
+ assert.equal(M.remaining(open,[]).ok,false);assert.match(M.remaining(open,[]).error,/تجميع|فصل/);assert.equal(M.purchase(open,[]).ok,false);
+ // Room 1 left out as bought before: the 32 L on the shelf may be its paint.
+ const got=[move('r',1,'receive',32)],p=plan(two,'أ',{review:{[open.groups[0].key]:{omit:[0]}}}),x=M.purchase(p,got).lines[0];
+ assert.deepEqual([x.qty,x.aside],[0,20]);
+ // «صبغ ابيض» on the shelf, «صبغ أبيض» in the takeoff.
+ const old=[{...move('r',1,'receive',32),key:M.key('paint','صبغ ابيض')}],y=M.purchase(plan([wall(1,50,{name:'صبغ أبيض'})]),old).lines[0];
+ assert.deepEqual([y.qty,y.alike],[32,[{name:'صبغ ابيض',qty:32}]]);
+ assert.deepEqual(M.purchase(plan([wall(1,50,{name:'رمادي'})]),old).lines[0].alike,[]);
+});
+test('C27 refusals show figures that differ, name the missing choice, and point at the comma',()=>{
+ const k=M.key('concrete','خرسانة'),at=(id,type,qty,extra)=>({...move(id,2,type,qty,extra),key:k}),had=M.record([],{...at('r','receive',2.125),at:1}).events;
+ assert.match(M.record(had,at('i','issue',2.13)).error,/الموجود 2\.125 م³ وطلبت صرف 2\.13 م³/);
+ const out=M.record(had,at('i','issue',1,{ref:'a1'})).events;
+ assert.equal(M.record(out,at('b','return',.5)).error,'حدّد البند اللي رجعت منه المادة.');
+ const late=M.record(M.record([],{...at('o','order',6),at:1}).events,at('r','receive',6.004,{order:'o'}));
+ assert.match(late.warnings.map(w=>w.text).join(),/وصل 0\.004 م³ زيادة/);
+ for(const [q,text] of [[{kind:'count',name:'a',rows:[{n:'1,500'}]},/راجع الفاصلة في العدد.*1500/],[{kind:'area',name:'a',rows:[{l:'1,250.50',w:1}]},/راجع الفاصلة في الطول.*1250\.50/]])assert.match(calc(q).error,text);
+ assert.equal(calc({kind:'count',rows:[{n:'1.5'}]}).error,'أدخل عددًا صحيحًا أكبر من صفر في العدد في السطر 1.');
+ const {crew}=globalThis.Q;
+ assert.equal(crew({hours:'1,200',workers:'2',fixed:'0',day:'8'}).warnings[0].other,1200);assert.equal('warnings' in crew({hours:'12',workers:'2',fixed:'0',day:'8'}),false);
+ // The working is checked by hand, so typed figures stay as typed.
+ const say=q=>explain(q).lines.map(l=>l.text).join('\n');
+ assert.match(say({kind:'concrete',rows:[{name:'نظافة',l:10,w:10,h:.075}]}),/10 × 10 × 0\.075 = 7\.5 م³/);
+ assert.match(say({kind:'tile',rows:[{l:30,w:2}],pack:1.4375}),/42 كرتون × 1\.4375 =/);
+});
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
  const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));
