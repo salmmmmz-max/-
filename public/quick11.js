@@ -281,8 +281,9 @@ const Quick11=(()=>{
   function append(){
    if(d.memo.length>9200)return warn('جزّئ النص على أكثر من جولة.');
    if(!d.memo.trim())return warn('اكتب ملاحظاتك أو اختر صور من الألبوم.');
-   const capture=typeof FieldCapture==='undefined'?{site:'',items:Round11.parse(d.memo)}:FieldCapture.parse(d.memo);
-   if(capture.mixed)return warn('في النص أكثر من موقع. قسّمه على جولتين قبل الحفظ.');
+   const capture=typeof FieldCapture==='undefined'?{site:'',items:Round11.parse(d.memo)}:FieldCapture.parse(d.memo,Round11.parse,book().sites);
+   if(capture.ambiguous)return warn('اسم الموقع يحتمل أكثر من مبنى. اكتب الاسم المطابق تمامًا في النص. ما قسّمنا الجولة ولا غيّرنا الصور.');
+   if(capture.mixed)return warn('في النص أكثر من موقع. افصل الملاحظات إلى جولة لكل موقع. النص والصور باقية في المسوّدة.');
    const names=capture.site?book().sites.filter(s=>FieldCapture.sameSite(s,capture.site)):[];
    if(names.length>1&&!names.includes(capture.site))return warn('فيه مواقع متشابهة. اكتب اسم الموقع المطابق في النص أو احذفه وحدّد الموقع في الخانة.');
    if(capture.site&&d.site.trim()&&(!FieldCapture.sameSite(d.site,capture.site)||

@@ -26,6 +26,17 @@ def case(browser, device, local, incoming, selected):
       return [one,two];
     }""", [local, incoming, pic])
     restore(p, original, 'بنضيف')
+    if selected==local:
+        # A single registered building accepts the two spellings in one round.
+        click(p,'quick11')
+        p.locator('[name=qmemo]').fill(local+'، المجلس فيه تقشر صبغ\n'+incoming+'، الحمام فيه تسريب')
+        submit(p)
+        p.locator('#q11card1').wait_for()
+        assert p.locator('[name=qsite]').input_value()==local
+        p.locator('summary').filter(has_text='خيارات المسوّدة').click()
+        click(p,'qdiscard')
+        submit(p)
+        p.wait_for_function('!sheet.open')
     restore(p, other, 'بنسترجع مسوّدة الجولة')
     restore(p, other, 'مسوّدة الجولة موجودة')
     p.reload()
@@ -40,6 +51,22 @@ def case(browser, device, local, incoming, selected):
     click(p, 'quick11')
     field = p.locator('[name=qsite]')
     assert field.input_value() == incoming
+    # Keep the original attached row while exercising both add and submit.
+    memo = incoming+'، المجلس فيه تقشر صبغ\n'+local+'، الحمام فيه تسريب'
+    p.get_by_text('أضف نص أو صور للجولة', exact=True).click()
+    p.locator('[name=qmemo]').fill(memo)
+    click(p,'qmore')
+    p.locator('#error').filter(has_text='أكثر من موقع').wait_for()
+    submit(p)
+    assert 'أكثر من موقع' in p.locator('#error').inner_text()
+    p.wait_for_function("async m=>(await DB.read('round11')).data.memo===m",arg=memo)
+    p.reload()
+    p.wait_for_selector('#scope')
+    assert snap(p)==dict(other['round'],memo=memo)
+    assert p.evaluate('[book().materials,all()]')==before
+    p.locator('#scope').select_option(selected)
+    click(p,'quick11')
+    p.locator('[name=qmemo]').fill('')
     locked = not field.is_editable()
     submit(p)
     p.wait_for_selector('.q11stat')
