@@ -156,7 +156,7 @@ function quantities(b,index){
   if(rows.length!==1||['name','l','w','h','subtract'].some(f=>rows[0][f])||Q.num(rows[0].n)!==1)return warn('خلّ صف القياس فاضي أول. ما بنستبدل أبعاد مسجّلة.');
   const cut=field('roomCut').value.trim(),area=cut?Q.num(cut):0;
   if(!Number.isFinite(area)||area<0)return warn('راجع مساحة الفتحات بالمتر المربع.');
-  const proposed=Q.room({l:field('roomL').value,w:field('roomW').value,h:field('roomH').value,openings:area?[{area}]:[],ceiling:field('roomCeiling').checked});
+  const proposed=Q.room({l:field('roomL').value,w:field('roomW').value,h:field('roomH').value,openings:area?[{area:cut}]:[],ceiling:field('roomCeiling').checked});
   if(!proposed.ok)return warn(proposed.error);
   if(measurementWarning(proposed))return warn(measurementWarning(proposed));
   $('#rows').innerHTML=proposed.rows.map(row).join('');el.closest('details').open=false;

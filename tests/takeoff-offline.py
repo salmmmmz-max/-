@@ -47,5 +47,13 @@ with sync_playwright() as pw:
         for key,value in [('roomL','4,250'),('roomW','4'),('roomH','3')]:f(key).fill(value)
         click(p,'roomMeasures')
         assert '4250' in p.locator('#error').inner_text() and not f('l').input_value()
+        f('roomL').fill('5')
+        for raw in ['1,250','١،٢٥٠']:
+            f('roomCut').fill(raw)
+            click(p,'roomMeasures')
+            assert '1250' in p.locator('#error').inner_text() and not f('l').input_value()
+        f('roomCut').fill('1.25')
+        click(p,'roomMeasures')
+        assert f('l').input_value() and '52.75' in p.locator('#result').inner_text()
     print('Offline takeoff passed, shared engine:',engine)
     browser.close()
