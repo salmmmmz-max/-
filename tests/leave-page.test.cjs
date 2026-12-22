@@ -76,3 +76,42 @@ test('one shared reopen only before a transaction, respecting pagehide and abort
  await assert.rejects(read,{name:'InvalidStateError'});
  assert.deepEqual([opens,txs.length],[4,3]);
 });
+test('a page that lost the storage process opens the database through a fresh frame, and again after a second loss',async()=>{
+ const frames=[];let live=0;
+ const source=(ok,id)=>({open(){const q={error:Object.assign(Error('Connection to Indexed Database server lost'),{name:'UnknownError'}),result:{transaction(){
+  if(live!==id)throw Object.assign(Error('closing'),{name:'InvalidStateError'});
+  const tx={objectStore:()=>({get:()=>({}),put:()=>({})}),abort(){}};queueMicrotask(()=>queueMicrotask(()=>tx.oncomplete()));return tx;
+ }}};queueMicrotask(()=>ok()?(live=id,q.onsuccess()):q.onerror());return q}});
+ let first=true;
+ const document={createElement:()=>{const f={remove(){this.gone=true}};f.contentWindow={indexedDB:source(()=>true,frames.length+1)};frames.push(f);return f},body:{append(){}}};
+ const ctx=vm.createContext({window:{addEventListener(){}},document,indexedDB:source(()=>first,0)});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.store=DB',ctx);
+ await ctx.store.open();first=false;
+ for(const n of [1,2]){
+  live=-1;await Promise.all([ctx.store.draft({title:'أ'}),ctx.store.load()]);
+  assert.equal(frames.length,n);assert.equal(live,n);
+ }
+ assert.equal(frames[0].gone,true);
+});
+
+test('no blank-frame retry on permission, quota, or unknown disk errors; lost-server fallback is bounded',async()=>{
+ let reason,frames=0,removed=0,opens=0;
+ const source={open(){
+  opens++;
+  const q={result:{transaction(){throw Object.assign(Error(),{name:'InvalidStateError'})}}};
+  queueMicrotask(()=>{if(reason){q.error=reason;q.onerror()}else q.onsuccess()});
+  return q;
+ }};
+ const document={body:{append(){}},createElement(){frames++;return {contentWindow:{indexedDB:source},remove(){removed++}}}};
+ const ctx=vm.createContext({document,indexedDB:source});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../public/store.js'),'utf8')+';globalThis.store=DB',ctx);
+ await ctx.store.open();
+ for(const name of ['SecurityError','QuotaExceededError','UnknownError']){
+  reason=Object.assign(Error('disk'),{name});
+  await assert.rejects(ctx.store.load(),{name});
+  assert.equal(frames,0);
+ }
+ reason=Object.assign(Error('Connection to Indexed Database server lost'),{name:'UnknownError'});
+ await assert.rejects(ctx.store.load(),{name:'UnknownError'});
+ assert.deepEqual([opens,frames,removed],[6,1,1]);
+});

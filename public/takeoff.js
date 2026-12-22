@@ -18,7 +18,7 @@ function thinnerText(r){
 }
 function summaryQty(q){
  const r=Q.calc(q);if(r.warnings?.length)return measurementWarning(r);if(!r.ok)return r.error;
- return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),thinnerText(r),r.cost!==null?fm(r.cost)+' ر.ق':''].filter(Boolean).join(' — ');
+ return [fm(r.net)+' '+measured(q.kind),'الشراء · '+order(q,r),r.cost!==null?(q.kind==='paint'?'قيمة الصبغ فقط · ':'')+fm(r.cost)+' ر.ق':'',thinnerText(r)].filter(Boolean).join(' — ');
 }
 function crewText(v){
  const c=Q.crew(v);if(!c.ok)return c.error;

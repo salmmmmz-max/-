@@ -74,7 +74,17 @@ function modal(title,html,saveText,submitFn,handle,inputFn){
  $('#form').onsubmit=e=>{e.preventDefault();run(async()=>modalAction?.submitFn?.(values()))};
  $('#form').oninput=e=>{if($('#error'))$('#error').hidden=true;modalInput?.(e.target)};
 }
-sheet.oncancel=e=>{e.preventDefault();if(!busy&&modalAction?.allowClose?.()!==false)closeSheet()};
+function requestClose(){
+ if(!busy&&modalAction?.allowClose?.()!==false)closeSheet();
+}
+// Chromium can send a non-cancelable close request on repeated Escape/Back.
+// Decide once, after restoring the same form for that case.
+sheet.oncancel=e=>{if(e.cancelable===false)return;e.preventDefault();requestClose()};
+sheet.onclose=()=>{
+ if(sheet.open||!modalAction||!$('#form'))return;
+ sheet.showModal();
+ requestClose();
+};
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(err){console.error(err);warn(err.name==='QuotaExceededError'?'ما انحفظ التغيير. لا تغطّي العمل قبل حفظ الدليل. صدّر نسخة ووفّر مساحة أولًا.':(err.message||'تعذّر إكمال الخطوة.'))}finally{busy=false}}
 async function commit(patch,clear=false,roundChange=null){
  const cur=book(),next={...cur,...patch,rev:cur.rev+1};

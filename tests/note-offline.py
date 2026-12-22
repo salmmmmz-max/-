@@ -70,6 +70,45 @@ with sync_playwright() as pw:
     assert p.evaluate("async()=>(await DB.read('draft')).title")=='مسودة بعد الإغلاق'
     assert sorted(p.evaluate("async()=>(await DB.load()).entries.map(x=>x.id)"))==['n1','n2','test']
     print('Closed handle recovered draft and two distinct saves after offline reload')
+    # Simulate WebKit's poisoned document factory without disturbing the
+    # browser's storage process. The blank frame uses its native factory.
+    p.evaluate("""async()=>{
+      const transaction=IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction=function(...args){
+        window.held=this;return transaction.apply(this,args)
+      };
+      await DB.load();
+      window.failName='QuotaExceededError';
+      indexedDB.open=()=>{
+        throw new DOMException('Connection to Indexed Database server lost. Refresh the page to try again',failName);
+      };
+      held.close();
+    }""")
+    assert p.evaluate("DB.load().then(()=>false,e=>e.name)")=='QuotaExceededError'
+    assert p.locator('iframe').count()==0
+    p.evaluate("window.failName='UnknownError'")
+    for n in [1,2]:
+        p.evaluate("""async n=>{
+          if(n===2)window.held.close();
+          await Promise.all([DB.draft({title:'استعادة '+n}),DB.load()]);
+          const frame=document.querySelector('iframe');
+          if(!frame.hidden||frame.contentWindow.location.href!=='about:blank')throw Error('not blank');
+          const api=frame.contentWindow.IDBDatabase.prototype,tx=api.transaction;
+          api.transaction=function(...args){window.held=this;return tx.apply(this,args)};
+          await DB.load();
+          for(const suffix of ['أ','ب'])await commit({sites:[...book().sites,suffix+n]});
+        }""",n)
+        assert p.locator('iframe').count()==1
+    p.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    assert p.locator('iframe').count()==0
+    assert p.evaluate("DB.load().then(()=>false,()=>true)")
+    p.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    assert p.evaluate("async()=>(await DB.read('draft')).title")=='استعادة 2'
+    p.reload()
+    p.wait_for_selector('[data-a=quick11]')
+    assert p.evaluate("async()=>(await DB.load()).sites.slice(-4)")==['أ1','ب1','أ2','ب2']
+    assert p.evaluate("async()=>(await DB.read('draft')).title")=='استعادة 2'
+    print('Two injected factory losses, 4 saves, pagehide cleanup and offline reload passed')
     # Editing, assigning, follow-up and rename have no automatic draft. Ask once
     # on discarded input. Untouched and auto-saved forms close without a prompt.
     prompts=[]

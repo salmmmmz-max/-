@@ -218,3 +218,9 @@ test('D7 travel cannot invalidate a Qatar approval or admit a later day',()=>{
   assert.equal(restore({...accepted,retestZone:'bad/zone'}),'submitted');
  }finally{process.env.TZ='Asia/Qatar'}
 });
+test('paint price is clearly identified before the separate thinner order',()=>{
+ const src=fs.readFileSync('public/takeoff.js','utf8');
+ const q={kind:'paint',rows:[{l:10,w:5}],coats:2,coverage:5,pack:16,stock:4,price:175,thinner:3,thinnerPer:16,thinnerPack:20,thinnerPrice:50};
+ const summary=vm.runInNewContext(src+'\nsummaryQty(q)',{Q,q});
+ assert.match(summary,/قيمة الصبغ فقط · 175 ر.ق — خلط الثينر 3.75/);
+});

@@ -22,6 +22,8 @@ const DB=(()=>{
   away=true;
   for(const tx of live)try{tx.abort()}catch{}
   live.clear();
+  cancelOpen?.();
+  releaseFrame();
   for(const [key,item] of pending)checkpoint(key,item);
  });
  // Only the first pending edit can be replayed automatically. If it is still
@@ -79,8 +81,16 @@ const DB=(()=>{
    }catch{} // Keep the recovery copy and show the export action.
   }
  }
- let reopening;
+ let reopening,frame,cancelOpen;
+ function releaseFrame(){
+  if(!frame)return;
+  db?.close?.();
+  db=null;
+  frame.remove();
+  frame=null;
+ }
  function begin(mode){
+  if(db===null)throw Object.assign(Error('closed'),{name:'InvalidStateError'});
   try{return db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
   catch(e){
    if(e.name!=='TypeError')throw e;
@@ -95,7 +105,7 @@ const DB=(()=>{
    // Only a closed handle before transaction creation is safe to retry.
    // Concurrent callers share the open, then re-enter the pagehide fence.
    if(retried||err.name!=='InvalidStateError')return reject(err);
-   reopening??=open().finally(()=>reopening=null);
+   reopening??=recoverConnection().finally(()=>reopening=null);
    return reopening.then(()=>run(mode,callback,true)).then(resolve,reject);
   }
   live.add(tx);const s=tx.objectStore('pages');
@@ -105,12 +115,47 @@ const DB=(()=>{
   tx.onerror=()=>{};
   callback(s,v=>result=v,err=>{error=err;tx.abort()});
  });
- function open(){return new Promise((res,rej)=>{
-  const q=indexedDB.open('muhandis-fieldbook-2',1);
-  q.onupgradeneeded=()=>q.result.createObjectStore('pages');
-  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>q.result.close();res()};
-  q.onerror=()=>rej(q.error);
-  q.onblocked=()=>rej(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
+ // A lost WebKit storage service can invalidate this document's factory.
+ // Only that specific failure warrants a fresh same-origin about:blank realm.
+ async function recoverConnection(){
+  releaseFrame();
+  try{return await connect(indexedDB,true)}
+  catch(e){
+   if(away||e.name!=='UnknownError'||!/connection to indexed database server lost/i.test(e.message))throw e;
+   frame=document.createElement('iframe');
+   frame.hidden=true;
+   try{
+    document.body.append(frame);
+    await connect(frame.contentWindow.indexedDB,true);
+   }catch(error){releaseFrame();throw error}
+  }
+ }
+ function open(){return connect(indexedDB,false)}
+ function connect(source,recovery){return new Promise((res,rej)=>{
+  const q=source.open('muhandis-fieldbook-2',1);
+  let ended=false,timer;
+  function finish(err){
+   if(ended)return;
+   ended=true;
+   if(timer)clearTimeout(timer);
+   if(recovery)cancelOpen=null;
+   if(err)rej(err);else res();
+  }
+  if(recovery){
+   cancelOpen=()=>finish(new Error('توقّف الحفظ عند مغادرة الصفحة.'));
+   timer=globalThis.setTimeout?.(()=>finish(new Error('تعذّر الاتصال بالتخزين. احفظ نسخة قبل الخروج.')),5000);
+  }
+  q.onupgradeneeded=()=>{
+   // A different or emptied storage partition must never replace the existing book.
+   if(recovery||ended){q.transaction.abort();return}
+   q.result.createObjectStore('pages');
+  };
+  q.onsuccess=()=>{
+   if(ended){q.result.close?.();return}
+   db=q.result;db.onversionchange=()=>q.result.close();finish();
+  };
+  q.onerror=()=>finish(q.error||new Error('تعذّر فتح التخزين.'));
+  q.onblocked=()=>finish(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
  })}
  function read(key){return run('readonly',(s,done)=>{
   if(key==='draft'){
