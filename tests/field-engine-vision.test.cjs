@@ -153,10 +153,12 @@ function offline({room=0,quota=false}={}){
   vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
    setTimeout:(f,ms)=>ms<20000?setTimeout(f,0):b.timers.push({f,on:true}),clearTimeout:n=>{if(typeof n==='number'&&b.timers[n-1])b.timers[n-1].on=false},
    fetch:async(u,o={})=>{const url=u.url||u,n=url.split('/').pop();b.asked[n]=(b.asked[n]||0)+1;
+    if(n===b.down)throw Error('offline');
     if(b.stuck.has(n))await new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(Error('aborted'))));
     return new Response('sheetTitle '+n,{headers:{'content-type':'text/plain','content-encoding':'gzip'}})}}));
  };
  b.boot();
+ b.install=()=>{let p;on.install({waitUntil:x=>p=x});return p};
  b.prepare=()=>new Promise(done=>on.message({data:'prepare-vision',waitUntil(){},source:{postMessage:m=>{b.said.push(m);done(m)}}}));
  b.get=n=>{let p;on.fetch({request:{url:'https://x/vision/'+n,method:'GET',mode:'cors'},respondWith:x=>p=x});return p};
  b.expire=async()=>{for(const t of b.timers)if(t.on){t.on=false;t.f()}await settle()};
@@ -177,7 +179,13 @@ test('a phone without room does not download the big model again at every openin
  assert.equal([...b.stores.get('daftar-vision-1').keys()].some(u=>u.includes('clip8')),false);
  for(let i=0;i<3;i++){b.boot();assert.equal((await b.prepare()).space,true)}
  assert.equal(big(),spent);
- // Room was made: it tries at once. No room figure from the phone: it tries again after a day.
- b.full=false;b.room=5e8;b.boot();assert.deepEqual({...await b.prepare()},{type:'vision-ready',ok:true,space:false});
- const c=offline({quota:true});await c.prepare();c.full=false;c.clock+=864e5+1;c.boot();assert.equal((await c.prepare()).ok,true);
+ // The browser's estimate is a fixed allowance, so a large figure there must not start the download again.
+ b.room=1e10;b.boot();assert.equal((await b.prepare()).space,true);assert.equal(big(),spent);
+ b.full=false;b.clock+=864e5+1;b.boot();assert.deepEqual({...await b.prepare()},{type:'vision-ready',ok:true,space:false});
+});
+test('an update that fails under the same version name leaves the installed copy whole',async()=>{
+ const b=offline();await b.install();const name=[...b.stores.keys()].find(n=>n!=='daftar-vision-1'),had=b.stores.get(name).size;
+ assert.ok(had>50);
+ b.down='materials.js';b.boot();await assert.rejects(b.install());
+ assert.equal(b.stores.get(name)?.size,had);
 });
