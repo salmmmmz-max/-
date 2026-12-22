@@ -16,6 +16,7 @@
  const fail=(error,extra)=>({ok:false,error,...extra});
  // "1,250" can be 1.25 or 1250. A quantity that moves stock or an order is asked again, never guessed.
  const unclear=v=>{const a=Q.ambiguous(v);return a?'راجع الفاصلة في «'+a.raw+'». اكتب '+a.other+' أو '+a.read+'.':''};
+ const vague=q=>{const r=Q.calc(q),w=r.ok&&r.warnings.find(w=>w.code==='separator');return w?w.label+' · '+unclear(w.raw):''};
  const ref=b=>[clean(b.place),clean(b.title)].filter(Boolean).join(' · ')||'بند بدون وصف';
  // Stock identity. Pack size is left out: 4 L tins and 16 L drums fill the same shelf.
  const key=(kind,name)=>JSON.stringify([kind,clean(name)]);
@@ -76,8 +77,7 @@
    b.items.forEach((q,i)=>{
     const r=Q.calc(q);
     if(!r.ok)return hold('حصر '+(i+1)+' · '+r.error);
-    const vague=r.warnings.find(w=>w.code==='separator');
-    if(vague)return hold('حصر '+(i+1)+' · '+vague.label+' · '+unclear(vague.raw));
+    if(vague(q))return hold('حصر '+(i+1)+' · '+vague(q));
     if(typeof q.name!=='string'||!clean(q.name))return hold('حصر '+(i+1)+' · اكتب اسم المادة في الحصر');
     const row={source,q,r,id:b.id,index:i},kind=q.kind,name=clean(q.name);
     // Coats, coverage and waste change how much is needed, not which product it is.
@@ -150,7 +150,7 @@
  // A need such as 10/3 L never ends in decimals. Movements stay exact, figures worked out from a need are shown to 6.
  const near=list=>Math.round(list.reduce((a,b)=>a+b,0)*1e6)/1e6;
  // Refusals name the exact figures: two decimals can show the same number twice.
- const plain=n=>String(near([n]));
+ const plain=n=>near([n])?String(near([n])):n?n.toFixed(15).replace(/\.?0+$/,''):'0';
  const wholePacks=(qty,pack)=>{const n=Math.round(qty/pack);return near([n*pack])===near([qty])?n:null};
  const fields=['id','at','site','key','type','qty','ref','order','note','use'];
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
@@ -420,16 +420,16 @@
  // content first across the whole document, then position, then any item of the same material.
  function pair(doc,live){
   const slots=[...doc.lines.flatMap(line=>line.rows.map(row=>({line,row}))),...doc.excluded.map(row=>({row}))];
-  const found=new Map(),used=new Set(),cls=s=>(s.line||s.row).kind==='thinner'?'t':'m';
+  const found=new Map(),at=new Map(),used=new Set(),cls=s=>(s.line||s.row).kind==='thinner'?'t':'m';
   const material=(s,q)=>s.line?belongs(s.line,q):cls(s)==='t'?val(q.thinner)>0&&thinnerName(q)===thinnerName(s.row.q):key(q.kind,q.name)===key(s.row.q.kind,s.row.q.name);
-  const steps=[(s,q)=>meaning(q)===meaning(s.row.q),(s,q,i)=>i===s.row.index&&material(s,q),(s,q)=>!!s.line&&material(s,q),(s,q,i)=>!!s.line&&i===s.row.index&&repacked(s.line,q),(s,q)=>!!s.line&&repacked(s.line,q)];
+  const steps=[(s,q,i)=>i===s.row.index&&meaning(q)===meaning(s.row.q),(s,q)=>meaning(q)===meaning(s.row.q),(s,q,i)=>i===s.row.index&&material(s,q),(s,q)=>!!s.line&&material(s,q),(s,q,i)=>!!s.line&&i===s.row.index&&repacked(s.line,q),(s,q)=>!!s.line&&repacked(s.line,q)];
   for(const step of steps)for(const s of slots){
    if(found.has(s.row))continue;
    const items=live.get(s.row.id)?.items||[],tag=i=>cls(s)+s.row.id+'#'+i;
    const i=items.findIndex((q,i)=>q&&!used.has(tag(i))&&step(s,q,i));
-   if(i>=0){used.add(tag(i));found.set(s.row,items[i])}
+   if(i>=0){used.add(tag(i));found.set(s.row,items[i]);at.set(s.row,tag(i))}
   }
-  return {found,used};
+  return {found,used,at,slots,cls};
  }
  function impact(doc,entries){
   const live=new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b]));
@@ -440,7 +440,7 @@
     const q=found.get(row),add=(type,extra)=>changes.push({type,id:row.id,source:row.source,oldNeed:row.need,newNeed:null,...extra});
     if(!q){add('deleted',{newNeed:0});continue}
     const r=quantity(line.kind,[q]);
-    if(!r.ok){add('invalid',{error:r.error});continue}
+    if(!r.ok||vague(q)){add('invalid',{error:r.error||vague(q)});continue}
     const same=belongs(line,q);
     now.push(same?q:inPack(line,q));
     if(r.need!==row.need||!same)add('changed',{newNeed:r.need,...(same?{}:{newPack:r.pack})});
@@ -451,7 +451,7 @@
   for(const b of live.values()){
    if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
    for(const [i,q] of (b.items||[]).entries()){
-    if(!Q.calc(q).ok)continue;
+    if(!Q.calc(q).ok||vague(q))continue;
     for(const x of lines){
      const tag=(x.line.kind==='thinner'?'t':'m')+b.id+'#'+i;
      if(used.has(tag)||!belongs(x.line,q))continue;
@@ -465,7 +465,7 @@
   for(const b of live.values()){
    if(!['open','assigned'].includes(b.state)||b.importedFrom||b.recoveredDraft)continue;
    for(const [i,q] of (b.items||[]).entries()){
-    if(!Q.calc(q).ok||!clean(q.name))continue;
+    if(!Q.calc(q).ok||!clean(q.name)||vague(q))continue;
     for(const [t,kind,name] of [['m',q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['t','thinner',thinnerName(q)]]:[])])
      if(!used.has(t+b.id+'#'+i))uncovered.push({key:key(kind,name),kind,name,id:b.id,source:ref(b),unit:units[kind],need:quantity(kind,[q]).need});
    }
@@ -595,9 +595,23 @@
   return {...state,events:state.events.map(move),docs:state.docs.map(d=>d.site===from?{...move(d),history:d.history.map(move)}:d),
    ...(state.pending?{pending:state.pending.map(p=>({...p,event:move(p.event)}))}:{})};
  }
- // Left out of the approved order on purpose, so a reopened order starts without it.
- function leftOut(doc,kind,x){
-  return !!doc&&doc.excluded.some(e=>e.kind===kind&&e.id===x.id&&(meaning(e.q)===meaning(x.q)||e.index===x.index&&key(e.q.kind,e.q.name)===key(x.q.kind,x.q.name)));
+ // Measurements left out of the approved order on purpose, so a reopened order starts without them.
+ // Each one answers for a single live measurement. {tag: 'out'|'ask'}, tag = rowTag(kind, entry id, position).
+ // 'ask': identical measurements were partly left out and one of them is gone, nothing tells which one stayed.
+ const rowTag=(kind,id,index)=>(kind==='thinner'?'t':'m')+id+'#'+index;
+ function leftOut(doc,entries){
+  const out={};
+  if(!doc)return out;
+  const {at,slots,cls}=pair(doc,new Map(entries.filter(b=>b&&!b.trashed&&b.site===doc.site).map(b=>[b.id,b])));
+  const twin=s=>JSON.stringify([cls(s),s.row.id,meaning(s.row.q)]);
+  const groups=new Map();
+  for(const s of slots){const k=twin(s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
+  for(const g of groups.values()){
+   if(g.every(s=>s.line))continue;
+   const unsure=g.some(s=>s.line)&&g.some(s=>!at.has(s.row));
+   for(const s of g)if(at.has(s.row)&&(unsure||!s.line))out[at.get(s.row)]=unsure?'ask':'out';
+  }
+  return out;
  }
  // Finished items of the approved order with nothing issued to them, while the log still shows that material on the shelf.
  function unlogged(doc,entries,events){
@@ -630,7 +644,7 @@
    // Two pack sizes of one product keep their own counts, as long as they still add up to what is asked.
    const parts=!same&&mine.every(p=>p.pack&&p.packs>0)&&near(mine.map(p=>p.packs*p.pack))===near([x.qty])?mine:null;
    const sizes=parts&&[...new Set(parts.map(p=>p.pack))].map(v=>of(parts.reduce((n,p)=>n+(p.pack===v?p.packs:0),0),parts.find(p=>p.pack===v)));
-   return (i+1)+'. '+x.name+' — '+(whole?of(whole,mine[0]):sizes?.length?sizes.join(' + '):Q.fmt(x.qty)+' '+unit);
+   return (i+1)+'. '+x.name+' — '+(whole?of(whole,mine[0]):sizes?.length?sizes.join(' + '):plain(x.qty)+' '+unit);
   }),'يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // What the latest version of an approved document actually ordered.
@@ -640,8 +654,9 @@
  }
  // A storekeeper gets the item, the place and quantities. No prices, no other site.
  function request(b,events=[]){
-  const l=ledger(events,b.site),byKey=new Map();
+  const l=ledger(events,b.site),byKey=new Map(),held=[];
   for(const q of b.items||[]){
+   if(vague(q)){held.push((clean(q.name)||'حصر')+' · '+vague(q));continue}
    if(!Q.calc(q).ok||!clean(q.name))continue;
    for(const [kind,name] of [[q.kind,clean(q.name)],...(q.kind==='paint'&&val(q.thinner)>0?[['thinner',thinnerName(q)]]:[])]){
     const k=key(kind,name);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(q);
@@ -654,11 +669,12 @@
    const need=Math.max(0,near([r.need,-done])),short=stock?Math.max(0,near([need,-Math.max(0,stock.onHand)])):null;
    return {key:k,kind,name,unit:units[kind],need,issued:done,onHand:stock?stock.onHand:null,short};
   }).filter(x=>x&&x.need>0);
-  if(!lines.length)return {lines,text:''};
-  const up=x=>Q.fmt(x.kind==='count'?Math.ceil(x.need):Math.ceil(x.need*100-1e-7)/100);
-  return {lines,text:['طلب صرف مواد · '+clean(b.site),ref(b),...lines.map((x,i)=>(i+1)+'. '+x.name+' — '+up(x)+' '+x.unit+(x.short?' (الناقص بالمخزن '+Q.fmt(x.short)+' '+x.unit+')':'')),
+  if(!lines.length)return {lines,held,text:''};
+  const up=(x,n=x.need)=>Q.fmt(x.kind==='count'?Math.ceil(n):Math.ceil(n*100-1e-7)/100);
+  return {lines,held,text:['طلب صرف مواد · '+clean(b.site),ref(b),...lines.map((x,i)=>(i+1)+'. '+x.name+' — '+up(x)+' '+x.unit+(x.short?' (الناقص بالمخزن '+up(x,x.short)+' '+x.unit+')':'')),
+   ...(held.length?['خارج الطلب لين تتراجع:',...held]:[]),
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();
