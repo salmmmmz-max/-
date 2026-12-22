@@ -1,23 +1,161 @@
 'use strict';
 const DB=(()=>{
  let db,draftRev=0;
- const run=(mode,callback)=>new Promise((resolve,reject)=>{
+ // WebKit can freeze a transaction before firing its completion callback.
+ // Fence the document synchronously, including late visibilitychange handlers.
+ const live=new Set(),pending=new Map(),prefix='daftar-leave-1:';
+ let away=false;
+ function stage(key,value,rev=draftRev){
+  const item={value,rev};
+  if(value)pending.set(key,item);else pending.delete(key);
+  return item;
+ }
+ function settled(key,item){
+  if(pending.get(key)!==item)return;
+  pending.delete(key);
+  try{
+   const record=JSON.parse(sessionStorage.getItem(prefix+key));
+   if(record&&equal(record.value,item.value))sessionStorage.removeItem(prefix+key);
+  }catch{}
+ }
+ globalThis.window?.addEventListener?.('pagehide',()=>{
+  away=true;
+  for(const tx of live)try{tx.abort()}catch{}
+  live.clear();
+  cancelOpen?.();
+  releaseFrame();
+  for(const [key,item] of pending)checkpoint(key,item);
+ });
+ // Only the first pending edit can be replayed automatically. If it is still
+ // present, keep later distinct edits in independent, export-only slots.
+ function checkpoint(key,item){
+  let slot=key;
+  try{
+   for(let i=1;;i++){
+    const prior=fallback(slot);
+    if(!prior)break;
+    if(equal(prior.value,item.value))return;
+    slot=key+':'+i;
+   }
+   try{sessionStorage.setItem(prefix+slot,JSON.stringify(item))}
+   catch{
+    // A text-only copy must never replace durable photos.
+    const text=JSON.stringify({...item,textOnly:true},(k,v)=>
+     k==='before'?'':k==='photos'||k==='scan'?undefined:v);
+    sessionStorage.setItem(prefix+slot,text);
+   }
+   sessionStorage.removeItem(prefix+'full:'+key);
+  }catch{try{sessionStorage.setItem(prefix+'full:'+key,'1')}catch{}}
+ }
+ function copies(){
+  const result=[];
+  for(const key of ['draft','round']){
+   for(let i=0;;i++){
+    const slot=i?key+':'+i:key,record=fallback(slot);
+    if(record?.value)result.push({key,slot,record});
+    if(i&&!record)break;
+   }
+  }
+  return result;
+ }
+ globalThis.window?.addEventListener?.('pageshow',()=>{away=false});
+ function interrupted(){
+  try{return !!['draft','round','draft:1','round:1','full','full:draft','full:round'].find(k=>sessionStorage.getItem(prefix+k))}catch{return false}
+ }
+ function fallback(key){
+  try{return JSON.parse(sessionStorage.getItem(prefix+key))}catch{return null}
+ }
+ async function recover(){
+  for(const key of ['draft','round']){
+   const item=fallback(key);
+   if(!item||fallback(key+':1')||item.textOnly||!item.value||!validate({format:'daftar-field-1',book:{sites:[],entries:[]},[key]:item.value}))continue;
+   try{
+    const current=await read(key==='draft'?'draft':'round11');
+    const value=key==='draft'?current:current?.data;
+    if(!equal(value,item.value)){
+     if(item.rev!==(key==='draft'?draftRev:current?.rev||0))continue;
+     if(key==='draft')await draft(item.value);
+     else await walk({rev:item.rev,data:item.value});
+    }
+    if(equal(fallback(key),item))sessionStorage.removeItem(prefix+key);
+   }catch{} // Keep the recovery copy and show the export action.
+  }
+ }
+ let reopening,frame,cancelOpen;
+ function releaseFrame(){
+  if(!frame)return;
+  db?.close?.();
+  db=null;
+  frame.remove();
+  frame=null;
+ }
+ function begin(mode){
+  if(db===null)throw Object.assign(Error('closed'),{name:'InvalidStateError'});
+  try{return db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
+  catch(e){
+   if(e.name!=='TypeError')throw e;
+   return db.transaction('pages',mode);
+  }
+ }
+ const run=(mode,callback,retried=false)=>new Promise((resolve,reject)=>{
+  if(away)return reject(new Error('توقّف الحفظ عند مغادرة الصفحة.'));
   let tx;
-  try{tx=db.transaction('pages',mode,{durability:mode==='readwrite'?'strict':'default'})}
-  catch{tx=db.transaction('pages',mode)}
-  const s=tx.objectStore('pages');
+  try{tx=begin(mode)}
+  catch(err){
+   // Only a closed handle before transaction creation is safe to retry.
+   // Concurrent callers share the open, then re-enter the pagehide fence.
+   if(retried||err.name!=='InvalidStateError')return reject(err);
+   reopening??=recoverConnection().finally(()=>reopening=null);
+   return reopening.then(()=>run(mode,callback,true)).then(resolve,reject);
+  }
+  live.add(tx);const s=tx.objectStore('pages');
   let result,error;
-  tx.oncomplete=()=>resolve(result);
-  tx.onabort=()=>reject(error||tx.error||new Error('توقفت عملية الحفظ.'));
+  tx.oncomplete=()=>{live.delete(tx);resolve(result)};
+  tx.onabort=()=>{live.delete(tx);reject(error||tx.error||new Error('توقفت عملية الحفظ.'))};
   tx.onerror=()=>{};
   callback(s,v=>result=v,err=>{error=err;tx.abort()});
  });
- function open(){return new Promise((res,rej)=>{
-  const q=indexedDB.open('muhandis-fieldbook-2',1);
-  q.onupgradeneeded=()=>q.result.createObjectStore('pages');
-  q.onsuccess=()=>{db=q.result;db.onversionchange=()=>db.close();res()};
-  q.onerror=()=>rej(q.error);
-  q.onblocked=()=>rej(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
+ // A lost WebKit storage service can invalidate this document's factory.
+ // Only that specific failure warrants a fresh same-origin about:blank realm.
+ async function recoverConnection(){
+  releaseFrame();
+  try{return await connect(indexedDB,true)}
+  catch(e){
+   if(away||e.name!=='UnknownError'||!/connection to indexed database server lost/i.test(e.message))throw e;
+   frame=document.createElement('iframe');
+   frame.hidden=true;
+   try{
+    document.body.append(frame);
+    await connect(frame.contentWindow.indexedDB,true);
+   }catch(error){releaseFrame();throw error}
+  }
+ }
+ function open(){return connect(indexedDB,false)}
+ function connect(source,recovery){return new Promise((res,rej)=>{
+  const q=source.open('muhandis-fieldbook-2',1);
+  let ended=false,timer;
+  function finish(err){
+   if(ended)return;
+   ended=true;
+   if(timer)clearTimeout(timer);
+   if(recovery)cancelOpen=null;
+   if(err)rej(err);else res();
+  }
+  if(recovery){
+   cancelOpen=()=>finish(new Error('توقّف الحفظ عند مغادرة الصفحة.'));
+   timer=globalThis.setTimeout?.(()=>finish(new Error('تعذّر الاتصال بالتخزين. احفظ نسخة قبل الخروج.')),5000);
+  }
+  q.onupgradeneeded=()=>{
+   // A different or emptied storage partition must never replace the existing book.
+   if(recovery||ended){q.transaction.abort();return}
+   q.result.createObjectStore('pages');
+  };
+  q.onsuccess=()=>{
+   if(ended){q.result.close?.();return}
+   db=q.result;db.onversionchange=()=>q.result.close();finish();
+  };
+  q.onerror=()=>finish(q.error||new Error('تعذّر فتح التخزين.'));
+  q.onblocked=()=>finish(new Error('أغلق النسخ الأخرى من الدفتر ثم افتحه مجددًا.'));
  })}
  function read(key){return run('readonly',(s,done)=>{
   if(key==='draft'){
@@ -25,9 +163,10 @@ const DB=(()=>{
   }
   const r=s.get(key);r.onsuccess=()=>done(r.result);
  })}
- function draftCheck(s,stop,success){
+ function draftCheck(s,stop,success,repeat){
   const stamp=s.get('draft-rev');
   stamp.onsuccess=()=>{
+   if(repeat&&stamp.result===draftRev+1)return repeat(stamp.result);
    if((stamp.result??0)!==draftRev)return stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ شغلك بنسخة قبل تحديث الصفحة.'));
    success();
   };
@@ -37,14 +176,24 @@ const DB=(()=>{
   s.put(draftRev+1,'draft-rev');done(draftRev+1);
  }
  function trackDraft(next){if(next!=null)draftRev=next}
- function draft(val){return run('readwrite',(s,done,stop)=>draftCheck(s,stop,()=>writeDraft(s,done,val))).then(trackDraft)}
+ // A restored tab may have replayed this exact edit while the old page was frozen.
+ // Acknowledge only identical data one revision ahead. Never bypass the save guard.
+ function draft(val){return run('readwrite',(s,done,stop)=>{
+  draftCheck(s,stop,()=>writeDraft(s,done,val),val?rev=>{
+   const saved=s.get('draft');
+   saved.onsuccess=()=>equal(saved.result,val)?done(rev):stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ نسخة قبل التحديث.'));
+  }:null);
+ }).then(trackDraft)}
  function load(){return run('readonly',(s,done,stop)=>{
   const q=s.get('book');
   q.onsuccess=()=>{
    const m=q.result;
    if(!m?.ids)return done(m);
    const entries=Array(m.ids.length);
-   done({sites:m.sites,rev:m.rev,entries});
+   const out={sites:m.sites,rev:m.rev,entries,...(m.materials?{materials:m.materials}:{})};
+   done(out);
+   const own=s.get('materials');
+   own.onsuccess=()=>{if(own.result)out.materials=own.result};
    m.ids.forEach((id,i)=>{
     const r=s.get('entry:'+id);
     r.onsuccess=()=>{if(!r.result||r.result.id!==id)return stop(new Error('تعذّر فتح أحد البنود.'));entries[i]=r.result};
@@ -52,14 +201,15 @@ const DB=(()=>{
   };
  })}
  // Independent from the single-observation draft. A stale tab must never clear a newer walk.
- function stageWalk(s,stop,change){
+ function stageWalk(s,stop,change,replay=false){
   const key='round11',req=s.get(key);
   req.onsuccess=()=>{
+   if(replay&&change.data&&req.result?.rev===change.rev+1&&equal(req.result.data,change.data))return;
    if((req.result?.rev||0)!==change.rev)return stop(new Error('تغيّرت مسوّدة الجولة في صفحة ثانية. خذ نسخة من نصّك قبل تحديث الصفحة.'));
    s.put({rev:change.rev+1,data:change.data},key);
   };
  }
- function walk(change){return run('readwrite',(s,done,stop)=>stageWalk(s,stop,change))}
+ function walk(change){return run('readwrite',(s,done,stop)=>stageWalk(s,stop,change,true))}
  function put(data,prev,clearDraft,recover,roundChange){return run('readwrite',(s,done,stop)=>{
   if(roundChange)stageWalk(s,stop,roundChange);
   if(clearDraft||recover)draftCheck(s,stop,()=>writeDraft(s,done,clearDraft?null:recover));
@@ -72,6 +222,16 @@ const DB=(()=>{
    s.put(meta,'book');s.put(data.rev,'rev');
    const verify=s.get('book');
    verify.onsuccess=()=>{if(verify.result?.rev!==data.rev||verify.result.ids.length!==data.entries.length)fail()};
+   // D11 overwrites book metadata. Keep the ledger alongside it in this transaction.
+   if(data.materials){
+    const had=s.count('materials');
+    had.onsuccess=()=>{
+     if(had.result&&data.materials===prev.materials)return;
+     s.put(data.materials,'materials');
+     const kept=s.get('materials');
+     kept.onsuccess=()=>{if(!equal(kept.result,data.materials))fail()};
+    };
+   }
    for(const b of data.entries){
     if(unchanged.has(b))continue;
     const key='entry:'+b.id;
@@ -89,6 +249,7 @@ const DB=(()=>{
  const img=x=>x==null||x===''||typeof x==='string'&&x.length<6000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x);
  function check(raw){
   if(raw?.format!=='daftar-field-1'||!Array.isArray(raw.book?.entries)||!Array.isArray(raw.book?.sites))return false;
+  if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
   const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
   if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;
   const labels=VisualCore.LABELS;
@@ -103,6 +264,18 @@ const DB=(()=>{
   const extra=['task','coverState','alertText','inspectionResult','fieldWarning'];
   const annotations=b=>extra.every(k=>b[k]==null||txt(b[k]))&&(b.coverageUnknown==null||typeof b.coverageUnknown==='boolean');
   const hasScan=b=>b.scan==null||!!b.before&&validScan(b.scan)&&(b.scan.focus==null?b.scan.whole==null:validArea(b.scan.focus)&&!!b.scan.whole&&validScan(b.scan.whole)&&!b.scan.whole.focus&&!b.scan.whole.whole);
+  if(raw.round!=null){
+   const w=raw.round;
+   const str=(o,k,max)=>typeof o[k]==='string'&&o[k].length<=max;
+   if(typeof w!=='object'||Array.isArray(w)||!Object.keys(w).every(k=>['site','shared','memo','due','rows'].includes(k))
+    ||!str(w,'site',100)||!str(w,'shared',120)||!str(w,'memo',9200)||!str(w,'due',10)||(w.due&&!/^\d{4}-\d{2}-\d{2}$/.test(w.due))
+    ||!Array.isArray(w.rows)||w.rows.length>70||!w.rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)
+    &&Object.keys(r).every(k=>['title','place','raw','kind','flags','before','scan','photos','dateHint','take','local','manual','neg','confirm','replica','hold','danger'].includes(k))
+    &&['title','place','raw','kind'].every(k=>str(r,k,9200))&&Array.isArray(r.flags)&&r.flags.length<=50&&r.flags.every(txt)
+    &&['take','local','manual','neg','replica','hold','danger'].every(k=>r[k]==null||typeof r[k]==='boolean')
+    &&(r.dateHint==null||r.dateHint==='tomorrow')&&(r.confirm==null||txt(r.confirm))
+    &&img(r.before)&&hasScan(r)&&(r.photos==null||Array.isArray(r.photos)&&r.photos.length<=5&&r.photos.every(p=>!!p&&img(p)))))return false;
+  }
   if(raw.draft!=null){
    const d=raw.draft,fields=['site','place','title','note','kind','next','due'];
    if(typeof d!=='object'||Array.isArray(d)||!Object.keys(d).length||!Object.keys(d).every(k=>[...fields,...extra,'before','scan','coverageUnknown'].includes(k))
@@ -111,15 +284,41 @@ const DB=(()=>{
   }
   return entries.every(b=>annotations(b)&&['roundRaw','roundId','roundFlags'].every(k=>b[k]==null||txt(b[k]))
    &&['roundReview','roundHold','roundPhotoLive'].every(k=>b[k]==null||typeof b[k]==='boolean')&&(b.verdict==null||['','match','partial','wrong','unclear'].includes(b.verdict))&&typeof b.id==='string'&&/^[A-Za-z0-9-]{1,65}$/.test(b.id)&&sites.includes(b.site)&&txt(b.title)&&txt(b.place)&&txt(b.kind)&&(b.importedFrom==null||txt(b.importedFrom))&&(b.recoveredDraft==null||typeof b.recoveredDraft==='boolean')
+   &&['retestDate','retestResult'].every(k=>b[k]==null||txt(b[k]))
    &&Number.isInteger(b.cycle)&&b.cycle>=1&&(!b.due||/^\d{4}-\d{2}-\d{2}$/.test(b.due))
    &&(!b.proof||Number.isFinite(b.proof.at)&&b.proof.at>=b.start&&b.proof.at<=b.updated&&txt(b.proof.result))
-   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&Flow.proofValid(b))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
+   &&(b.state!=='accepted'||!b.hidden||((b.covered||b.coverState==='visible')&&(Flow.proofValid(b)||b.proof?.outcome==null&&Flow.proofPresent(b)))||Flow.methods.includes(b.alt)&&txt(b.reference)&&b.reference.trim())
    &&Object.hasOwn(Flow.states,b.state)&&typeof b.state==='string'&&Number.isFinite(b.created)&&Number.isFinite(b.updated)&&b.created<=b.updated
    &&Array.isArray(b.history)&&b.history.every(t=>Number.isFinite(t.at)&&txt(t.text)&&img(t.photo)&&(!t.scan||validScan(t.scan)))
    &&hasScan(b)
    &&img(b.before)&&img(b.after)&&img(b.proof?.photo)&&(!b.crew||Q.crew(b.crew).ok)
    &&Array.isArray(b.items)&&b.items.every(i=>Q.calc(i).ok&&(!i.tools||Array.isArray(i.tools)&&i.tools.every(txt)))
    &&['due','who','point','criterion','note','reason','review','alt','reference'].every(k=>b[k]==null||txt(b[k])));
+ }
+ // Normalize a copy on every entry path. Never manufacture a retest date
+ // from the import time, or change the timestamps in the original history.
+ function prepare(book){
+  if(!Array.isArray(book?.entries))return book;
+  const entries=book.entries.map(original=>{
+   let b=original;
+   if(!b||!Array.isArray(b.history))return b;
+   if(Number.isFinite(b.updated)&&Number.isFinite(b.created)){
+    const latest=b.history.reduce((t,h)=>Number.isFinite(h?.at)?Math.max(t,h.at):t,Math.max(b.created,b.updated));
+    if(latest!==b.updated)b={...b,updated:latest};
+   }
+   if(b.state!=='accepted'||!b.hidden||!b.covered||Flow.proofValid(b))return b;
+   // Older backups lack the source zone. If Qatar and this device disagree,
+   // preserve the evidence and require confirmation instead of guessing a day.
+   const ambiguous=b.retestZone===undefined&&
+    Flow.validRetest(b.retestDate,b.submitted,b.closed)!==Flow.validRetest(b.retestDate,b.submitted,b.closed,'Asia/Qatar');
+   if(!ambiguous&&Flow.methods.includes(b.alt)&&b.reference?.trim?.()&&b.retestResult?.trim?.()&&
+       Flow.validRetest(b.retestDate,b.submitted,b.closed,b.retestZone))return b;
+   const text=ambiguous?'استلام سابق يحتاج مراجعة · أكّد تاريخ التحقق الأصلي لاختلاف التوقيت':'استلام سابق يحتاج مراجعة · تحقق بديل ناقص أو تاريخه غير صالح';
+   const event={at:b.updated,text,previousClose:b.closed,method:b.alt,reference:b.reference,
+    retestDate:b.retestDate,retestResult:b.retestResult};
+   return {...b,state:'submitted',closed:0,history:[...b.history,event]};
+  });
+  return {...book,entries};
  }
  function validate(raw){try{return !!check(raw)}catch{return false}}
  // Compare imported content as persisted JSON, regardless of key order.
@@ -134,6 +333,7 @@ const DB=(()=>{
   return {...d,site:d.site?.trim()||'مسودات مسترجعة',place:d.place||'',title:d.title||'مسوّدة مسترجعة',kind:d.kind||'tool'};
  }
  function plan(raw,book,localDraft){
+  raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
@@ -151,10 +351,12 @@ const DB=(()=>{
   }
   const d=raw.draft||null;
   const recovered=d&&fromDraft(d);
-  const archived=d&&book.entries.some(x=>x.recoveredDraft===true&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
+  const archived=d&&book.entries.some(x=>typeof x.recoveredDraft==='boolean'&&Object.keys(recovered).every(k=>equal(x[k],recovered[k])));
   const draftMode=!d?'none':equal(d,localDraft)||archived?'same':localDraft?'conflict':'restore';
   const sites=[...new Set([...book.sites,...raw.book.sites])];
-  return {additions,same,conflicts,draftMode,sites,d};
+  // Orders and stock follow the book: restoring twice adds nothing, a clash keeps the local record.
+  const stock=raw.book.materials?Materials.mergeState(book.materials,raw.book.materials):{state:book.materials,added:0,conflicts:[]};
+  return {additions,same,conflicts,draftMode,sites,d,stock};
  }
  function copy(b,id){return {...b,id,importedFrom:b.id,title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
  function merge(book,p,keepBoth,keepDraft,id,at=Date.now()){
@@ -162,10 +364,10 @@ const DB=(()=>{
   if(keepBoth)for(const b of p.conflicts)additions.push(copy(b,id()));
   if(keepDraft&&p.draftMode==='conflict')additions.push(Flow.fresh({...fromDraft(p.d),recoveredDraft:true,id:id()},at));
   const sites=[...new Set([...p.sites,...additions.map(b=>b.site)])];
-  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1};
+  const next={...book,sites,entries:[...additions,...book.entries],rev:book.rev+1,...(p.stock.state?{materials:p.stock.state}:{})};
   const recover=p.draftMode==='restore'?p.d:null;
   if(!validate({format:'daftar-field-1',book:next,draft:recover}))throw Error('ما اكتمل التحقق من الدمج. دفترك ما تغيّر.');
-  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||sites.length!==book.sites.length};
+  return {next,recover,count:additions.length,changed:!!recover||!!additions.length||!!p.stock.added||!equal(book.materials?.pending,p.stock.state?.pending)||sites.length!==book.sites.length};
  }
- return {open,read,draft,load,put,walk,validate,plan,merge};
+ return {stage,settled,recover,interrupted,fallback,copies,get away(){return away},keepsMaterials:true,open,read,draft,load,prepare,put,walk,validate,plan,merge,equal};
 })();

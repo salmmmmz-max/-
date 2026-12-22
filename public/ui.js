@@ -43,7 +43,7 @@ const field=k=>sheet.querySelector('[name="'+k+'"]');
 function values(){return Object.fromEntries([...new FormData($('#form')).entries()].map(([k,v])=>[k,typeof v==='string'?v.trim():v]))}
 const known={paint:'صبغ',water:'سباكة',tile:'بلاط',power:'كهرباء',site:'إنشاءات',finish:'تشطيبات',ac:'تكييف وتهوية',roof:'أسطح وعزل',civil:'أعمال موقع',tool:'أخرى'};
 const blankBook=()=>({entries:[],sites:[],rev:0});
-let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,storageLimited=false,draft=null;
+let real=blankBook(),demoBook,activeDemo=false,storageOK=false,offlineOK=false,shellReady=false,storageLimited=false,draft=null;
 let tab='home',site='',filter='active',needle='',focusId='',modalAction,modalInput,modalCleanup,toastTimer,busy=false;
 const book=()=>activeDemo?demoBook:real;
 const all=()=>book().entries.filter(b=>!b.trashed),current=()=>all().find(b=>b.id===focusId),inSite=()=>all().filter(b=>!site||site===b.site);
@@ -57,6 +57,13 @@ const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day
 function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
 function closeSheet(){const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
+// Opt in only for forms without automatic draft storage. Keep our own
+// baseline: WebKit history recovery changes defaultValue on pagehide.
+function guardEdits(photo=()=>null){
+ const snapshot=()=>JSON.stringify(values());
+ const original=snapshot(),image=photo();
+ modalAction.allowClose=()=>snapshot()===original&&photo()===image||confirm('تطلع بدون حفظ التغييرات؟');
+}
 function modal(title,html,saveText,submitFn,handle,inputFn){
  modalAction={submitFn,handle};modalInput=inputFn;
  sheet.innerHTML=`<form id="form"><div class="sheethead"><h2 id="sheetTitle">${title}</h2>${ico('close','إغلاق','x')}</div>
@@ -67,7 +74,17 @@ function modal(title,html,saveText,submitFn,handle,inputFn){
  $('#form').onsubmit=e=>{e.preventDefault();run(async()=>modalAction?.submitFn?.(values()))};
  $('#form').oninput=e=>{if($('#error'))$('#error').hidden=true;modalInput?.(e.target)};
 }
-sheet.oncancel=e=>{e.preventDefault();if(!busy)closeSheet()};
+function requestClose(){
+ if(!busy&&modalAction?.allowClose?.()!==false)closeSheet();
+}
+// Chromium can send a non-cancelable close request on repeated Escape/Back.
+// Decide once, after restoring the same form for that case.
+sheet.oncancel=e=>{if(e.cancelable===false)return;e.preventDefault();requestClose()};
+sheet.onclose=()=>{
+ if(sheet.open||!modalAction||!$('#form'))return;
+ sheet.showModal();
+ requestClose();
+};
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(err){console.error(err);warn(err.name==='QuotaExceededError'?'ما انحفظ التغيير. لا تغطّي العمل قبل حفظ الدليل. صدّر نسخة ووفّر مساحة أولًا.':(err.message||'تعذّر إكمال الخطوة.'))}finally{busy=false}}
 async function commit(patch,clear=false,roundChange=null){
  const cur=book(),next={...cur,...patch,rev:cur.rev+1};
@@ -87,7 +104,7 @@ function log(b,patch,text,photo=''){
  const at=Date.now(),archive=b.roundPhotoLive&&Object.hasOwn(patch,'before')&&patch.before!==b.before;
  // Keep the original round photo on the day it was attached, even after replacement.
  const history=archive?b.history.map((h,i)=>i?h:{...h,photo:b.before}):b.history;
- return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:at,history:[...history,{at,text,photo:archive?'':photo}]};
+ return {...b,...patch,...(archive?{roundPhotoLive:false}:{}),updated:Math.max(at,b.updated,b.created),history:[...history,{at,text,photo:archive?'':photo}]};
 }
 let beforeDetail=0;
 function home(t='home'){Walk11.reset();beforeDetail=0;tab=t;filter='active';needle='';focusId='';render();window.scrollTo(0,0)}
@@ -95,11 +112,24 @@ function openEntry(id){if(!Walk11.returning(id))Walk11.reset();if(!focusId)befor
 const tag=b=>`<span class="tag ${b.state}">${Flow.states[b.state]}</span>`;
 const glyph=b=>`<span class="glyph ${E(b.kind)}">${b.before?`<img src="${b.before}" alt="">`:I(b.kind,25)}</span>`;
 const countState=(ls,s)=>ls.filter(b=>s==='active'?b.state!=='accepted':s==='all'||b.state===s).length;
+function leaveAlert(){
+ if(activeDemo||!DB.interrupted())return '';
+ const copies=DB.copies();
+ const buttons=copies.map(({key,slot,record},i)=>{
+  const d=record.value;
+  const label=key==='draft'?'ملاحظة':'جولة';
+  const preview=String(d.title||d.memo||d.rows?.[0]?.title||d.place||d.site||'').slice(0,44);
+  return btn('leaveBackup','تصدير '+label+' '+(i+1)+' · '+preview+(record.textOnly?' (نص فقط)':''),'download','pale full',slot);
+ }).join('');
+ const full=DB.fallback('full:draft')||DB.fallback('full:round')||DB.fallback('full');
+ return `<div class="alert" role="alert">آخر تعديل ما تأكّد حفظه. صدّر النسخ قبل إغلاق التبويب.
+  ${full?'المساحة ما كفت لآخر تعديل. ارجع للصفحة السابقة وانسخه.':''}${buttons}</div>`;
+}
 function nav(){
  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
- $('#bar').innerHTML=(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ $('#bar').innerHTML=leaveAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
 }
 function siteSelect(){
  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
@@ -141,7 +171,7 @@ function dashboard(){
 function entryRow(b,d=false){
  const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
- const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
+ const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
  const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.who||b.next||'';
  return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${glyph(b)}
  <div class="entrymain">${highlight?`<span class="entryFlag ${risk.level>=2?'severe':''}">${I('flag',14)} ${E(highlight)}</span>`:''}<strong>${E(b.title)}</strong><div class="sub">${I('pin',15)}${E(b.site)} · ${E(b.place||'بدون تحديد')}</div></div>
@@ -165,10 +195,12 @@ function editSite(prev=''){
   if(prev&&Quick11.sameDraft(prev))return warn('فيه مسوّدة جولة على هالموقع. كمّلها أو غيّر موقعها قبل تعديل الاسم.');
   const sites=prev?book().sites.map(s=>s===prev?v.site:s):[v.site,...book().sites];
   const changes={sites,entries:book().entries.map(b=>b.site===prev?{...b,site:v.site}:b)};
+  if(prev&&book().materials)changes.materials=Materials.renameSite(book().materials,prev,v.site);
   if(prev&&!activeDemo&&draft&&norm(draft.site)===norm(prev)){
    const updated={...draft,site:v.site},next={...real,...changes,rev:real.rev+1};
    await DB.put(next,real,false,updated);real=next;draft=updated;
   }else await commit(changes);
   site=v.site;closeSheet();home();
  });
+ guardEdits();
 }

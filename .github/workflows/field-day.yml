@@ -1,0 +1,166 @@
+name: Daftar checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['integration/**']
+permissions:
+  contents: read
+concurrency:
+  group: daftar-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+  CI: 'true'
+jobs:
+  verify:
+    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
+    name: ${{ matrix.target }} / tests, build, offline WebKit, audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((github.event_name == 'push' || github.head_ref == 'integration/field-day') && '["integration"]' || '["branch","combined-preview"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify the tested commit
+        run: echo "Checked out $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Assemble a disposable preview from both branch tips
+        if: matrix.target == 'combined-preview'
+        env:
+          SOURCE: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE" in
+            dot/field-day) peer=origin/claude/field-engine ;;
+            claude/field-engine) peer=origin/dot/field-day ;;
+            *) exit 1 ;;
+          esac
+          other=$(git rev-parse "$peer")
+          base=$(git merge-base HEAD "$other")
+          echo "Preview with $peer at $other. No branch is updated." >> "$GITHUB_STEP_SUMMARY"
+          # Apply only in the runner's disposable worktree. A new conflict fails the build.
+          git diff --binary "$base" "$other" -- . ':(exclude).github/workflows' ':(exclude)public/sw.js' > "$RUNNER_TEMP/peer.patch"
+          if test -s "$RUNNER_TEMP/peer.patch"; then git apply --3way "$RUNNER_TEMP/peer.patch"; fi
+          python3 - "$base" "$other" <<'PY'
+          from pathlib import Path
+          import re, subprocess, sys
+          def read(ref):
+              return subprocess.check_output(['git','show',ref+':public/sw.js'], text=True)
+          def common(s):
+              s = re.sub(r"^const version='[^']+'", "const version='preview'", s, flags=re.M)
+              return s.replace("'field-capture.js',","").replace("'materials.js',","")
+          current = Path('public/sw.js')
+          a,b,c = current.read_text(),read(sys.argv[1]),read(sys.argv[2])
+          if common(a)==common(b): combined=c
+          elif common(c)==common(b) or common(a)==common(c): combined=a
+          else: raise SystemExit('Unexpected service worker conflict. Resolve on integration branch.')
+          combined = common(combined).replace("const shell=[","const shell=['field-capture.js',",1)
+          combined = combined.replace("'supply11.js'","'materials.js','supply11.js'",1)
+          assert "'field-capture.js'" in combined and "'materials.js','supply11.js'" in combined
+          current.write_text(combined)
+          PY
+          test -f public/materials.js && test -f public/field-capture.js
+          test -f tests/field-offline.py
+      - name: Source ready
+        id: source
+        run: test -f package-lock.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-fund --no-audit
+      - name: Unit and regression tests
+        run: node --test tests/*.test.cjs
+      - name: Production build without deployment
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: npm run build
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        with:
+          python-version: '3.12'
+      - name: Install WebKit for a local-only test
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: |
+          python -m pip install --disable-pip-version-check 'playwright>=1.55,<2' 'Pillow>=11,<15'
+          python -m playwright install --with-deps webkit
+      - name: iPhone WebKit with the server switched off
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+          from threading import Thread
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          class Quiet(SimpleHTTPRequestHandler):
+              def log_message(self,*args): pass
+          with sync_playwright() as pw, ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='public')) as server:
+              Thread(target=server.serve_forever,daemon=True).start()
+              browser=pw.webkit.launch()
+              ctx=browser.new_context(**pw.devices['iPhone 15'],timezone_id='Asia/Qatar',locale='ar-QA')
+              page=ctx.new_page()
+              url=f'http://127.0.0.1:{server.server_port}/notebook.html'
+              page.goto(url)
+              page.wait_for_function('!!navigator.serviceWorker.controller',timeout=90000)
+              server.shutdown()
+              server.server_close()
+              page.close()
+              page=ctx.new_page()
+              page.goto(url)
+              page.wait_for_selector('[data-a=quick11]')
+              assert page.evaluate("document.dir==='rtl' && typeof Supply11.plan==='function'")
+              if Path('public/materials.js').exists():
+                  assert page.evaluate("typeof Materials.plan==='function' && Q.calc({kind:'paint',rows:[{l:50,w:1}],coats:2,coverage:5,pack:16,thinner:3,thinnerPer:16,thinnerPack:1}).thinnerPacks===4")
+              page.locator('[data-a=quick11]:visible').first.click()
+              page.locator('[name=qsite]').fill('QA')
+              page.locator('[name=qmemo]').fill('المجلس فيه رطوبة')
+              page.wait_for_function("async () => { const d=(await DB.read('round11'))?.data; return d?.site==='QA' && d.memo==='المجلس فيه رطوبة' }")
+              page.wait_for_function("document.querySelector('#q11save')?.textContent.includes('على هالجهاز')")
+              page.close()
+              page=ctx.new_page()
+              page.goto(url)
+              page.wait_for_selector('[data-a=quick11]')
+              page.locator('[data-a=quick11]:visible').first.click()
+              assert page.locator('[name=qsite]').input_value() == 'QA'
+              assert page.locator('[name=qmemo]').input_value() == 'المجلس فيه رطوبة'
+              print('Offline reopen and draft passed on WebKit',browser.version)
+              browser.close()
+          PY
+          if test -f tests/field-offline.py; then python tests/field-offline.py; fi
+      - name: Upgrade, rescue, takeoff and inventory on the integrated head
+        if: matrix.target == 'integration'
+        run: |
+          python tests/upgrade-offline.py
+          python tests/note-offline.py
+          python tests/leave-page.py
+          python tests/takeoff-offline.py
+          python tests/stock-offline.py
+      - name: Dependency security audit
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: npm audit --audit-level=high --ignore-scripts
+  codeql:
+    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:javascript-typescript

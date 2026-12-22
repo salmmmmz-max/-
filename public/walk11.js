@@ -18,7 +18,7 @@
   if(b.hidden&&b.covered&&!b.coverState&&b.covered===b.submitted)
    return ['راجع حالة التغطية','السجل القديم سجّل التغطية آليًا. تحقّق من الحالة ودليل الفحص.'];
   if(Flow.missed(b))
-   return ['تحقّق بديل','فات توثيق الفحص قبل التغطية. يلزم تحقّق بديل ناجح بنتيجة ومرجع قبل الاستلام.'];
+   return ['تحقّق بديل',Flow.proofLabel(b)+' قبل التغطية. يلزم تحقّق بديل ناجح بنتيجة ومرجع قبل الاستلام.'];
   if(awaitingCover(b)){
    if(submitted&&b.coverState!=='visible')
     return ['حالة التغطية غير مؤكدة',valid?'الفحص موثّق. أكّد هل الشغل ما زال مكشوف أو تغطّى.':'تأكّد من الحالة. إذا ما زال مكشوف وثّق فحصه، وإذا تغطّى سجّل التغطية.'];
@@ -34,6 +34,7 @@
   const priority=Math.min(Guard.priority(b,date),hold?2:10);
   const notes=[];
   if(b.point&&b.hidden)notes.push('نقطة الفحص · '+b.point);
+  if(b.hidden&&b.proof&&!Flow.proofValid(b))notes.push(Flow.proofLabel(b));
   if(b.hidden&&Flow.proofValid(b))notes.push('دليل الفحص · '+when(b.proof.at)+' · '+(b.proof.result||'صورة مباشرة'));
   if(b.criterion)notes.push('شرط الاستلام · '+b.criterion);
   return {id:b.id,title:b.title,who:b.who||'',due:b.due||'',late:!!b.due&&b.due<date,

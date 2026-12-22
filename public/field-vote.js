@@ -11,6 +11,8 @@
   const risks=x=>[x.tag,x.first,STOP.has(x.tag)?x.second:null].filter(v=>RISK.has(v));
   if(RISK.has(base.tag)&&!RISK.has(next.tag))return pack(base,'base');
   const nR=risks(next),lost=risks(base).filter(r=>!nR.includes(r));
+  // One caution slot: when two hazards would be lost, keep the reading that names both.
+  if(new Set(lost).size>1)return pack(base,'base');
   return pack(next,'next',lost.length?lost[0]:null);
  }
  const dot=(w,x)=>{let y=0;for(let i=0;i<w.length;i++)y+=w[i]*x[i];return y};

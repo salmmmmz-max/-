@@ -29,7 +29,8 @@ test("Arabic, Persian, decimal separators and invalid input", () => {
 test("paint defaults, row deductions applied once, no implicit thinner or price", () => {
   const result = calc({...paint,coverage:"",pack:" ",coats:null,waste:"",thinner:"",price:""});
   assert.deepEqual(result,{ok:true,error:"",net:28,base:11.2,need:11.2,buy:11.2,packs:1,unit:"لتر",
-    pack:16,stock:0,thinnerLiters:0,thinnerPacks:0,cost:null,parts:[28]});
+    pack:16,packLabel:"درام",ordered:16,surplus:4.8,stock:0,thinnerLiters:0,thinnerPacks:0,thinnerBuy:0,thinnerPack:20,thinnerOrdered:0,
+    thinnerSurplus:0,thinnerCost:null,cost:null,parts:[28],warnings:[]});
 });
 
 test("paint waste, partial stock and thinner on used paint rather than cartons bought", () => {
@@ -37,7 +38,8 @@ test("paint waste, partial stock and thinner on used paint rather than cartons b
     waste:"١٠", stock:"5", price:"۹۵٫۵", thinner:3};
   const original = JSON.stringify(item);
   assert.deepEqual(calc(item), {ok:true,error:"",net:80,base:32,need:35.2,buy:30.2,packs:2,
-    unit:"لتر",pack:16,stock:5,thinnerLiters:6.6,thinnerPacks:1,cost:191,parts:[40,40]});
+    unit:"لتر",pack:16,packLabel:"درام",ordered:32,surplus:1.8,stock:5,thinnerLiters:6.6,thinnerPacks:1,thinnerBuy:6.6,
+    thinnerPack:20,thinnerOrdered:20,thinnerSurplus:13.4,thinnerCost:null,cost:191,parts:[40,40],warnings:[]});
   assert.equal(JSON.stringify(item),original);
   const onHand = calc({...item,stock:500});
   assert.equal(onHand.packs,0);

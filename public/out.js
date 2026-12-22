@@ -22,7 +22,9 @@ async function markedPhoto(b){
 }
 function cardText(b){
  const accepted=b.state==='accepted',risk=Guard.assessment(b),flags=Guard.sentence(b.scan);
- const cover=b.covered&&!b.coverState&&b.covered===b.submitted?'تسجيل آلي سابق للتغطية يحتاج مراجعة':b.covered?(Flow.proofValid(b)?'تغطّى بعد التوثيق':'تغطّى دون توثيق سابق'):b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
+ const coverage=b.covered&&!b.coverState&&b.covered===b.submitted?'تسجيل آلي سابق للتغطية يحتاج مراجعة':
+  b.covered?'تغطّى':b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
+ const cover=coverage+' · '+Flow.proofLabel(b)+(!accepted&&Flow.missed(b)?' · يلزم تحقّق بديل':'');
  return [accepted?'محضر استلام':'طلب متابعة',b.site+' · '+(b.place||'الموقع العام'),b.title,
   b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+day(b.due+'T12:00:00'):'',
   'دورة المتابعة — '+b.cycle,
@@ -36,7 +38,10 @@ function cardText(b){
   accepted?'تاريخ الاستلام — '+when(b.closed||b.updated):'',
   accepted&&b.inspectionResult?'نتيجة المختص — '+b.inspectionResult:'',
   b.reason&&!accepted?'سبب الإرجاع — '+b.reason:'',
-  b.alt?'التحقق البديل — '+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>(q.name||Flow.types[q.kind])+' · '+order(q)+(q.thinner&&Q.calc(q).thinnerLiters?' + '+Q.calc(q).thinnerPacks+' عبوة ثينر':'')+(q.tools?.length?' · '+q.tools.join('، '):'')).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
+  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
+   const r=Q.calc(q);
+   return [globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]),order(q,r),thinnerText(r),q.tools?.join('، ')].filter(Boolean).join(' · ');
+  }).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
 }
 async function shareCard(b){
  const photo=b.state==='accepted'?b.after:await markedPhoto(b);
@@ -69,7 +74,7 @@ function fieldStats(list){
 }
 function reports(){
  let list=reportList(),lines=list.flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
- const prices=lines.filter(o=>o.r.cost!==null);
+ const prices=lines.filter(o=>!o.r.warnings?.length&&o.r.cost!=null);
  app.innerHTML=`<div class="section row"><h1>التقارير</h1>${siteSelect()}</div>
  ${Quick11.panel(inSite(),true)}
  <div class="chips">${Object.entries({all:'كل البنود',open:'المفتوحة',accepted:'المستلمة'}).map(([k,v])=>btn('mode',v,'',reportMode===k?'chip on':'chip',k)).join('')}</div>
@@ -79,9 +84,12 @@ function reports(){
  <small>يشمل التقرير الصور ونتائج الفحص والحصر وسجل المتابعة. راجع التفاصيل قبل مشاركته.</small></div>
  ${fieldStats(list)}
  <div class="panel space"><h3>${I('box')} الحصر لكل بند</h3>
- ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(q.name||Flow.types[q.kind])}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${r.thinnerLiters?`<small>ثينر · ${r.thinnerPacks} عبوة من 20 لتر</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${r.cost!==null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
+ ${lines.map(({b,q,r})=>`<div class="line"><div><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> · ${E(order(q,r))}<p class="hint">${E(b.site+' · '+b.place+' · '+b.title)}</p>${!r.warnings?.length&&r.thinnerLiters?`<small>${E(thinnerText(r))}</small>`:''}${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div><b>${!r.warnings?.length&&r.cost!=null?E(fm(r.cost))+' ر.ق':'—'}</b></div>`).join('')||'<p class="hint">أضف حصر من داخل البند عشان يطلع هنا.</p>'}
  ${lines.length?`<div class="line"><b>إجمالي المسعّر (${prices.length} من ${lines.length})</b><b>${fm(prices.reduce((a,l)=>a+l.r.cost,0))} ر.ق</b></div><small>كل حسبة مستقلة. راجع المخزون المشترك قبل الطلب. الإجمالي للمواد الرئيسية المسعّرة فقط.</small>`:''}</div>
  <div class="list">${list.map(b=>entryRow(b)).join('')}</div>`:`<div class="panel empty">${I('report',34)}ما فيه بنود ضمن اختيارك.${btn('nav','الرجوع للمتابعة','','pale','home')}</div>`}`;
+}
+function roundPhotos(b){
+ return b.history.filter(t=>t.text==='صورة إضافية من الجولة'&&t.photo).map(t=>t.photo);
 }
 async function printBook(list,title){
  if(!list.length)return;
@@ -95,46 +103,59 @@ async function printBook(list,title){
  ${b.scan?`<p class="pre">${E(Scan.summary(b.scan))}</p>`:''}
  ${b.scan&&b.state==='accepted'&&Object.hasOwn(Guard.verdicts,b.verdict)?`<p>تقييم المهندس للقراءة · ${E(Guard.verdicts[b.verdict])}</p>`:''}
  ${b.note?`<p>المعاينة — ${E(b.note)}</p>`:''}
- ${Flow.proofValid(b)?`<p>فحص قبل التغطية — ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
- <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofValid(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
- ${b.items.map(q=>`<p><b>${E(q.name||Flow.types[q.kind])}</b> — ${E(summaryQty(q))}<br>
- ${q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
+ ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(Flow.proofLabel(b))} · ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
+ <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
+ ${roundPhotos(b).map((photo,i,list)=>i%2?'':'<div class="printpics">'+pics(photo,'الجولة · صورة إضافية '+(i+1))+pics(list[i+1],'الجولة · صورة إضافية '+(i+2))+'</div>').join('')}
+ ${b.items.map(q=>`<p><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> — ${E(summaryQty(q))}<br>
+ ${Q.calc(q).warnings?.length?'':q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
  await Promise.allSettled($$('#paper img').map(x=>x.decode()));window.print();
 }
 function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
- const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:real,draft:draft||null};
+ const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
  fileLink(new Blob([JSON.stringify(obj)],{type:'application/json'}),'Daftar-'+today()+'.json');
- toast(draft?'النسخة تشمل المسوّدة وصورتها. احفظها بمكان خاص.':'النسخة تشمل الصور والمحذوفات. احفظها بمكان خاص.');
+ toast('النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
  const original=real,prior=draft;
  let p;try{p=DB.plan(raw,original,prior)}catch{return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
  const {conflicts,draftMode}=p;
+ const round=Quick11.snapshot(),incoming=raw.round||null;
+ const roundMode=!incoming?'none':DB.equal(round.data,incoming)?'same':round.data?'conflict':'restore';
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
- const info=`<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
+ const checks=[...p.additions,...conflicts].filter(b=>b.state==='submitted'&&b.history.at(-1)?.previousClose).length;
+ const info=`${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
  ${conflicts.length?`<div class="advise"><b>${conflicts.length} بند بنفس الرقم ومحتوى مختلف</b>${names(conflicts)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>إذا ما اخترتها، تبقى بنودك الحالية فقط.</small></div>`:''}
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}
+ ${roundMode==='restore'?'<p>بنسترجع مسوّدة الجولة وصورها.</p>':roundMode==='same'?'<p>مسوّدة الجولة موجودة عندك.</p>':roundMode==='conflict'?'<div class="advise">فيه مسوّدتين مختلفتين. بنحفظ جولتك الحالية وما بنكتب فوقها. احتفظ بملف النسخة حتى تكمّل الحالية، ثم استرجع الثانية.</div>':''}
+ ${p.stock.added-(p.stock.waiting||0)>0?`<p>بنضيف ${p.stock.added-(p.stock.waiting||0)} من حركات المخزن والطلبات المعتمدة.</p>`:''}${p.stock.waiting?`<div class="advise">${p.stock.waiting} حركة مخزن في النسخة تخالف سجلك. رصيدك ما يتغيّر، وبتلقاها في شاشة المخزن تقرّر عليها.</div>`:''}${p.stock.conflicts.length>(p.stock.decisions?.length||0)?'<div class="advise">فيه سجلات مخزن مختلفة عن اللي عندك. سجلك يبقى مثل ما هو.</div>':''}
  <small>بنحتفظ بكل شغلك الحالي. النسخ المستقلة تدخل في إجماليات الحصر إذا فيها كميات.</small>`;
  modal('مراجعة الاسترجاع',info,'دمج النسخة',async v=>{
   if(real!==original||draft!==prior||!storageOK||activeDemo)return warn('تغيّرت بيانات الدفتر. افتح النسخة من جديد.');
   const {next,recover,count,changed}=DB.merge(original,p,!!v.keepBoth,!!v.keepDraft,uid);
-  if(changed){
-   await DB.put(next,original,false,recover);
+  const change=roundMode==='restore'?{rev:round.rev,data:incoming}:null;
+  if(change&&!DB.equal(Quick11.snapshot(),round))return warn('تغيّرت الجولة. افتح ملف النسخة من جديد.');
+  if(changed||change){
+   await DB.put(next,original,false,recover,change);
+   if(change)Quick11.adopt(change);
    real=next;if(recover)draft=recover;
    if(!original.rev)navigator.storage?.persist?.().catch(()=>{});
   }
-  site='';closeSheet();home();toast(changed?'تم الدمج · أضفنا '+count+' بند'+(recover?' ورجّعنا المسوّدة':''):'ما تغيّر شي في دفترك.');
+  site='';closeSheet();home();toast(change?'رجعنا مسوّدة الجولة وصورها.':changed?'تم الدمج · أضفنا '+count+' بند'+(recover?' ورجّعنا المسوّدة':''):'ما تغيّر شي في دفترك.');
  });
+}
+function offlineStatus(){
+ const base=shellReady?'التدوين والحصر جاهزين بدون نت.':'فتح الدفتر بدون نت ما تأكّد على هالجهاز.';
+ return base+' '+(offlineOK?'الفحص المحلي الكامل جاهز.':storageLimited?'المساحة ما كفت للفحص الكامل.':'الفحص المحلي الكامل غير جاهز؛ افتح الدفتر مع اتصال أول مرة.');
 }
 function prefs(){
  const trash=real.entries.filter(b=>b.trashed);
- modal('إعدادات الدفتر',`<h3>${I('storage')} البيانات على جهازك</h3><p class="hint">صورك وبنودك تُحفظ في هالمتصفح. صدّر نسخة بعد الجولة وقبل مسح بيانات التصفح أو تغيير الجهاز. ملف النسخة يشمل الصور ومسوّدة الملاحظة والمحذوفات. مسوّدة الجولة السريعة تبقى على جهازك، احفظ بنودها قبل التصدير. احفظ الملف بمكان خاص.</p>
- <div class="advise" id="offstatus">${offlineOK?'الدفتر والفحص المحلي جاهزين بدون نت. جرّب فتحه بوضع الطيران قبل الجولة.':storageLimited?'الدفتر محفوظ. المساحة ما كفت لحفظ الفحص الكامل. صدّر نسخة ووفّر مساحة.':'الفتح بدون نت ما تأكّد على هالجهاز. افتحه في سفاري مع اتصال أول مرة.'}</div>
+ modal('إعدادات الدفتر',`<h3>${I('storage')} البيانات على جهازك</h3><p class="hint">صورك وبنودك تُحفظ في هالمتصفح. صدّر نسخة بعد الجولة وقبل مسح بيانات التصفح أو تغيير الجهاز. ملف النسخة يشمل الصور ومسودّتي الملاحظة والجولة والمحذوفات. احفظ الملف بمكان خاص.</p>
+ <div class="advise" id="offstatus">${offlineStatus()}</div>
  ${activeDemo?btn('exitDemo','الرجوع لدفتري','','primary'):`<div class="split">${btn('backup','تصدير نسخة','download','primary')}${btn('restore','استرجاع','hist','pale')}</div><input id="importer" type="file" accept="application/json,.json" hidden>
  <details><summary>المحذوفات (${trash.length})</summary>${trash.map(b=>`<div class="line">${E(b.title)} · ${E(b.site)} ${btn('undo','استرجاع','hist','pale small',b.id)}</div>`).join('')||'<p>ما فيه محذوفات.</p>'}</details>
  ${btn('demo','جرّب جولة على بيانات منفصلة','lab','pale')}`}

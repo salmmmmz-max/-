@@ -160,3 +160,6 @@ details>*+*{margin-top:10px}
  #app>.chips:has(.chip:nth-child(5)) .chip{padding-inline:5px;font-size:.83rem;gap:5px;border-radius:11px}
  .reportHeading .btn{font-size:.88rem;padding:8px 12px}
 }
+#error,#noteRescue{scroll-margin-bottom:calc(112px + env(safe-area-inset-bottom))}
+.scope,.scope select{min-width:0;overflow:hidden}
+.scope select{width:100%;white-space:nowrap;text-overflow:ellipsis}

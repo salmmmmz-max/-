@@ -23,14 +23,21 @@ function toggleDemo(on,id){
 function discard(){confirmAction('حذف المسوّدة','بتنمسح مسوّدة الملاحظة مع صورتها.','مسح المسوّدة',async()=>{await DB.draft(null);draft=null;closeSheet();render()})}
 async function click(a,v,el){
  if(sheet.open){
-  if(a==='close')return closeSheet();
+  if(a==='close')return modalAction?.allowClose?.()===false?undefined:closeSheet();
   return modalAction?.handle?.(a,v,el)
  }
  switch(a){
  case 'nav':return home(v);
  case 'back':focusId='';render();window.scrollTo(0,beforeDetail);return Walk11.resume();
+ case 'leaveBackup':{
+  const selected=DB.copies().find(x=>x.slot===v);
+  if(!selected)return warn('تغيّرت النسخة. راجع مسوّدات الاسترجاع.');
+  const file={format:'daftar-field-1',book:{sites:[],entries:[]},[selected.key]:selected.record.value};
+  if(!(file.draft||file.round)||!DB.validate(file))return toast('ارجع للصفحة السابقة وانسخ التعديل قبل الإغلاق.');
+  return fileLink(new Blob([JSON.stringify(file)],{type:'application/json'}),'Daftar-recovery-'+v.replace(':','-')+'.json');
+ }
  case 'quick11':return Quick11.open();
- case 'round11':return Quick11.summary(v);
+ case 'round11':return Quick11.summary(v,el.dataset.site);
  case 'walk11':return Walk11.open(inSite(),site);
  case 'daily11':return Daylog11.open(inSite(),site);
  case 'dispatch11':return Dispatch11.open(inSite(),site);
@@ -50,7 +57,7 @@ async function click(a,v,el){
  case 'addsite':return editSite();
  case 'rename':return editSite(v);
  case 'sitereport':case 'picksite':site=v;reportMode='all';return home(a==='sitereport'?'report':'home');
- case 'mode':reportMode=v;return reports();
+ case 'mode':reportMode=v;return render();
  case 'printList':return printBook(reportList(),site);
  default:if(current())return detailAction(a,v,current());
  }
@@ -61,23 +68,33 @@ document.addEventListener('click',e=>{
 });
 (async()=>{
  demoBook=sample();
- try{await DB.open();real=await DB.load()||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
+ try{await DB.open();await DB.recover();real=DB.prepare(await DB.load())||blankBook();draft=await DB.read('draft')||null;storageOK=true;await Quick11.load()}
  catch(err){console.error(err)}
  render();
  if('serviceWorker'in navigator&&window.isSecureContext){
   try{
    const sw=navigator.serviceWorker;
+   const showOffline=()=>{if($('#offstatus'))$('#offstatus').textContent=offlineStatus()};
+   sw.addEventListener('controllerchange',()=>{shellReady=!!sw.controller;showOffline()});
    sw.addEventListener('message',e=>{
     if(e.data?.type!=='vision-ready')return;
     offlineOK=e.data.ok===true;
     storageLimited=e.data.space===true;
-    if($('#offstatus'))$('#offstatus').textContent=offlineOK?'الدفتر والفحص المحلي جاهزين بدون نت. جرّب وضع الطيران قبل الجولة.':storageLimited?'الدفتر محفوظ. المساحة ما كفت لحفظ الفحص الكامل. صدّر نسخة ووفّر مساحة.':'تحميل الفحص ما اكتمل. افتح الدفتر مرة ثانية مع اتصال ثابت.';
+    showOffline();
    });
    await sw.register('./sw.js',{updateViaCache:'none'});
    const registration=await sw.ready;
+   shellReady=!!sw.controller;showOffline();
    registration.active?.postMessage('prepare-vision');
    window.addEventListener('online',()=>sw.controller?.postMessage('prepare-vision'));
   }catch(e){console.warn('Offline installation unavailable',e)}
  }
 })();
 window.addEventListener('afterprint',()=>$('#paper').innerHTML='');
+// WebKit resets autocomplete-off fields to their defaults on a history return.
+// Preserve only the visible form's text inputs, never file or password fields.
+window.addEventListener('pagehide',()=>{
+ for(const el of $$('#sheet input[autocomplete="off"]')){
+  if(el.type==='text')el.defaultValue=el.value;
+ }
+});
