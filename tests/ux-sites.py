@@ -66,6 +66,21 @@ def case(browser, device, local, incoming, selected):
     assert p.evaluate('[book().materials,all()]')==before
     p.locator('#scope').select_option(selected)
     click(p,'quick11')
+    if selected==incoming:
+        conflict=local+'، الحمام فيه تسريب'
+        for space in [' ',chr(160)]:
+            field.fill(incoming+space)
+            p.locator('[name=qmemo]').fill(conflict)
+            submit(p)
+            p.locator('#error').filter(has_text='راجع خانة الموقع').wait_for()
+            p.wait_for_function("async x=>{const d=(await DB.read('round11')).data;return d.site===x[0]&&d.memo===x[1]}",arg=[incoming+space,conflict])
+            p.reload()
+            p.wait_for_selector('#scope')
+            assert snap(p)==dict(other['round'],site=incoming+space,memo=conflict)
+            assert p.evaluate('[book().materials,all()]')==before
+            p.locator('#scope').select_option(selected)
+            click(p,'quick11')
+            assert field.is_editable()
     p.locator('[name=qmemo]').fill('')
     locked = not field.is_editable()
     submit(p)
@@ -85,8 +100,8 @@ def case(browser, device, local, incoming, selected):
 with sync_playwright() as pw:
     b = pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('Offline WebKit', b.version, flush=True)
-    names = ['مبنى 1', 'مبنى ١']
-    for order in [names, names[::-1]]:
-        for selected in names:
-            case(b, pw.devices['iPhone 15'], *order, selected)
+    for names in [['مبنى 1','مبنى ١'],['فيلا 12-أ','فيلا 12-ا']]:
+        for order in [names, names[::-1]]:
+            for selected in names:
+                case(b, pw.devices['iPhone 15'], *order, selected)
     b.close()

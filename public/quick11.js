@@ -3,7 +3,8 @@ const Quick11=(()=>{
  let saved=null,sandbox=null,rev=0,sync=Promise.resolve(),problem=null;
  const data=()=>activeDemo?sandbox:saved;
  const hasDraft=()=>!!data();
- const sameDraft=s=>!!data()&&data().site===s;
+ const siteOwner=value=>book().sites.includes(value)?value:value.trim();
+ const sameDraft=s=>!!data()&&siteOwner(data().site)===s;
  const setData=d=>{if(activeDemo)sandbox=d;else saved=d};
  async function load(){
   const stored=await DB.read('round11');saved=stored?.data||null;rev=stored?.rev||0;
@@ -286,8 +287,9 @@ const Quick11=(()=>{
    if(capture.mixed)return warn('في النص أكثر من موقع. افصل الملاحظات إلى جولة لكل موقع. النص والصور باقية في المسوّدة.');
    const names=capture.site?book().sites.filter(s=>FieldCapture.sameSite(s,capture.site)):[];
    if(names.length>1&&!names.includes(capture.site))return warn('فيه مواقع متشابهة. اكتب اسم الموقع المطابق في النص أو احذفه وحدّد الموقع في الخانة.');
-   if(capture.site&&d.site.trim()&&(!FieldCapture.sameSite(d.site,capture.site)||
-      names.includes(capture.site)&&capture.site!==d.site&&book().sites.includes(d.site))){
+   const selected=siteOwner(d.site);
+   if(capture.site&&selected&&(!FieldCapture.sameSite(selected,capture.site)||
+      names.length>1&&capture.site!==selected)){
     field('qsite').focus();return warn('النص يقول «'+capture.site+'». راجع خانة الموقع أو عدّل النص؛ ما حفظنا أي بند.');
    }
    if(capture.site&&!d.site.trim())d.site=names.includes(capture.site)?capture.site:names[0]||capture.site;
@@ -406,7 +408,7 @@ const Quick11=(()=>{
    writing=true;
    try{
     // Restore preserves literal site identifiers, including different numeral scripts.
-    const owner=book().sites.includes(d.site)?d.site:d.site.trim();
+    const owner=siteOwner(d.site);
     if(!book().sites.includes(owner)&&book().sites.some(s=>norm(s)===norm(owner))){
      return warn('فيه موقع باسم مشابه. اكتب الاسم المطابق تمامًا أو اختره من القائمة.');
     }

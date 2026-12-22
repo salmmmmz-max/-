@@ -25,10 +25,15 @@ function parse(source,roundParse=root.Round11?.parse,knownSites=[]){
   if(!byKey.has(key))byKey.set(key,new Set());
   byKey.get(key).add(label);
  }
- for(const [,label] of norm(source).matchAll(sites)){
+ // Match the user's spelling first. Folding hamza before matching can erase
+ // a second literal identity even when both sites exist in the restored book.
+ const rawNames=[...source.matchAll(sites)];
+ const folded=[...norm(source).matchAll(sites)];
+ const matches=rawNames.length===folded.length?rawNames:folded;
+ for(const [,label] of matches){
   const key=siteKey(label),group=byKey.get(key);
   if(group?.size>1){
-   if(!group.has(label))return {site:'',items:[],ambiguous:true};
+   if(matches!==rawNames||!group.has(label))return {site:'',items:[],ambiguous:true};
    names.set(label,label);
   }else names.set(key,label);
  }

@@ -15,3 +15,12 @@ test('Restored numeral variants retain separate identities in one memo',()=>{
   assert.equal(parse(b+'، المجلس فيه رطوبة',Round11.parse,[a,b]).site,b);
  }
 });
+
+test('The original hamza distinguishes restored labels in both orders',()=>{
+ for(const [a,b] of [['فيلا 12-أ','فيلا 12-ا'],['فيلا 12-ا','فيلا 12-أ']]){
+  const memo=a+'، المجلس فيه تقشر صبغ\n'+b+'، الحمام فيه تسريب';
+  assert.equal(parse(memo,Round11.parse,[a,b]).mixed,true);
+  assert.equal(parse(memo,Round11.parse,[a]).items.length,2);
+  assert.equal(parse('فيلا 12-إ، المجلس فيه رطوبة',Round11.parse,[a,b]).ambiguous,true);
+ }
+});
