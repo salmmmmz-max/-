@@ -15,10 +15,10 @@ const Quick11=(()=>{
  const clean=x=>norm(x).replace(/[\u064b-\u065f\u0640]/g,'').replace(/ة/g,'ه').replace(/[.,،:!؛\-_\s]+/g,' ').trim();
  // Keep the full note in the journal. For mixed observations evaluate each
  // independent assertion. "ولا" continues a denial rather than starting a finding.
- const denial=/(?:^|\s)(?:ما ?فيه?|ما شفت|لا يوجد|لا توجد|مافيش)(?=\s|$)/;
+ const denial=/(?:^|\s)(?:ما ?في(?:ها?)?|ما شفت|لا يوجد|لا توجد|مافيش)(?=\s|$)/;
  function clauses(text){
   if(!denial.test(text))return [text];
-  return text.split(/\s+(?:و\s*|(?:ولكن|لكن|بس)\s+)(?=(?:فيه?|عليه|فيها|ما ?فيه?|لا يوجد|لا توجد|ما شفت|مافيش)\s)/u)
+  return text.split(/\s+(?:(?:ولكن|لكن|بس)\s+|و\s*(?=(?:فيه?|عليه|فيها|ما ?في(?:ها?)?|لا يوجد|لا توجد|ما شفت|مافيش)\s))/u)
    .filter(part=>!denial.test(part));
  }
  function signals(r){
@@ -52,7 +52,7 @@ const Quick11=(()=>{
    flags.splice(flags.findIndex(t=>t.startsWith('خطر محتمل')),1,'نفي: تأكد قبل اعتماده');
   }
   const missingInsulation=/(?:اسلاك|سلك|كيبل|كابل|سطح) (?:كهرب(?:اء)? )?بدون عزل/.test(text);
-  const hasFinding=denial.test(text)&&clauses(text).some(part=>/(?:^| )(?:فيه?|فيها|عليه) (?!بدون |لا |ما )\S/.test(part));
+  const hasFinding=denial.test(text)&&(alert.risk||clauses(text).some(part=>/(?:^| )(?:فيه?|فيها|عليه) (?!بدون |لا |ما )\S/.test(part)));
   const neg=!hasFinding&&(flags.some(t=>/^(?:نفي|حالة سليمة|إنجاز|سطر مكان)/.test(t))||
    /(^| )(?:ما في(?:ه)?|مافيه?|ما شفت|لا يوجد|لا توجد|مب|مو|ما عاد|مافيش) /.test(text)||
    (!alert.risk&&!alert.hold&&!missingInsulation&&/(^| )بدون /.test(text)));

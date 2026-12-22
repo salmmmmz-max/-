@@ -199,3 +199,14 @@ test('D3 horizontal spaces around code delimiters do not collapse separate sites
   assert.equal(room.items[0].place,'المجلس');
  }
 });
+test('D7 travel cannot invalidate a Qatar approval or admit a later day',()=>{
+ const db=vm.runInNewContext(fs.readFileSync('public/store.js','utf8')+'\nDB',{Flow});
+ const accepted=step(report(job),{type:'accept',confirm:true,reference:'تقرير',method:Flow.methods[0],retestResult:'ثابت',retestDate:'2026-12-21',pass:true},t+1);
+ try{
+  process.env.TZ='Asia/Dubai';
+  const restore=b=>db.prepare({entries:[JSON.parse(JSON.stringify(b))]}).entries[0].state;
+  assert.equal(restore(accepted),'accepted');
+  assert.equal(restore({...accepted,retestDate:'2026-12-22'}),'submitted');
+  assert.equal(restore({...accepted,retestZone:'bad/zone'}),'submitted');
+ }finally{process.env.TZ='Asia/Qatar'}
+});

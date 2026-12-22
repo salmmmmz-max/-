@@ -12,11 +12,17 @@ function localDay(at){
  const d=new Date(at);
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 }
-function validRetest(day,start,end){
+function validRetest(day,start,end,zone){
  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(start)||!Number.isFinite(end))return false;
  const date=new Date(day+'T00:00:00Z');
- return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day&&
-  start<end&&localDay(start)<=day&&day<=localDay(end);
+ if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day||start>=end)return false;
+ // Legacy records use the original strict local-day check. Never widen the interval.
+ if(zone===undefined)return localDay(start)<=day&&day<=localDay(end);
+ if(typeof zone!=='string'||!zone||zone.length>80)return false;
+ try{
+  const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',calendar:'gregory',numberingSystem:'latn'});
+  return fmt.format(start)<=day&&day<=fmt.format(end);
+ }catch{return false}
 }
 function move(b,a,at=Date.now()){
  const fail=error=>({ok:false,error}), ok=(patch,text,photo='')=>({ok:true,item:{...b,...patch,updated:at,history:[...b.history,{at,text,photo}]}}), state=b.state;
@@ -64,13 +70,13 @@ function move(b,a,at=Date.now()){
   if(alt&&(!methods.includes(a.method)||!has(a.reference)||!has(a.retestResult)||a.pass!==true))
     return fail('فات التوثيق قبل التغطية. يلزم تحقق بديل ناجح مع نتيجة ومرجع.');
   const verdict=typeof Guard!=='undefined'&&b.scan&&Guard.verdict(b)!=='held'&&Object.hasOwn(Guard.verdicts,a.verdict)?a.verdict:'';
-  return ok({state:'accepted',verdict,closed:at,inspectionResult:a.inspectionResult||'',alt:alt?a.method:'',reference:alt?a.reference:'',review:a.note||'',retestResult:alt?a.retestResult:'',retestDate:alt?a.retestDate:''},(alt?'استلام بتحقق بديل • '+a.method+' — '+a.reference+' · '+a.retestDate+' · '+a.retestResult:'استلام بعد المعاينة')+(a.note?' • '+a.note:'')+(a.inspectionResult?' • '+a.inspectionResult:'')+(verdict?' • تقييم القراءة — '+Guard.verdicts[verdict]:''),b.after);
+  return ok({state:'accepted',verdict,closed:at,inspectionResult:a.inspectionResult||'',alt:alt?a.method:'',reference:alt?a.reference:'',review:a.note||'',retestResult:alt?a.retestResult:'',retestDate:alt?a.retestDate:'',retestZone:alt?Intl.DateTimeFormat().resolvedOptions().timeZone:undefined},(alt?'استلام بتحقق بديل • '+a.method+' — '+a.reference+' · '+a.retestDate+' · '+a.retestResult:'استلام بعد المعاينة')+(a.note?' • '+a.note:'')+(a.inspectionResult?' • '+a.inspectionResult:'')+(verdict?' • تقييم القراءة — '+Guard.verdicts[verdict]:''),b.after);
  }
  case 'return':
  case 'reopen': {
   const back=a.type==='return';
   if(state!==(back?'submitted':'accepted')||!has(a.reason))return fail('اكتب السبب أولًا.');
-  const result=ok({state:back?'assigned':'open',proof:null,inspectionResult:'',verdict:'',coverState:back&&b.covered?'covered':'',start:at,covered:back?b.covered:0,retestResult:'',retestDate:'',reason:a.reason,cycle:b.cycle+1,due:a.due||'',after:'',submitted:0,closed:0,alt:'',reference:'',review:'',...(back?{}:{scan:null,task:'',alertText:'',fieldWarning:'',next:a.reason,before:b.after||b.before,criterion:'',who:'',hidden:false,point:''})},(back?'إرجاع للفني':'إعادة فتح')+' • '+a.reason+(!back&&b.scan&&typeof Scan!=='undefined'?' • المعاينة السابقة — '+Scan.summary(b.scan):''),back?b.after||'':b.before||'');
+  const result=ok({state:back?'assigned':'open',proof:null,inspectionResult:'',verdict:'',coverState:back&&b.covered?'covered':'',start:at,covered:back?b.covered:0,retestResult:'',retestDate:'',retestZone:undefined,reason:a.reason,cycle:b.cycle+1,due:a.due||'',after:'',submitted:0,closed:0,alt:'',reference:'',review:'',...(back?{}:{scan:null,task:'',alertText:'',fieldWarning:'',next:a.reason,before:b.after||b.before,criterion:'',who:'',hidden:false,point:''})},(back?'إرجاع للفني':'إعادة فتح')+' • '+a.reason+(!back&&b.scan&&typeof Scan!=='undefined'?' • المعاينة السابقة — '+Scan.summary(b.scan):''),back?b.after||'':b.before||'');
   if(!back&&b.roundPhotoLive){
    result.item.history[0]={...result.item.history[0],photo:b.before};
    result.item.history.at(-1).photo='';result.item.roundPhotoLive=false;
