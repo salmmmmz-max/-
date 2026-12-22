@@ -34,7 +34,7 @@ const paths={
 const I=(k,size=21)=>k?`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[k]||paths.tool}"/></svg>`:'';
 const btn=(a,t,i='',cl='primary',v='',extra='')=>`<button type="button" class="btn ${cl}" data-a="${a}" data-v="${E(v)}" ${extra}>${I(i)}${E(t)}</button>`;
 const ico=(a,t,i,v='')=>btn(a,'',i,'icon',v,`title="${t}" aria-label="${t}"`);
-const input=(key,title,val='',ph='',opts='')=>`<label>${title}<input name="${key}" value="${E(val)}" placeholder="${E(ph)}" ${opts}></label>`;
+const input=(key,title,val='',ph='',opts='')=>`<label>${title}<input name="${key}" value="${E(val)}" placeholder="${E(ph)}" ${opts}${opts.includes('type="date"')&&!opts.includes('max=')?' max="9999-12-31"':''}></label>`;
 const area=(key,title,val='',ph='')=>`<label>${title}<textarea rows="2" maxlength="1400" name="${key}" placeholder="${E(ph)}">${E(val)}</textarea></label>`;
 const option=(k,t,sel)=>`<option value="${E(k)}" ${sel===k?'selected':''}>${E(t)}</option>`;
 const select=(k,t,ob,sel)=>`<label>${t}<select name="${k}">${Object.entries(ob).map(([a,b])=>option(a,b,sel)).join('')}</select></label>`;
@@ -56,10 +56,69 @@ const day=t=>df(t,{day:'numeric',month:'long',year:'numeric'}),when=t=>df(t,{day
 const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
 function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
-function closeSheet(){const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
+function closeSheet(){modalAction?.removeCopy?.();const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
 // Opt in only for forms without automatic draft storage. Keep our own
 // baseline: WebKit history recovery changes defaultValue on pagehide.
+// An interrupted edit is a reference copy only. Never replay a decision,
+// an assignment or a measurement against a potentially different revision.
+const editPrefix='daftar-interrupted-edit:';
+function editCopies(){
+ const result=[];
+ try{
+  for(let i=0;i<sessionStorage.length;i++){
+   const key=sessionStorage.key(i);
+   if(!key?.startsWith(editPrefix))continue;
+   try{
+    const copy=JSON.parse(sessionStorage.getItem(key));
+    if(typeof copy?.title==='string'&&typeof copy.text==='string')result.push({...copy,key});
+   }catch{}
+  }
+ }catch{}
+ return result;
+}
+function watchEdit(){
+ if(activeDemo||!modalAction)return;
+ const form=$('#form'),owner=modalAction,b=current();
+ const title=[$('#sheetTitle').textContent,b?.site,b?.place,b?.title].filter(Boolean).join(' · ');
+ const key=editPrefix+uid();
+ const fields=()=>Array.from(form.querySelectorAll('input,select,textarea'))
+  .filter(x=>!['file','password','hidden','button','submit'].includes(x.type)&&x.name)
+  .map(x=>[x.closest('label')?.firstChild?.textContent?.trim()||x.placeholder||x.name,
+   x.type==='checkbox'?(x.checked?'نعم':'لا'):x.tagName==='SELECT'?x.selectedOptions[0]?.textContent||'':x.value]);
+ const baseline=JSON.stringify(fields());
+ let stored=false;
+ owner.removeCopy=()=>{
+  if(stored)try{sessionStorage.removeItem(key);stored=false}catch{}
+ };
+ owner.checkpoint=()=>{
+  if(!sheet.open||form!==$('#form')||owner!==modalAction)return;
+  const now=fields();
+  if(JSON.stringify(now)===baseline)return owner.removeCopy();
+  try{
+   sessionStorage.setItem(key,JSON.stringify({title,text:now.map(([label,value])=>label+' — '+value).join('\n')}));
+   stored=true;
+  }catch{warn('تعذّر الاحتفاظ بنص التعديل. انسخه أو احفظه قبل الخروج.')}
+ };
+}
+function editNotices(){
+ if(activeDemo)return '';
+ const copies=editCopies();
+ if(!copies.length)return '';
+ return '<div class="alert">نصوص من تعديلات لم يتأكد حفظها. راجعها قبل إدخالها من جديد.'+
+  copies.map(c=>btn('readEdit',c.title,'edit','pale full',c.key)).join('')+'</div>';
+}
+function showEdit(key){
+ const copy=editCopies().find(c=>c.key===key);
+ if(!copy||activeDemo)return;
+ modal('نص التعديل السابق','<b>'+E(copy.title)+'</b><p>للمراجعة فقط. الصور وقرارات الاستلام لا تُسترجع من هذا النص.</p><textarea readonly rows="10" aria-label="نص التعديل">'+E(copy.text)+'</textarea>'+
+  btn('forgetEdit','حذف هذه النسخة النصية','trash','quiet full'),'',null,a=>{
+   if(a==='forgetEdit'&&confirm('تحذف نص التعديل السابق؟')){
+    sessionStorage.removeItem(key);closeSheet();render();
+   }
+  });
+}
 function guardEdits(photo=()=>null){
+ watchEdit();
  const snapshot=()=>JSON.stringify(values());
  const original=snapshot(),image=photo();
  modalAction.allowClose=()=>snapshot()===original&&photo()===image||confirm('تطلع بدون حفظ التغييرات؟');
@@ -129,12 +188,14 @@ function nav(){
  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
- $('#bar').innerHTML=leaveAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ const missing=activeDemo?0:DB.unreadable(real);
+ $('#bar').innerHTML=leaveAlert()+editNotices()+(missing?'<div class="alert" role="alert">تعذّرت قراءة '+missing+' من البنود. احتفظنا بمراجعها. القائمة والتقارير والتصدير تشمل المقروء فقط. لا تعتمدها للاستلام. أعد فتح الدفتر.</div>':'')+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
 }
 function siteSelect(){
  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
 }
 function render(){
+ stopThumbnails();
  nav();if(current())detail(current());else if(tab==='home')dashboard();else if(tab==='site')sitesView();else reports();
  if($('#scope'))$('#scope').onchange=e=>{site=e.target.value;needle='';filter='active';render()};
 }
@@ -178,21 +239,45 @@ function dashboard(){
  if($('#entries'))refreshRows();
  if($('#search'))$('#search').oninput=e=>{needle=e.target.value;refreshRows()};
 }
-function entryRow(b,d=false){
+let thumbnails;
+function stopThumbnails(){
+ thumbnails?.disconnect();
+ thumbnails=null;
+}
+function entryRow(b,d=false,defer=false){
  const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
  const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
  const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.state==='assigned'?(b.task||'تابع التنفيذ'):'عاين البند';
- return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${glyph(b)}
+ return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${defer&&b.before?'<span class="glyph"><img alt="" data-thumb></span>':glyph(b)}
  <div class="entrymain">${highlight?`<span class="entryFlag ${risk.level>=2?'severe':''}">${I('flag',14)} ${E(highlight)}</span>`:''}<strong>${E(b.title)}</strong><div class="sub">${I('pin',15)}${E(b.site)} · ${E(b.place||'بدون تحديد')}</div></div>
  <div class="who"><b>${E(b.who||'غير مكلّف')}</b><span>${E(action)}${b.state!=='accepted'&&b.next&&b.next!==action?' · '+E(b.next):''}</span></div><div class="rowend">${tag(b)}${b.due&&b.state!=='accepted'?`<small class="${overdue?'late':''}">${overdue?'متأخر • ':''}${E(due(b))}</small>`:''}</div>${I('left',18)}</button>`;
 }
 function refreshRows(){
- const priority=b=>Guard.priority(b,today());
- const list=inSite().filter(b=>(roundFilters[filter]?roundFilters[filter][1](b):countState([b],filter))&&norm([b.title,b.site,b.place,b.who,b.note,b.next,b.criterion,b.reason,b.task,b.scan?.confirmed,Guard.sentence(b.scan)].join(' ')).includes(norm(needle))).sort((a,b)=>priority(a)-priority(b)||b.updated-a.updated);
+ stopThumbnails();
+ const day=today(),query=norm(needle),priority=new Map();
+ const rank=b=>{
+  if(!priority.has(b))priority.set(b,Guard.priority(b,day));
+  return priority.get(b);
+ };
+ const list=inSite().filter(b=>(roundFilters[filter]?roundFilters[filter][1](b):countState([b],filter))&&
+  (!query||norm([b.title,b.site,b.place,b.who,b.note,b.next,b.criterion,b.reason,b.task,b.scan?.confirmed,Guard.sentence(b.scan)].join(' ')).includes(query)))
+  .sort((a,b)=>rank(a)-rank(b)||b.updated-a.updated);
+ const defer=typeof IntersectionObserver==='function'&&list.length>20;
  const lead=$('#urgentRow');
  if(lead)lead.innerHTML=list.length?entryRow(list[0]):'';
- $('#entries').innerHTML=list.length?list.slice(lead?1:0).map(b=>entryRow(b)).join(''):`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
+ $('#entries').innerHTML=list.length?list.slice(lead?1:0).map(b=>entryRow(b,false,defer)).join(''):`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
+ if(defer){
+  const photos=new Map(list.map(b=>[b.id,b.before]));
+  thumbnails=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries){
+    if(!target.isConnected)continue;
+    if(isIntersecting)target.src=photos.get(target.closest('button').dataset.v);
+    else target.removeAttribute('src');
+   }
+  },{rootMargin:'400px'});
+  for(const img of $$('#entries img[data-thumb]'))thumbnails.observe(img);
+ }
 }
 function sitesView(){
  app.innerHTML=`<div class="section row"><h1>المواقع</h1>${btn('addsite','موقع جديد','plus')}</div><div class="cards">

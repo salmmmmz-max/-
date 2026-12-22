@@ -53,7 +53,7 @@ function crew(b){
    const out=Revisit.hours(b.items[+field('quantitySource').value],field('productivity').value);
    if(!out)return warn('أدخل إنتاجية فني واحد بالساعة، أكبر من صفر.');
    $('#error').hidden=true;field('hours').value=String(out);derived=true;update();field('hours').focus();
- },update);update();
+ },update);update();guardEdits();
 }
 // No image estimates. Only suggest one explicit metric rectangle or concrete volume.
 // Refuse mixed units, shorthand with missing units, multiple dimensions and negation.
@@ -207,6 +207,6 @@ function quantities(b,index){
  }
  if(a==='addrow'){$('#rows').insertAdjacentHTML('beforeend',row());$('.measure:last-child input').focus()}refresh()},refresh);refresh();
  const snapshot=()=>JSON.stringify([read(),...['roomL','roomW','roomH','roomCut'].map(key=>field(key)?.value)]);
- const initial=snapshot();
+ const initial=snapshot();watchEdit();
  modalAction.allowClose=()=>snapshot()===initial&&byKind.size===0||confirm('تطلع بدون حفظ التغييرات في الحصر؟');
 }

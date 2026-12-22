@@ -27,6 +27,7 @@ async function click(a,v,el){
   return modalAction?.handle?.(a,v,el)
  }
  switch(a){
+ case 'readEdit':return showEdit(v);
  case 'nav':return home(v);
  case 'back':focusId='';render();window.scrollTo(0,beforeDetail);return Walk11.resume();
  case 'leaveBackup':{
@@ -100,4 +101,9 @@ window.addEventListener('pagehide',()=>{
  for(const el of $$('#sheet input[autocomplete="off"]')){
   if(el.type==='text')el.defaultValue=el.value;
  }
+});
+
+window.addEventListener('pagehide',()=>modalAction?.checkpoint?.());
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)modalAction?.checkpoint?.();
 });

@@ -148,6 +148,7 @@ jobs:
         if: hashFiles('tests/ux-phase2.py') != '' && matrix.target != 'combined-preview'
         run: |
           python tests/ux-phase2.py
+          python tests/ux-recovery.py
           DAFTAR_PHASE2=1 python tests/upgrade-offline.py
       - name: Dependency security audit
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}

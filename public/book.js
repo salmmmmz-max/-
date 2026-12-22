@@ -3,6 +3,7 @@ function newEntry(old,visual=false){
  const data=old||(!activeDemo&&draft)||{},locked=old&&old.state!=='open';
  let photo=data.before||'',timer,reader,clips=[];
  const clipLife=new AbortController();
+ let photoVersion=0;
  const lists=(id,ls)=>`<datalist id="${id}">${[...new Set(ls.filter(Boolean))].map(x=>option(x,x)).join('')}</datalist>`;
  const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="fieldStatus" role="status">${fieldStatus()}</div><div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
  const rescue=()=>{
@@ -67,9 +68,9 @@ function newEntry(old,visual=false){
    if(old?.roundReview&&v.rConfirmed){if(!v.place)return warn('حدّد مكان البند قبل تأكيد المراجعة.');v.roundReview=false;if(v.next==='راجع نص الجولة قبل التكليف')v.next=old.roundHold?'حدّد نقطة فحص قبل التغطية':''}delete v.rConfirmed;
    const b=old?log(old,v,(v.scan?'حفظ المعاينة • '+Scan.explain(v.scan.tag):'تعديل تفاصيل الملاحظة')+(old.scan&&JSON.stringify(old.scan)!==JSON.stringify(v.scan)?' • الفحص السابق — '+Scan.summary(old.scan):''),old.before!==photo?old.before:''):Flow.fresh({...v,id:uid()});
    const entries=old?book().entries.map(x=>x.id===b.id?b:x):[b,...book().entries];
-   clearTimeout(timer);
+   clearTimeout(timer);photoVersion++;reader.cancel();
    try{await commit({entries,sites:[...new Set([b.site,...book().sites])]},!old)}
-   catch(e){if(old||activeDemo)throw e;persist();rescue();return}
+   catch(e){reader.draw();if(old||activeDemo)throw e;persist();rescue();warn(e.name==='QuotaExceededError'?'امتلأت المساحة. صدّر نسخة قبل الخروج.':/[ء-ي]/.test(e.message)?e.message:'ما تم الحفظ. صدّر نسخة قبل إعادة فتح الدفتر.');return}
    if(pendingNote)DB.settled('draft',pendingNote);
    document.removeEventListener('visibilitychange',flush);clipLife.abort();clips=[];reader.destroy();modalCleanup=null;closeSheet();site=b.site;filter='active';needle='';openEntry(b.id);toast(old?'تم التعديل':'انحفظت الملاحظة');
  },async (a,v)=>{
@@ -87,12 +88,15 @@ function newEntry(old,visual=false){
    else if(a==='clearphoto'){photo='';if(field('pairNow'))field('pairNow').checked=false}
    else if(a==='gallery'||a==='snap'){const r=await (a==='snap'?Lens.capture(null):Lens.pick());if(!r)return;photo=r}
    else return reader.action(a,v);
+   const version=++photoVersion;
    clips=[];reader.clear();$('#photoSlot').innerHTML=slot();$('#scanIntro').hidden=!!photo;update();
    if(photo){
     persist();
-    const save=$('#form .foot button'),label=save.textContent;
-    save.textContent='انتظر انتهاء فحص الصورة للحفظ أو الإغلاق';
-    try{await reader.analyse();if(online&&sheet.open&&$('#remoteZone')&&navigator.onLine!==false)await reader.analyse(true)}finally{save.textContent=label}
+    // The observation owns the photo immediately. A late result may update
+    // this exact open form only, never a saved item or a replacement shot.
+    reader.analyse().then(()=>{
+     if(online&&version===photoVersion&&!clipLife.signal.aborted&&sheet.open&&$('#remoteZone')&&navigator.onLine!==false)return reader.analyse(true);
+    }).catch(()=>{if(version===photoVersion&&!clipLife.signal.aborted)warn('تعذّر الفحص. تقدر تحفظ الصورة والملاحظة.')});
    }
  },update);
  reader=Scan.mount(old,data,()=>photo,update);

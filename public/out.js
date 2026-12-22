@@ -111,12 +111,26 @@ async function printBook(list,title){
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
  await Promise.allSettled($$('#paper img').map(x=>x.decode()));window.print();
 }
+// Preserve the single-file restore format without joining every JPEG into
+// one JS string. Each entry becomes its own immutable blob part.
+function backupBlob({book,...rest}){
+ const {entries,...meta}=book;
+ const pieces=[JSON.stringify(rest).slice(0,-1),',"book":',JSON.stringify(meta).slice(0,-1),',"entries":['];
+ for(const [i,entry] of entries.entries()){
+  if(i)pieces.push(',');
+  pieces.push(new Blob([JSON.stringify(entry)]));
+ }
+ pieces.push(']}}');
+ return new Blob(pieces,{type:'application/json'});
+}
 function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
+ const partial=DB.unreadable(real);
+ if(partial&&!confirm('النسخة لن تشمل '+partial+' من البنود المتعذّرة. احتفظ بالأصل. تصدّر نسخة جزئية؟'))return;
  const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
- fileLink(new Blob([JSON.stringify(obj)],{type:'application/json'}),'Daftar-'+today()+'.json');
- toast('النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
+ fileLink(backupBlob(obj),(partial?'Daftar-partial-':'Daftar-')+today()+'.json');
+ toast(partial?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
