@@ -154,11 +154,12 @@ test('C8 a failed upgrade leaves the installed version complete, a retry moves a
  let blocked='https://x/field10.js';const on={};
  const res=url=>({ok:true,redirected:false,headers:{get:()=>''},clone:()=>({text:async()=>'sheetTitle'}),url});
  const self={registration:{scope:'https://x/'},location:{origin:'https://x'},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
- vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),Response,
+ vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},URL,setTimeout:f=>setTimeout(f,0),clearTimeout,AbortController,Response,
   fetch:async u=>{if(u===blocked)throw Error('offline');return res(u)}}));
  const fire=n=>{let p;on[n]({waitUntil:x=>p=x});return p};
  await assert.rejects(fire('install'));
  assert.deepEqual([...stores.get(D11).values()],['old','old']);
+ assert.deepEqual([...stores.keys()].filter(n=>n!=='daftar-vision-1'),[D11]);   // the half update gives its room back
  blocked='';await fire('install');await fire('activate');
  assert.equal(stores.has(D11),false);
  const shell=[...stores].find(([n])=>n!=='daftar-vision-1')[1];
