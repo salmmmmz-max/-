@@ -475,6 +475,8 @@ test('C28 leaving out one of two identical measurements leaves out that one only
   assert.deepEqual(M.leftOut(doc,pair(q())),{[tag(0)]:'ask'});
   // The left-out one was edited or moved elsewhere: the other keeps its place.
   const edited=[q(),q()];edited[omit].rows=[{l:7}];assert.deepEqual(M.leftOut(doc,pair(...edited)),{[tag(omit)]:'out'});
+  // The ordered one grows: the document asks for its new size only, not for the twin as well.
+  const grown=[q(),q()];grown[1-omit].rows=[{l:9}];assert.equal(M.impact(doc,pair(...grown)).lines[0].newNeed,9);
   // A new different item before them: still exactly one of the two, and never the new one.
   const moved=M.leftOut(doc,pair({...q(),name:'كيبل'},q(),q()));assert.deepEqual(Object.values(moved),['out']);assert.equal(tag(0) in moved,false);
  }
