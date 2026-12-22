@@ -22,6 +22,7 @@ function summaryQty(q){
 }
 function crewText(v){
  const c=Q.crew(v);if(!c.ok)return c.error;
+ if(c.warnings?.length)return 'المدة تحتاج مراجعة · '+measurementWarning(c);
  return 'لفني واحد '+fm(c.one)+' ساعة، مع '+fm(v.workers)+' فني '+fm(c.total)+' ساعة ('+c.days+' يوم عمل)';
 }
 function measurementWarning(result){
@@ -31,17 +32,27 @@ function measurementWarning(result){
 }
 function crew(b){
  const d=b.crew||{workers:'2',day:'8',fixed:'0'};
- function update(){
+ let derived=false;
+ const rateWarning=()=>measurementWarning({warnings:Revisit.rateWarnings(b.items[+field('quantitySource').value],field('productivity').value)});
+ function update(el){
+  if(el?.name==='hours')derived=false;
+  if(derived&&['quantitySource','productivity'].includes(el?.name)){
+   field('hours').value='';derived=false;
+  }
   const v=values(),r=Q.crew(v);
   $('#crewOut').innerHTML=measurementWarning(r)?E(measurementWarning(r)):r.ok?`<b>${E(crewText(v))}</b><p>فرق الوقت ${fm(r.one-r.total)} ساعة</p>`:'أدخل ساعات الشغل وعدد الفنيين لحساب المدة.';
  }
  modal('تقدير وقت الشغل',`<p class="hint">حط تقديرك للعمل اللي يتوزع بين الفنيين. وقت الانتظار مثل الجفاف ما ينقسم عليهم.</p>${Revisit.rateForm(b)}<div class="split">${numInput('hours','ساعات شغل فني واحد',d.hours,'مثل 12')}${numInput('workers','عدد الفنيين',d.workers)}${numInput('fixed','ساعات انتظار ثابتة',d.fixed)}${numInput('day','ساعات يوم العمل',d.day)}</div>
  <div id="crewOut" class="focus"></div><small>التقدير يفترض توزيع الشغل بالتساوي. عدد الأيام محسوب بأيام العمل مع الانتظار.</small>`,
- 'حفظ التقدير',async v=>{delete v.quantitySource;delete v.productivity;const r=Q.crew(v);if(!r.ok)return warn(r.error);if(measurementWarning(r))return warn(measurementWarning(r));await replace(log(b,{crew:v},'تقدير المدة • '+crewText(v)))},a=>{
+ 'حفظ التقدير',async v=>{
+  if(v.productivity&&rateWarning())return warn(rateWarning());
+  delete v.quantitySource;delete v.productivity;const r=Q.crew(v);if(!r.ok)return warn(r.error);if(measurementWarning(r))return warn(measurementWarning(r));await replace(log(b,{crew:v},'تقدير المدة • '+crewText(v)))},a=>{
    if(a!=='useRate')return;
+   const warning=rateWarning();
+   if(warning)return warn(warning);
    const out=Revisit.hours(b.items[+field('quantitySource').value],field('productivity').value);
    if(!out)return warn('أدخل إنتاجية فني واحد بالساعة، أكبر من صفر.');
-   $('#error').hidden=true;field('hours').value=String(out);update();field('hours').focus();
+   $('#error').hidden=true;field('hours').value=String(out);derived=true;update();field('hours').focus();
  },update);update();
 }
 // No image estimates. Only suggest one explicit metric rectangle or concrete volume.

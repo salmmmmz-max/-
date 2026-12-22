@@ -68,4 +68,41 @@ with sync_playwright() as pw:
         assert '1250' in body and '0 من 1' in body
         assert p.evaluate("all()[0].items[0].rows[0].l")=='1,250'
     print('Offline takeoff passed, shared engine:',engine)
+    if engine:
+        for raw in ['1,200','١،٢٠٠']:
+            p.context.close()
+            p=prepared(browser,pw.devices['iPhone 15'])
+            item=data['book']['entries'][0]
+            item['crew']=dict(hours=raw,workers='2',day='8',fixed='0')
+            item['items']=[dict(kind='length',name='أنبوب',rows=[dict(l=l)]) for l in ['1,250','١،٢٥٠','1250']]
+            restore(p,data,'بنضيف')
+            p.evaluate('openEntry(all()[0].id)')
+            for text in [p.locator('body').inner_text(),p.evaluate('cardText(all()[0])')]:
+                assert '1200' in text and '1.2' in text and 'يوم عمل' not in text,text
+            click(p,'crew')
+            assert f('hours').input_value()==raw
+            p.locator('#form summary').first.click()
+            for index,speed in [('0','1'),('1','1'),('2','1,250'),('2','١،٢٥٠')]:
+                f('quantitySource').select_option(index)
+                f('productivity').fill(speed)
+                click(p,'useRate')
+                error=p.locator('#error').inner_text()
+                assert '1250' in error and '1.25' in error,error
+                assert f('hours').input_value()==raw and f('productivity').input_value()==speed
+                submit(p)
+                assert p.evaluate('all()[0].crew.hours')==raw
+            for speed,hours in [('1','1250'),('١٢٥٠','1'),('1.25','1000')]:
+                f('productivity').fill(speed)
+                click(p,'useRate')
+                assert f('hours').input_value()==hours
+            f('productivity').fill('١،٢٥٠')
+            assert not f('hours').input_value()
+            f('productivity').fill('')
+            corrected='1.2' if raw=='1,200' else '1200'
+            f('hours').fill(corrected)
+            submit(p)
+            p.wait_for_function("h=>all()[0].crew.hours===h",arg=corrected)
+            assert 'يوم عمل' in p.evaluate('cardText(all()[0])')
+            assert p.evaluate('all()[0].items[1].rows[0].l')=='١،٢٥٠'
+        print('Crew rate, source, restored card and explicit correction passed')
     browser.close()
