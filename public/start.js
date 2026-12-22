@@ -23,7 +23,7 @@ function toggleDemo(on,id){
 function discard(){confirmAction('حذف المسوّدة','بتنمسح مسوّدة الملاحظة مع صورتها.','مسح المسوّدة',async()=>{await DB.draft(null);draft=null;closeSheet();render()})}
 async function click(a,v,el){
  if(sheet.open){
-  if(a==='close')return closeSheet();
+  if(a==='close')return modalAction?.allowClose?.()===false?undefined:closeSheet();
   return modalAction?.handle?.(a,v,el)
  }
  switch(a){

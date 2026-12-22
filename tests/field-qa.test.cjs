@@ -206,6 +206,14 @@ test('D7 travel cannot invalidate a Qatar approval or admit a later day',()=>{
   process.env.TZ='Asia/Dubai';
   const restore=b=>db.prepare({entries:[JSON.parse(JSON.stringify(b))]}).entries[0].state;
   assert.equal(restore(accepted),'accepted');
+  const legacy=JSON.parse(JSON.stringify(accepted));
+  delete legacy.retestZone;
+  for(const retestDate of ['2026-12-21','2026-12-22']){
+   const [old]=db.prepare({entries:[{...legacy,retestDate}]}).entries;
+   assert.equal(old.state,'submitted');
+   assert.equal(old.history.at(-1).retestDate,retestDate);
+   assert.match(old.history.at(-1).text,/الأصلي/);
+  }
   assert.equal(restore({...accepted,retestDate:'2026-12-22'}),'submitted');
   assert.equal(restore({...accepted,retestZone:'bad/zone'}),'submitted');
  }finally{process.env.TZ='Asia/Qatar'}

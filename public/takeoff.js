@@ -22,15 +22,20 @@ function crewText(v){
  const c=Q.crew(v);if(!c.ok)return c.error;
  return 'لفني واحد '+fm(c.one)+' ساعة، مع '+fm(v.workers)+' فني '+fm(c.total)+' ساعة ('+c.days+' يوم عمل)';
 }
+function measurementWarning(result){
+ return (result.warnings||[]).map(w=>w.code==='separator'?
+  w.label+' «'+w.raw+'» هل تقصد '+w.read+' أو '+w.other+'؟ اكتب الرقم بلا فاصل آلاف وبنقطة للكسر.':
+  w.code==='pack'?'حجم العبوة لازم يكون أكبر من صفر أو اتركه فارغًا.':'راجع '+w.label).join(' ');
+}
 function crew(b){
  const d=b.crew||{workers:'2',day:'8',fixed:'0'};
  function update(){
   const v=values(),r=Q.crew(v);
-  $('#crewOut').innerHTML=r.ok?`<b>${E(crewText(v))}</b><p>فرق الوقت ${fm(r.one-r.total)} ساعة</p>`:'أدخل ساعات الشغل وعدد الفنيين لحساب المدة.';
+  $('#crewOut').innerHTML=measurementWarning(r)?E(measurementWarning(r)):r.ok?`<b>${E(crewText(v))}</b><p>فرق الوقت ${fm(r.one-r.total)} ساعة</p>`:'أدخل ساعات الشغل وعدد الفنيين لحساب المدة.';
  }
  modal('تقدير وقت الشغل',`<p class="hint">حط تقديرك للعمل اللي يتوزع بين الفنيين. وقت الانتظار مثل الجفاف ما ينقسم عليهم.</p>${Revisit.rateForm(b)}<div class="split">${numInput('hours','ساعات شغل فني واحد',d.hours,'مثل 12')}${numInput('workers','عدد الفنيين',d.workers)}${numInput('fixed','ساعات انتظار ثابتة',d.fixed)}${numInput('day','ساعات يوم العمل',d.day)}</div>
  <div id="crewOut" class="focus"></div><small>التقدير يفترض توزيع الشغل بالتساوي. عدد الأيام محسوب بأيام العمل مع الانتظار.</small>`,
- 'حفظ التقدير',async v=>{delete v.quantitySource;delete v.productivity;const r=Q.crew(v);if(!r.ok)return warn(r.error);await replace(log(b,{crew:v},'تقدير المدة • '+crewText(v)))},a=>{
+ 'حفظ التقدير',async v=>{delete v.quantitySource;delete v.productivity;const r=Q.crew(v);if(!r.ok)return warn(r.error);if(measurementWarning(r))return warn(measurementWarning(r));await replace(log(b,{crew:v},'تقدير المدة • '+crewText(v)))},a=>{
    if(a!=='useRate')return;
    const out=Revisit.hours(b.items[+field('quantitySource').value],field('productivity').value);
    if(!out)return warn('أدخل إنتاجية فني واحد بالساعة، أكبر من صفر.');
@@ -77,6 +82,7 @@ function quantities(b,index){
  const q=b.items[index]||{kind:suggested.kind,rows:[{}]};
  const edit=index>=0,tools=['رولر صغير','رولر كبير','بروش','قفازات','بوتي'];
  let k=q.kind;
+ const byKind=new Map();
  function roomPanel(){
   if(k!=='paint'||typeof Q.room!=='function'||edit)return '';
   return `<details><summary>احسب جدران غرفة دفعة وحدة</summary><div class="split">${numInput('roomL','طول الغرفة (م)')}${numInput('roomW','عرض الغرفة (م)')}${numInput('roomH','ارتفاع الجدار (م)')}${numInput('roomCut','مجموع الفتحات (م²)','0')}</div>
@@ -102,7 +108,7 @@ function quantities(b,index){
   ${paint?`<small>هالقيم قابلة للتعديل. راجع تغطية المنتج وطريقة الاستخدام قبل حساب احتياجك.</small>
   <details ${src.thinner||src.tools?.length?'open':''}><summary>الثينر والأدوات</summary>
   ${numInput('thinner',engine?'لترات الثينر للخلط':'لترات ثينر لكل درام مستخدم',src.thinner,'0')}
-  ${engine?`<div class="split">${numInput('thinnerPer','لترات الصبغ لهالنسبة',src.thinnerPer??src.pack??16)}${numInput('thinnerPack','حجم عبوة شراء الثينر (لتر)',src.thinnerPack??20)}${numInput('thinnerStock','مخزون الثينر (لتر)',src.thinnerStock,'0')}${numInput('thinnerPrice','سعر عبوة الثينر (ر.ق)',src.thinnerPrice)}</div>`:''}
+  ${engine?`<div class="split">${numInput('thinnerPer','لترات الصبغ لهالنسبة',String(src.thinnerPer??'').trim()||String(src.pack??'').trim()||16)}${numInput('thinnerPack','حجم عبوة شراء الثينر (لتر)',src.thinnerPack??20)}${numInput('thinnerStock','مخزون الثينر (لتر)',src.thinnerStock,'0')}${numInput('thinnerPrice','سعر عبوة الثينر (ر.ق)',src.thinnerPrice)}</div>`:''}
   <p class="hint">اختياري حسب نشرة المنتج. احسب الخلط على الاستهلاك، واشترِ العبوات حسب النقص.</p>
   <div class="split">${tools.map((z,i)=>check('tool'+i,z,src.tools?.includes(z))).join('')}</div></details>`:''}`;
  }
@@ -114,18 +120,26 @@ function quantities(b,index){
   return item;
  }
  function refresh(e){
-  if(e?.name==='kind'){
-   k=e.value;$('#take11').innerHTML=shortcuts();if($('#measureNote'))$('#measureNote').hidden=k!==suggested.kind;const rows=readRows();$('#rows').innerHTML=rows.map(r=>row({...r,subtract:''})).join('');$('#options').innerHTML=settings(k===q.kind?q:{});
+  if(e?.name==='kind'&&e.value!==k){
+   const previous=read();
+   byKind.set(k,previous);
+   k=e.value;
+   const cached=byKind.get(k);
+   $('#take11').innerHTML=shortcuts();
+   if($('#measureNote'))$('#measureNote').hidden=k!==suggested.kind;
+   const rows=cached?.rows||previous.rows.map(r=>({...r,subtract:''}));
+   $('#rows').innerHTML=rows.map(row).join('');
+   $('#options').innerHTML=settings(cached||{});
   }
   const v=read(),r=Q.calc(v);
   $$('.measure [data-a="rmrow"]').forEach(x=>x.hidden=v.rows.length===1);
   const explanation=r.ok&&typeof Q.explain==='function'?Q.explain(v):null;
-  const warnings=r.warnings||[];
+  const warning=measurementWarning(r);
   $('#result').innerHTML=r.ok?`<div class="row"><strong>المطلوب للشراء</strong><b>${E(order(v,r))}</b></div>
    <p>الصافي ${E(fm(r.net))} ${measured(k)} · الاستهلاك مع الهدر ${E(fm(r.need))} ${r.unit} · المتوفر ${E(fm(r.stock))} ${r.unit} · الناقص ${E(fm(r.buy))} ${r.unit}</p>
    ${r.surplus!=null?`<p>الفائض بعد الاستخدام ${E(fm(r.surplus))} ${r.unit}</p>`:''}
    ${r.thinnerLiters?`<p>${E(thinnerText(r))}${r.thinnerCost!=null?' · '+E(fm(r.thinnerCost))+' ر.ق':''}</p>`:''}
-   ${warnings.length?`<p class="alert">راجع الفاصلة: ${warnings.map(w=>E(w.label+' = '+w.raw)).join('، ')}. استخدم النقطة أو الفاصلة العشرية «٫».</p>`:''}
+   ${warning?`<p class="alert">${E(warning)}</p>`:''}
    ${explanation?.ok?`<details><summary>كيف طلع الحساب؟</summary>${explanation.lines.map(l=>'<p>'+E(l.text)+'</p>').join('')}</details>`:''}
    ${r.cost!==null?`<p>قيمة المادة الرئيسية ${E(fm(r.cost))} ر.ق</p>`:''}`:'النتيجة تظهر بعد إكمال القياسات الصحيحة.';
  }
@@ -133,7 +147,7 @@ function quantities(b,index){
  ${!edit&&suggested.hint?`<div class="hint" id="measureNote">${E(suggested.hint)}</div>`:''}<div id="take11">${shortcuts()}</div><div id="rows">${q.rows.map(row).join('')}</div>
  ${btn('addrow','إضافة جزء','plus','pale full')}<small>الخصم مرّة واحدة من مجموع كل جزء، مثل مساحة الأبواب والشبابيك. اجمع الأجزاء لنفس المادة قبل تقريب العبوات.</small>
  <div id="options">${settings(q)}</div><div class="focus calcresult" id="result" aria-live="polite"></div>`,'حفظ الحصر',async()=>{
-  const item=read(),r=Q.calc(item);if(!r.ok)return warn(r.error);if(r.warnings?.length)return warn('راجع الأرقام اللي فيها فاصلة قبل حفظ الحصر.');
+  const item=read(),r=Q.calc(item);if(!r.ok)return warn(r.error);if(measurementWarning(r))return warn(measurementWarning(r));
   const items=b.items.slice();items[edit?index:items.length]=item;
   await replace(log(b,{items},(edit?'تعديل حصر':'إضافة حصر')+' • '+(item.name||Flow.types[k])+' • '+summaryQty(item)));
  },(a,v,el)=>{
@@ -144,6 +158,7 @@ function quantities(b,index){
   if(!Number.isFinite(area)||area<0)return warn('راجع مساحة الفتحات بالمتر المربع.');
   const proposed=Q.room({l:field('roomL').value,w:field('roomW').value,h:field('roomH').value,openings:area?[{area}]:[],ceiling:field('roomCeiling').checked});
   if(!proposed.ok)return warn(proposed.error);
+  if(measurementWarning(proposed))return warn(measurementWarning(proposed));
   $('#rows').innerHTML=proposed.rows.map(row).join('');el.closest('details').open=false;
  }
  if(a==='dim11'){
@@ -159,4 +174,7 @@ function quantities(b,index){
   el.closest('details').open=false;
  }
  if(a==='rmrow'&&$$('.measure').length>1)el.closest('.measure').remove();if(a==='addrow'){$('#rows').insertAdjacentHTML('beforeend',row());$('.measure:last-child input').focus()}refresh()},refresh);refresh();
+ const snapshot=()=>JSON.stringify([read(),...['roomL','roomW','roomH','roomCut'].map(key=>field(key)?.value)]);
+ const initial=snapshot();
+ modalAction.allowClose=()=>snapshot()===initial&&byKind.size===0||confirm('تطلع بدون حفظ التغييرات في الحصر؟');
 }
