@@ -18,7 +18,10 @@ const DB=(()=>{
   pending.delete(key);
   try{
    const record=JSON.parse(sessionStorage.getItem(prefix+key));
-   if(record&&equal(record.value,item.value))sessionStorage.removeItem(prefix+key);
+   // A successful pageshow write advances the durable revision by one.
+   // Only retire the exact checkpoint for those same rows and attachments.
+   if(record&&(equal(record.value,item.value)||
+      record.linked&&equal(record,compact(key,item,true))))sessionStorage.removeItem(prefix+key);
   }catch{}
  }
  globalThis.window?.addEventListener?.('pagehide',()=>{
@@ -37,8 +40,8 @@ const DB=(()=>{
  function remember(rev,data){
   savedRound=data?.rows?{rev,media:data.rows.map(r=>[r.before,r.photos?.slice()])}:null;
  }
- function compact(key,item){
-  if(key!=='round'||!savedRound||item.rev!==savedRound.rev)return null;
+ function compact(key,item,committed=false){
+  if(key!=='round'||!savedRound||item.rev+(committed?1:0)!==savedRound.rev)return null;
   const rows=item.value?.rows;
   if(!rows||rows.length!==savedRound.media.length)return null;
   let size=0;
@@ -76,6 +79,11 @@ const DB=(()=>{
   for(const key of ['draft','round']){
    for(let i=0;;i++){
     const slot=i?key+':'+i:key,record=fallback(slot);
+    // The recovery link needs the scan, but a portable text-only export
+    // cannot attach a scan to a missing image. Leave the stored copy intact.
+    if(key==='round'&&record?.textOnly&&Array.isArray(record.value?.rows)){
+     record.value.rows=record.value.rows.map(r=>({...r,scan:undefined}));
+    }
     if(record?.value)result.push({key,slot,record});
     if(i&&!record)break;
    }
