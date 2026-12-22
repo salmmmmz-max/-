@@ -100,8 +100,9 @@
   const live=tracked(p),doc=live&&Materials.current(saved().docs,p.site),offer=live&&Materials.purchase(p,saved().events);
   if(live&&!offer.ok)return `<div class="alert">${E(offer.error)}</div>`;
   // Not taken off the need: the log cannot know which item used it.
+  const hint=live?offer.lines.map(x=>(x.aside>0&&x.onHand+x.onOrder>0?`<small class="s11-warn">استبعدت حصر يحتاج ${E(format(x.aside))} ${x.unit} من ${E(x.name)}. تأكّد إن الموجود واللي بالطريق مو محجوز له.</small>`:'')+x.alike.map(a=>`<small class="s11-warn">بالمخزن ${E(format(a.qty))} ${x.unit} باسم قريب «${E(a.name)}». إذا هي نفسها، رجّع الاسم مثل ما كان أو سوِّ جرد للاسمين.</small>`).join('')).join(''):'';
   const loose=live?offer.lines.filter(x=>x.loose>0&&x.qty!==0).map(x=>`<small class="s11-warn">انصرف ${E(format(x.loose))} ${x.unit} من ${E(x.name)} بدون بند محدّد، وما نقصناها من الاحتياج. لو كانت لهالشغل، قلّل الكمية وقت الاعتماد.</small>`).join(''):'';
-  if(live&&!offer.asked)return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+(doc&&Materials.impact(doc,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
+  if(live&&!offer.asked)return '<div class="advise"><b>ما تحتاج تطلب شي الحين</b><br>الاحتياج مغطّى بالموجود واللي بالطريق.</div>'+hint+(doc&&Materials.impact(doc,p.list||[]).affected?btn('s11approve','حدّث الطلب المعتمد','check','primary full'):'');
   const text=live?Materials.supplierText(p.site,offer.lines,p.lines.map(x=>({key:x.material,pack:x.r.pack,packLabel:x.r.packLabel,packs:x.r.packs})),today()):draft(p,demo,today());
   const sums=live?offer:{total:p.total,priced:p.priced,asked:p.orders.length};
   const estimate=sums.total===null?'ما فيه أسعار مسجلة':format(sums.total)+' ر.ق';
@@ -111,7 +112,7 @@
    ${p.excludedRows?`<small>استبعدت ${p.excludedRows} من الحصر.</small>`:''}
    </div>
    ${live?'<small>النص والملف والقيمة للناقص فقط، بعد الموجود واللي بالطريق.</small>':''}
-   ${loose}
+   ${hint}${loose}
    ${live&&offer.lines.some(x=>x.qty===null)?'<small class="s11-warn">فيه مادة بعبوات مختلفة. حدّد كميتها وقت الاعتماد.</small>':''}
    <label>نص المورد بدون الأسعار أو تفاصيل البنود
     <textarea id="message" rows="5" readonly>${E(text)}</textarea>
@@ -203,7 +204,7 @@
   if(!now.affected&&extra)return `<div class="alert">${head}${extra}</div>`;
   if(!now.affected)return `<div class="advise">${head}<br>القياسات ما تغيّرت من وقت الاعتماد. لا تكرر الطلب.</div>`;
   return `<div class="alert"><b>تغيّر الحصر بعد الاعتماد</b><br>${head}${now.lines.map(x=>`<p><b>${E(x.name)}</b> · ${x.newNeed===null?'حساب غير مكتمل':E(format(x.oldNeed))+' ← '+E(format(x.newNeed))+' '+x.unit}${x.orderChanged&&x.newOrdered!==null?' · الطلب '+E(format(x.oldOrdered))+' ← '+E(format(x.newOrdered))+' '+x.unit:' · الطلب نفسه'}
-    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source)).join('<br>')}</small></p>`).join('')}${extra}</div>`;
+    <br><small>${x.changes.map(c=>E(({changed:'تعدّل',deleted:'انحذف أو انتقل',added:'انضاف',invalid:'قياس ناقص'})[c.type]+' · '+c.source+('newPack' in c?' · العبوة صارت '+(c.newPack??'بدون تحديد')+(c.newPack?' '+x.unit:''):''))).join('<br>')}</small></p>`).join('')}${extra}</div>`;
  }
  async function save(state,then){
   await commit({materials:state});then();
