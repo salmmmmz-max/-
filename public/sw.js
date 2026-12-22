@@ -85,8 +85,6 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
   await caches.delete(version);
   throw Error('Incomplete offline shell: '+missing.join(','));
  }
- const small=['field10.json','detail91.json','decision9.json','field-v3.json','specialists-v4.json','field-v5.json','field-v7.json','gulf-v6.json'].map(n=>'vision/'+n);
- if((await pool(small,model,true)).length){await caches.delete(version);throw Error('Offline visual references missing')}
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
