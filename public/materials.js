@@ -161,7 +161,12 @@
  const plain=n=>near([n])?String(near([n])):n?n.toFixed(15).replace(/\.?0+$/,''):'0';
  const wholePacks=(qty,pack)=>{const n=Math.round(qty/pack);return near([n*pack])===near([qty])?n:null};
  const fields=['id','at','site','key','type','qty','ref','order','note','use'];
- const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
+ const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''))&&JSON.stringify(a.resolves)===JSON.stringify(b.resolves);
+ const recountMessage='تعارض جرد · أعد عدّ المادة وسجّل الموجود الفعلي قبل الصرف أو الطلب.';
+ const needsCount=list=>{
+  const closed=new Set(list.filter(e=>!e.countHold&&e.resolves).flatMap(e=>e.resolves));
+  return list.filter(e=>e.countHold&&!closed.has(e.id)).map(e=>e.id).sort();
+ };
  function readEvent(e){
   if(!e||typeof e!=='object')return fail('الحركة غير مكتملة.');
   const material=typeof e.key==='string'&&parseKey(e.key);
@@ -172,7 +177,10 @@
   if(!Object.hasOwn(types,e.type))return fail('نوع الحركة غير معروف.');
   const qty=Q.num(e.qty);
   if(unclear(e.qty))return fail(unclear(e.qty));
-  if(!Number.isFinite(qty)||qty===0||qty<0&&e.type!=='adjust')return fail('اكتب كمية أكبر من صفر.');
+  if(e.countHold!==undefined&&(e.type!=='adjust'||e.countHold!==true))return fail('راجع حالة الجرد.');
+  if(e.resolves!==undefined&&(e.type!=='adjust'||!Array.isArray(e.resolves)||!e.resolves.length||
+     !e.resolves.every(id=>typeof id==='string'&&id.trim()&&id.length<=80&&id!==e.id)))return fail('راجع مراجع الجرد.');
+  if(!Number.isFinite(qty)||qty===0&&!e.resolves||qty<0&&e.type!=='adjust')return fail('اكتب كمية أكبر من صفر.');
   if(!Q.sum([qty]).ok)return fail('راجع دقة الكمية.');
   if(material.kind==='count'&&!Number.isInteger(qty))return fail('العدد لازم يكون صحيح بدون كسور.');
   for(const k of ['ref','order','note'])if(e[k]!=null&&(typeof e[k]!=='string'||e[k].length>1400))return fail('راجع بيانات الحركة.');
@@ -181,6 +189,8 @@
   if(e.type==='cancel'&&!e.order)return fail('حدّد الطلب اللي تلغي باقيه.');
   if(e.type==='settle'?!['count','skip'].includes(e.use)||blank(e.ref):e.use!=null)return fail('حدّد القرار على الحركة المعلّقة.');
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
+  if(e.countHold)out.countHold=true;
+  if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
   for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
   return {ok:true,event:out};
@@ -197,6 +207,9 @@
   return {events:[...seen.values()],conflicts};
  }
  function balance(k,list){
+  // Retain both original readings for audit. Neither difference moves stock.
+  const recount=needsCount(list);
+  list=list.filter(e=>!e.countHold);
   const {kind,name}=parseKey(k),of=type=>list.filter(e=>e.type===type),qty=l=>sum(l.map(e=>e.qty));
   const orders=chronological(of('order')).map(e=>({id:e.id,at:e.at,ordered:e.qty,received:0,cancelled:0,outstanding:e.qty,over:0}));
   let unordered=0;
@@ -223,11 +236,13 @@
   for(const e of chronological(list)){running=sum([running,inward[e.type]*e.qty]);if(running<0&&negativeAt===null)negativeAt=e.at}
   // Bought directly with no order logged is normal, not an over-delivery.
   const over=orders.length?sum([unordered,...orders.map(o=>o.over)]):0,warnings=[];
+  if(recount.length)warnings.push({code:'recount',text:recountMessage});
   if(over)warnings.push({code:'over-delivery',qty:over,text:'وصل '+plain(over)+' '+units[kind]+' زيادة عن المطلوب.'});
   if(running<0)warnings.push({code:'negative',qty:-running,text:'المصروف أكثر من الموجود بـ '+plain(-running)+' '+units[kind]+'. راجع الحركات أو سجّل جرد.'});
   else if(negativeAt!==null)warnings.push({code:'late-entry',at:negativeAt,text:'فيه صرف مسجّل قبل وقت استلامه. راجع أوقات الحركات.'});
   for(const [id,it] of Object.entries(items))if(it.used<0)warnings.push({code:'over-return',ref:id,qty:-it.used,text:'المرتجع أكثر من المصروف. راجع الحركات.'});
-  return {key:k,kind,name,unit:units[kind],onHand:running,ordered:qty(of('order')),received:qty(of('receive')),
+  return {key:k,kind,name,unit:units[kind],onHand:recount.length?null:running,
+   ...(recount.length?{recount,bookBalance:running}:{}),ordered:qty(of('order')),received:qty(of('receive')),
    outstanding:sum(orders.map(o=>o.outstanding)),issued:qty(of('issue')),returned:qty(of('return')),
    returnedSupplier:qty(of('return-supplier')),adjusted:qty(of('adjust')),overDelivered:over,unordered,orders,items,warnings};
  }
@@ -262,7 +277,19 @@
  }
  const empty=k=>balance(k,[]);
  // Returns a new list, or a refusal that leaves the caller's list as it was.
- function record(events,raw){
+ // Only a newly entered absolute count can release this shelf. A zero
+ // difference is still a meaningful confirmation of the physical balance.
+ function recount(events,raw){
+  const l=ledger(events,raw.site),b=l.materials?.[raw.key];
+  if(!l.ok||!b?.recount)return fail('تغيّر الجرد. افتح المخزن من جديد.');
+  const actual=Q.num(raw.qty);
+  if(blank(raw.qty)||unclear(raw.qty)||!Number.isFinite(actual)||actual<0)return fail('اكتب العدد الفعلي أو صفر.');
+  const diff=Q.sum([actual,-b.bookBalance]);
+  if(!diff.ok)return fail(diff.error);
+  return append(events,{...raw,type:'adjust',qty:diff.value,resolves:b.recount},true);
+ }
+ function record(events,raw){return append(events,raw,false)}
+ function append(events,raw,fresh){
   const r=readEvent(raw);
   if(!r.ok)return r;
   const e=r.event,old=events.find(x=>x.id===e.id);
@@ -270,6 +297,7 @@
   const now=ledger(events,e.site);
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
+  if(e.countHold||!fresh&&e.resolves||b.recount&&!fresh&&['issue','return-supplier','adjust','order'].includes(e.type))return fail(recountMessage);
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
   if(e.type==='settle'){
    const x=events.find(x=>x.id===e.ref);
@@ -291,7 +319,7 @@
    if(!e.ref&&e.qty>used&&Object.values(b.items).some(x=>x.used>0))return fail('حدّد البند اللي رجعت منه المادة.');
    if(e.qty>used)return fail('المصروف '+(e.ref?'لهذا البند ':'')+plain(Math.max(0,used))+u+' فقط، ما ينرجع '+plain(e.qty)+u+'.');
   }
-  if(e.type==='adjust'&&e.qty<0&&-e.qty>b.onHand)return fail('التسوية تخلّي الرصيد أقل من صفر.');
+  if(e.type==='adjust'&&!fresh&&e.qty<0&&-e.qty>b.onHand)return fail('التسوية تخلّي الرصيد أقل من صفر.');
   const next=[...events,e],after=ledger(next,e.site);
   if(!after.ok)return after;
   if(e.type==='settle'&&b.onHand>=0&&(after.materials[e.key]?.onHand??0)<0)return fail('انصرف من هالكمية. سجّل جرد أول بدل ما تشيلها.');
@@ -303,7 +331,7 @@
  // issued that was not there otherwise, its returns, and counts of the shelf made after deciding. Each list is
  // judged by its own history, so stock that arrives later in the other notebook never pays for them.
  function resting(list,{site,key:k,forced}){
-  const run=f=>chronological(sift(list,f).counted.filter(e=>e.site===site&&e.key===k)),step=e=>inward[e.type]*e.qty;
+  const run=f=>chronological(sift(list,f).counted.filter(e=>e.site===site&&e.key===k)),step=e=>e.countHold?0:inward[e.type]*e.qty;
   const own=new Map(),out=[],refs=new Set();
   let total=0;
   for(const e of run()){total=sum([total,step(e)]);own.set(e.id,total)}
@@ -351,6 +379,20 @@
    }
   }
   const u=join();
+  // Two incomparable count histories on one shelf cannot be ordered by
+  // device clocks. Suspend only their divergent adjustments, never receipts
+  // or a shared prefix. Replaying either subset cannot start another fork.
+  const forks=new Map(),heldIds=new Set(good.filter(e=>e.countHold).map(e=>e.id));
+  for(const e of u.events){
+   if(e.type!=='adjust'||has.has(e.id)&&ids.has(e.id))continue;
+   const k=shelf(e);
+   if(!forks.has(k))forks.set(k,[[],[]]);
+   forks.get(k)[has.has(e.id)?0:1].push(e.id);
+  }
+  for(const [left,right] of forks.values())if(left.length&&right.length){
+   for(const id of [...left,...right])heldIds.add(id);
+  }
+  u.events=u.events.map(e=>e.type==='adjust'&&heldIds.has(e.id)&&!e.countHold?{...e,countHold:true}:e);
   return {events:u.events,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
    pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
  }
@@ -367,6 +409,7 @@
    const b=l.materials[k]||empty(k),kind=list[0].kind,rows=list.flatMap(x=>x.rows),packs=[...new Set(list.map(x=>x.r.pack))];
    // The pack only matters for rounding, need is summed in the base unit.
    const base=qs=>kind==='thinner'?qs:qs.map(q=>({...q,pack:rows[0].q.pack}));
+   if(b.recount)return fail(b.name+' · '+recountMessage);
    const open=[],credit=[],over=[];
    let used=0;
    for(const id of new Set(rows.map(x=>x.id))){
@@ -534,13 +577,24 @@
    conflicts.push(d.id);
    if(!docs.some(x=>x.id===id))put(copyDoc);
   }
-  return {state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions};
+  const counts=new Map();
+  for(const e of m.events)if(e.type==='adjust'){
+   const k=JSON.stringify([e.site,e.key]);
+   if(!counts.has(k))counts.set(k,[]);
+   counts.get(k).push(e);
+  }
+  const recounts=[...counts.values()].filter(group=>needsCount(group).length)
+   .map(([e])=>({site:e.site,key:e.key}));
+  const wasHeld=new Set(a.events.filter(e=>e.countHold).map(e=>e.id));
+  const countChanged=m.events.some(e=>e.countHold&&!wasHeld.has(e.id));
+  return {state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions,recounts,countChanged};
  }
  // Movements set aside by a restore. take=true records them under the normal rules, all or nothing;
  // take=false keeps the local record.
  function review(state,ids,take,{at,eventId}){
   const list=chronological((state.pending||[]).filter(x=>ids.includes(x.event.id)).map(x=>x.event));
   let events=state.events;
+  if(take&&list.some(e=>e.type==='adjust'))return fail('لا تعتمد فرق جرد من نسخة سابقة. احتفظ بسجلك وأعد العدّ الفعلي.');
   if(take)for(const e of list){
    // A decision is taken again here, by this person, now.
    const r=record(events,e.type==='settle'?{...e,id:eventId(),at}:e);
@@ -678,6 +732,7 @@
     const k=key(kind,name);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(q);
    }
   }
+  if([...byKey.keys()].some(k=>l.materials?.[k]?.recount))return {lines:[],held:[recountMessage],text:''};
   const lines=[...byKey].map(([k,qs])=>{
    const {kind,name}=parseKey(k),r=quantity(kind,kind==='thinner'?qs:qs.map(q=>({...q,pack:qs[0].pack}))),stock=l.ok&&l.materials[k];
    const done=Math.max(0,stock?.items?.[b.id]?.used??0);
@@ -692,5 +747,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,unclear,said,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();

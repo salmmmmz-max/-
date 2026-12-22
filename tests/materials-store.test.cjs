@@ -44,3 +44,72 @@ test('persist a newly identified pending reference even when no stock movement w
   assert.equal(DB.merge(r.next,DB.plan(incoming,r.next,null),false,false,id).changed,false);
  }
 });
+
+const shelfKey=M.key('paint','أبيض');
+const movement=(id,type,qty,at,extra={})=>({id,type,qty,at,site:'أ',key:shelfKey,...extra});
+const delivery=movement('r','receive',10,1);
+const branch=(id,actual,at)=>({...book,materials:{docs:[],events:[delivery,movement(id,'adjust',actual-10,at,{note:'جرد'})]}});
+const balance=s=>M.ledger(s.events,'أ').materials[shelfKey];
+const receiveFile=(local,other)=>DB.merge(local,DB.plan(file(other),local,null),false,false,id);
+test('parallel physical counts require a fresh absolute count, in either direction, including zero change',()=>{
+ for(const [a,b] of [[12,12],[8,8],[8,12],[14,11]])for(const reverse of [false,true]){
+  let local=branch('left',a,2),other=branch('right',b,7);
+  if(reverse)[local,other]=[other,local];
+  const preview=DB.plan(file(other),local,null);
+  assert.equal(preview.stock.recounts.length,1);
+  const merged=receiveFile(local,other).next;
+  const s=merged.materials,plan=M.plan([entry],'أ');
+  assert.deepEqual(json(balance(s).recount),['left','right']);
+  assert.equal(balance(s).onHand,null);
+  assert.equal(balance(s).bookBalance,10);
+  assert.equal(s.events.length,3);
+  assert.equal(M.valid(s),true);
+  assert.equal(receiveFile(json(merged),other).changed,false);
+  assert.equal(receiveFile(json(merged),local).changed,false);
+  for(const type of ['order','issue','return-supplier','adjust'])
+   assert.equal(M.record(s.events,movement('x',type,1,9,{note:'قديم'})).ok,false);
+  assert.equal(M.record(s.events,movement('out','issue',13,9)).ok,false);
+  assert.equal(M.purchase(plan,s.events).ok,false);
+  assert.equal(M.commitOrder(s,plan,{id:'D',at:11,eventId:id}).ok,false);
+  assert.equal(M.request(entry,s.events).text,'');
+  const stale={event:movement('stale','adjust',2,6,{note:'جرد سابق'}),done:false};
+  for(const state of [s,local.materials]){
+   const review=M.review({...state,pending:[stale]},['stale'],true,{at:11,eventId:id});
+   assert.equal(review.ok,false);
+  }
+  for(const actual of [0,8,10,12]){
+   const r=M.recount(s.events,movement('fresh','adjust',actual,12,{note:'إعادة عدّ'}));
+   assert.ok(r.ok,r.error);assert.equal(r.balance.onHand,actual);
+   const fixed={...merged,materials:{events:r.events,docs:[]}};
+   assert.ok(DB.validate(file(fixed)));
+   assert.equal(M.purchase(plan,r.events).ok,true);
+   assert.equal(M.record(r.events,movement('over','issue',actual+1,13)).ok,false);
+   if(actual)assert.ok(M.record(r.events,movement('use','issue',actual,13)).ok);
+   for(const older of [other,local,merged]){
+    const repeated=receiveFile(json(fixed),older);
+    assert.equal(repeated.changed,false);
+    assert.equal(balance(repeated.next.materials).onHand,actual);
+    assert.equal(balance(receiveFile(older,fixed).next.materials).onHand,actual);
+   }
+  }
+ }
+});
+test('independent equal receipts add once each, serial counts share their history, other shelves stay usable',()=>{
+ const a=branch('left',12,2),b=branch('right',12,3);
+ const serial=json(a);
+ serial.materials.events.push(movement('next','adjust',-4,4,{note:'عد لاحق'}));
+ for(const [x,y] of [[a,serial],[serial,a]])assert.equal(balance(receiveFile(x,y).next.materials).onHand,8);
+ const first={events:[delivery],docs:[]},second={events:[{...delivery,id:'another'}],docs:[]};
+ const both=M.mergeState(first,second).state;
+ assert.equal(balance(both).onHand,20);assert.equal(balance(M.mergeState(both,second).state).onHand,20);
+ const s=receiveFile(a,b).next.materials;
+ const arrived=M.record(s.events,movement('later','receive',3,10));
+ assert.ok(arrived.ok);assert.equal(arrived.balance.onHand,null);
+ const fresh=M.recount(arrived.events,movement('count','adjust',15,11,{note:'عد بعد استلام'}));
+ assert.equal(fresh.balance.onHand,15);assert.equal(fresh.balance.received,13);
+ const independent=M.record(s.events,movement('b','receive',16,11,{site:'ب'}));
+ assert.ok(M.record(independent.events,movement('i','issue',16,12,{site:'ب'})).ok);
+ const another=M.recount(s.events,movement('other','adjust',12,13,{note:'عد آخر'}));
+ const fork=M.mergeState({events:fresh.events,docs:[]},{events:another.events,docs:[]}).state;
+ assert.equal(balance(fork).onHand,null);
+});

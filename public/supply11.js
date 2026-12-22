@@ -241,7 +241,7 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
-  const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
+  const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
@@ -252,11 +252,11 @@
    ${batches.map((list,i)=>`<section class="alert"><b>حركات من نسخة ثانية تخالف سجلك</b><p>هالحركات ما دخلت رصيدك. راجع اللي صار فعلًا ثم قرّر.</p>
     ${list.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}<small>${e.type==='settle'?(e.use==='count'?'قرارها: محسوبة':'قرارها: غير محسوبة')+' · ':''}${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}
     <div class="row wrapline">${btn('s11take','خذها من النسخة','check','pale small',i)}${btn('s11keep','خل سجلي مثل ما هو','x','quiet small',i)}</div></section>`).join('')}
-   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>موجود ${E(format(x.onHand))} ${x.unit}</b></div>
+   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>${x.recount?'الرصيد معلّق':'موجود '+E(format(x.onHand))+' '+x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
-    <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust','جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
-   ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
+    <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust',x.recount?'إعادة الجرد':'جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
+   ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])}${e.countHold?' (فرق مستبعد)':e.resolves?' (إعادة عدّ)':''} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
    ${settled.length?`<details><summary>حركات قرّرت عليها · ${settled.length}</summary>${settled.map(({e,use},i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${use==='count'?'محسوبة':'غير محسوبة'} · ${E(when(e.at))}</small>${e.type==='receive'?btn('s11flip',use==='count'?'لا تحسبها':'احسبها','edit','quiet small',i):''}</div>`).join('')}</details>`:''}
    ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(marked(sent))}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
    ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
@@ -286,15 +286,21 @@
   const refs=Object.fromEntries([['','بدون بند محدّد'],...items.map(b=>[b.id,(b.place||'')+' · '+b.title+(type==='return'&&x.items?.[b.id]?' · مصروف '+format(x.items[b.id].used)+' '+x.unit:'')])]);
   const first=waiting[0]?.outstanding,preset=['receive','cancel'].includes(type)&&first?String(first):'';
   const waitingReview=type==='receive'&&Materials.ledger(state.events,siteName).held.some(id=>state.events.find(e=>e.id===id)?.key===x.key);
-  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3>${waitingReview?'<div class="alert">فيه استلام معلّق لنفس المادة. إذا هي نفس الشحنة، ارجع وقرّر عليه بدل ما تسجّلها من جديد.</div>':''}<small>الموجود حسب السجل ${E(format(x.onHand))} ${x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
+  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3>${waitingReview?'<div class="alert">فيه استلام معلّق لنفس المادة. إذا هي نفس الشحنة، ارجع وقرّر عليه بدل ما تسجّلها من جديد.</div>':''}<small>${x.recount?'تعارض جرد · عدّ الموجود الآن ولا تدخل فرق الجرد السابق.':'الموجود حسب السجل '+E(format(x.onHand))+' '+x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
    ${['receive','cancel'].includes(type)&&waiting.length>(type==='cancel'?0:1)?select('s11order','الطلب',orders,waiting[0].id):''}
    ${input('s11qty',(type==='adjust'?'العدد الفعلي بالمخزن':'الكمية')+' ('+x.unit+')',preset,'','inputmode="decimal" dir="ltr" maxlength="16" autocomplete="off"')}
    ${['issue','return'].includes(type)?select('s11ref','لأي بند؟',refs,items.length===1?items[0].id:''):''}
-   ${input('s11note',type==='adjust'?'سبب الفرق':'ملاحظة','',type==='adjust'?'مثلًا انسكب درام':'اختياري','maxlength="300"')}
+   ${input('s11note',type==='adjust'?(x.recount?'ملاحظة إعادة الجرد':'سبب الفرق'):'ملاحظة','',type==='adjust'?'مثلًا انسكب درام':'اختياري','maxlength="300"')}
    ${back('رجوع للمخزن')}</div>`,'حفظ الحركة',async v=>{
    const typed=Q.num(v.s11qty);
    if(!Number.isFinite(typed))return warn('اكتب الكمية بالأرقام.');
    if(Materials.unclear(v.s11qty))return warn(Materials.unclear(v.s11qty));
+   if(type==='adjust'&&x.recount){
+    if(saved()!==state)return warn('تغيّر المخزن. افتح الجرد من جديد.');
+    const r=Materials.recount(state.events,{id:uid(),at:T(),site:siteName,key:x.key,qty:v.s11qty,note:v.s11note});
+    if(!r.ok)return warn(r.error);
+    return save({...state,events:r.events},()=>stock(list,siteName));
+   }
    // A count states what is really there. The difference is what gets logged.
    const diff=type==='adjust'?Q.sum([typed,-x.onHand]).value:typed;
    if(type==='adjust'&&diff===0)return warn('العدد مطابق للسجل، ما يحتاج تسوية.');
