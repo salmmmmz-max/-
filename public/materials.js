@@ -442,7 +442,7 @@
     const r=quantity(line.kind,[q]);
     if(!r.ok||vague(q)){add('invalid',{error:r.error||vague(q)});continue}
     const same=belongs(line,q);
-    now.push(same?q:inPack(line,q));
+    now.push(q);
     if(r.need!==row.need||!same)add('changed',{newNeed:r.need,...(same?{}:{newPack:r.pack})});
    }
    return {line,changes,now};
@@ -472,10 +472,14 @@
   }
   const affected=lines.filter(x=>x.changes.length).map(({line,changes,now})=>{
    const invalid=changes.some(c=>c.type==='invalid');
-   const r=invalid?null:now.length?quantity(line.kind,now,{stock:line.stock,price:line.price}):{need:0,buy:0,packs:line.packs===null?null:0,ordered:0,cost:line.price===null?null:0};
-   return {key:line.key,name:line.name,kind:line.kind,unit:line.unit,pack:line.pack,packLabel:line.packLabel,
-    oldNeed:line.need,newNeed:r?.need??null,oldPacks:line.packs,newPacks:r?.packs??null,oldOrdered:line.ordered,newOrdered:r?.ordered??null,
-    oldCost:line.cost,newCost:r?.cost??null,orderChanged:!r||r.ordered!==line.ordered||changes.some(c=>'newPack' in c),changes};
+   // The new order is counted in the pack bought now. Several sizes at once have no single answer: the need stays, the order is reviewed.
+   const packs=[...new Set(now.map(q=>quantity(line.kind,[q]).pack))],mixed=!invalid&&packs.length>1,moved=packs.length===1&&packs[0]!==line.pack;
+   const prices=[...new Set(now.map(q=>val(own(line.kind,q).price,null)))],price=moved?prices.length===1?prices[0]:null:line.price;
+   const r=invalid?null:now.length?quantity(line.kind,mixed?now.map(q=>inPack(line,q)):now,{stock:line.stock,price}):{need:0,buy:0,packs:line.packs===null?null:0,ordered:0,cost:line.price===null?null:0};
+   const order=mixed?null:r;
+   return {key:line.key,name:line.name,kind:line.kind,unit:line.unit,pack:line.pack,packLabel:line.packLabel,mixed,newPack:packs.length===1?packs[0]:line.pack,
+    oldNeed:line.need,newNeed:r?.need??null,oldPacks:line.packs,newPacks:order?.packs??null,oldOrdered:line.ordered,newOrdered:order?.ordered??null,
+    oldCost:line.cost,newCost:order?.cost??null,orderChanged:!order||moved||order.ordered!==line.ordered,changes};
   });
   return {id:doc.id,version:doc.version,site:doc.site,affected:!!affected.length,orderChanged:affected.some(x=>x.orderChanged),lines:affected,uncovered};
  }
