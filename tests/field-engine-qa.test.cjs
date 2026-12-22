@@ -369,6 +369,63 @@ test('C19 «1,250» is asked again before it moves stock or an order, plain numb
  const old=plan([entry(1,{kind:'length',name:'أنبوب',rows:[{l:'1,250'}]}),entry(2,{kind:'length',name:'كيبل',rows:[{l:'20'}]})]);
  assert.deepEqual([...old.lines.map(x=>x.name)],['كيبل']);assert.equal(old.issues.length,1);assert.match(old.issues[0].reason,/1250/);
 });
+// The next five came from the owner's separate review session, reproduced here before the fix.
+const wall=(id,l,extra)=>entry(id,{kind:'paint',name:'A',rows:[{l,w:1}],coats:2,coverage:5,pack:16,...extra});
+const approve=(p,quantities={},state=null,note='تعديل')=>{let n=0;const r=M.commitOrder(state,p,{id:'D',at:(state?.docs[0]?.at||4)+1,note,quantities,eventId:()=>'o'+(state?.events.length||0)+'-'+(++n)});assert.equal(r.ok,true,r.error);return r};
+test('C20 a need that never ends in decimals does not break the reopened order or the store request',()=>{
+ const one=[wall(1,10,{coats:1,coverage:3})],first=approve(plan(one)),again=M.purchase(plan(one),first.state.events);
+ assert.deepEqual([again.ok,again.lines[0].qty,again.lines[0].surplus],[true,0,12.666667]);
+ assert.match(M.request(one[0],first.state.events).text,/3\.34 لتر/);
+ // Any wall, coverage, stock and mix: reopened after approval, then with a longer wall.
+ let endless=0;
+ for(let i=0;i<400;i++){
+  const extra={coats:1+i%3,coverage:3+i%10,pack:[1,4,16,18.9][i%4],waste:i%7,thinner:i%2?1+i%3:0,thinnerPer:7+i%5,thinnerPack:[1,4,20][i%3]},list=[wall(1,5+i*.37,extra)],a=approve(plan(list));
+  if(String(plan(list).lines[0].r.need).length>15)endless++;
+  const same=M.purchase(plan(list),a.state.events);assert.equal(same.asked,0,JSON.stringify(extra));
+  const more=[wall(1,40+i*.71,extra)],b=M.purchase(plan(more),a.state.events);assert.equal(b.ok,true);
+  for(const x of b.lines)if(x.qty)assert.ok(Number.isInteger(x.packs)&&x.surplus>=0&&x.surplus<x.pack+1e-6,JSON.stringify(x));
+  M.request(more[0],a.state.events);assert.ok(csv(plan(more),false,'',a.state.events));
+  assert.equal(M.purchase(plan(more),approve(plan(more),{},a.state).state.events).asked,0);
+ }
+ assert.ok(endless>50,String(endless));
+});
+test('C21 boxes of 1.44 m² stay boxes with their price in the additional order',()=>{
+ for(let old=1;old<=30;old++)for(const more of [3,7,11]){
+  const tile=l=>[entry(1,{kind:'tile',name:'بلاط',rows:[{l,w:1}],pack:1.44,price:50})],a=approve(plan(tile(old))),p=plan(tile(old+more)),x=M.purchase(p,a.state.events).lines[0];
+  const boxes=Math.ceil((old+more)/1.44-1e-9)-Math.ceil(old/1.44-1e-9);
+  assert.deepEqual([x.packs,x.cost],[boxes,boxes*50],old+'+'+more);
+  assert.ok(M.supplierText('أ',[x],p.lines.map(y=>({key:y.material,pack:y.r.pack,packLabel:y.r.packLabel,packs:y.r.packs}))).includes(boxes+' كرتون × 1.44 م²'));
+ }
+});
+test('C22 one paint in two pack sizes keeps both counts in the approved text',()=>{
+ const list=[wall(1,20,{pack:4}),wall(2,80)],a=approve(plan(list)),k=M.key('paint','A');
+ assert.match(M.orderedText(a.doc,a.state.events),/2 درام × 4 لتر \+ 2 درام × 16 لتر/);
+ // The person asked for another total: no invented split.
+ assert.match(M.orderedText(...Object.values((({doc,state})=>({doc,e:state.events}))(approve(plan(list),{[k]:'44'})))),/A — 44 لتر/);
+});
+test('C23 a renamed site keeps its approved order, stock and waiting movements',()=>{
+ const list=[wall(1,50)],a=approve(plan(list)),state={...a.state,pending:[{event:move('w',3,'receive',4),ref:'',done:false}]};
+ const next=M.renameSite(state,'أ','ب'),there=list.map(b=>({...b,site:'ب'}));
+ assert.equal(M.valid(next),true);assert.equal(M.purchase(plan(there,'ب'),next.events).asked,0);
+ assert.equal(M.current(next.docs,'ب').id,'D');assert.equal(M.current(next.docs,'أ'),null);assert.equal(next.pending[0].event.site,'ب');
+ assert.equal(state.events[0].site,'أ');assert.equal(M.renameSite(undefined,'أ','ب'),undefined);
+});
+test('C24 what the person left out, and what the log cannot match, is said and not guessed',()=>{
+ const list=[wall(1,50),entry(2,{kind:'length',name:'أنبوب',rows:[{l:9}]})],g=plan(list).groups.find(x=>x.name==='أنبوب');
+ const a=approve(plan(list,'أ',{review:{[g.key]:{mode:'skip'}}}));
+ assert.deepEqual(plan(list).groups.map(x=>[x.name,x.rows.map(y=>M.leftOut(a.doc,x.kind,y))]).sort(),[['A',[false]],['أنبوب',[true]]]);
+ assert.equal(M.leftOut(null,'paint',g.rows[0]),false);
+ // Received, used, never logged: named once the item is finished, silent after an issue or a count to zero.
+ const add=(l,e)=>{const r=M.record(l,e);assert.equal(r.ok,true,r.error);return r.events};
+ const got=add(a.state.events,move('r',20,'receive',32)),done=[{...list[0],state:'accepted'},list[1]];
+ assert.deepEqual(M.unlogged(a.doc,list,got),[]);assert.deepEqual(M.unlogged(a.doc,done,got).map(x=>x.id),[1]);
+ assert.deepEqual(M.unlogged(a.doc,done,add(got,move('c',21,'adjust',-32,{note:'جرد'}))),[]);
+ // Issued with no item, and issued before the item moved to this site.
+ assert.equal(M.purchase(plan([wall(1,100)]),add(got,move('i',21,'issue',20))).lines[0].loose,20);
+ const used=add(got,move('i',21,'issue',20,{ref:'1'}));
+ assert.deepEqual(M.issuedElsewhere([{...wall('1',50),site:'ب'}],used,'ب').map(x=>[x.qty,x.site]),[[20,'أ']]);
+ assert.deepEqual(M.issuedElsewhere([wall('1',50)],used,'أ'),[]);
+});
 test('a store with 3000 movements still answers quickly, and key checks stay strict',()=>{
  const T=1797890400000,keys=Array.from({length:20},(_,i)=>M.key('paint','صبغ '+i));
  const events=Array.from({length:3000},(_,i)=>({id:'v'+i,at:T+i,site:'أ',key:keys[i%20],type:i%3===2?'issue':'receive',qty:2}));

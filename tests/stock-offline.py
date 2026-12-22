@@ -85,4 +85,14 @@ with helpers["sync_playwright"]() as pw:
     assert page.evaluate("book().materials")==state
     assert page.evaluate("Materials.ledger(book().materials.events,'أ').materials[Materials.key('paint','A')].onHand")==6
     print('Approved 16, received 10, issued 6, returned 2, 6 on hand after replay')
+    page.locator('[data-a=nav][data-v=site]').first.click()
+    click(page,'rename')
+    page.locator('#form [name=site]').fill('ب')
+    submit(page)
+    page.wait_for_function("all()[0].site==='ب'")
+    page.reload()
+    page.wait_for_function("book().materials?.docs?.[0].site==='ب'")
+    assert page.evaluate("Materials.ledger(book().materials.events,'ب').materials[Materials.key('paint','A')].onHand")==6
+    assert page.evaluate("book().materials.events.every(e=>e.site==='ب')")
+    print('Renamed site retains the order and 6 L after reload')
     browser.close()

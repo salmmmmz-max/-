@@ -147,6 +147,9 @@
  const inward={receive:1,return:1,issue:-1,'return-supplier':-1,adjust:1,order:0,cancel:0,settle:0};
  const sum=list=>{const r=Q.sum(list);if(!r.ok)throw new RangeError(r.error);return r.value};
  const minus=(a,b)=>sum([a,-b]);
+ // A need such as 10/3 L never ends in decimals. Movements stay exact, figures worked out from a need are shown to 6.
+ const near=list=>Math.round(list.reduce((a,b)=>a+b,0)*1e6)/1e6;
+ const wholePacks=(qty,pack)=>{const n=Math.round(qty/pack);return near([n*pack])===near([qty])?n:null};
  const fields=['id','at','site','key','type','qty','ref','order','note','use'];
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''));
  function readEvent(e){
@@ -364,7 +367,7 @@
    const stock=sum([...credit,Math.max(0,b.onHand),b.outstanding]);
    const r=open.length?quantity(kind,open,{stock}):null;
    if(r&&!r.ok)return fail(r.error);
-   out.push({key:k,kind,name:list[0].name,unit:units[kind],need:need.need,used,onHand:b.onHand,onOrder:b.outstanding,
+   out.push({key:k,kind,name:list[0].name,unit:units[kind],need:need.need,used,onHand:b.onHand,onOrder:b.outstanding,loose:Math.max(0,b.items['']?.used??0),ordered:r?r.ordered:0,
     toBuy:r?r.buy:0,packs:packs.length>1?null:r?r.packs:packs[0]===null?null:0,pack:packs.length>1?null:packs[0],over});
   }
   return {ok:true,error:'',site:p.site,lines:out};
@@ -534,7 +537,7 @@
   if(!l.ok||!left.ok)return l.ok?left:l;
   return {ok:true,error:'',lines:left.lines.map(x=>{
    const known=!!l.materials[x.key],mine=p.lines.filter(q=>q.material===x.key),typed=known?0:sum(mine.map(q=>q.r.stock));
-   const qty=!known?sum(mine.map(q=>q.r.ordered)):x.toBuy===0?0:mine.length>1&&new Set(mine.map(q=>q.r.pack)).size>1?null:x.packs===null?(x.kind==='count'?Math.ceil(x.toBuy):x.toBuy):Q.num(x.packs)*x.pack;
+   const qty=!known?sum(mine.map(q=>q.r.ordered)):x.toBuy===0?0:mine.length>1&&new Set(mine.map(q=>q.r.pack)).size>1?null:x.packs===null?(x.kind==='count'?Math.ceil(x.toBuy):x.toBuy):x.ordered;
    return {...x,known,typed,qty};
   })};
  }
@@ -545,10 +548,10 @@
   const lines=offer.lines.map(x=>{
    const mine=p.lines.filter(q=>q.material===x.key),one=f=>{const v=[...new Set(mine.map(f))];return v.length===1?v[0]:null};
    const pack=one(q=>q.r.pack),price=one(q=>q.price),onHand=x.known?x.onHand:x.typed;
-   const packs=pack===null||x.qty===null?null:Number.isInteger(x.qty/pack)?x.qty/pack:null,units=pack===null?x.qty:packs;
+   const packs=pack===null||x.qty===null?null:wholePacks(x.qty,pack),units=pack===null?x.qty:packs;
    return {...x,onHand,pack,packs,packLabel:pack===null?'':one(q=>q.r.packLabel)||'',price,
     cost:x.qty===0?0:price===null||units===null?null:Math.round(units*price*1e6)/1e6,
-    surplus:x.qty===null?null:Math.max(0,sum([x.used,onHand,x.onOrder,x.qty,-x.need])),source:[...new Set(mine.flatMap(q=>q.rows.map(r=>r.source)))].join(' | ')};
+    surplus:x.qty===null?null:Math.max(0,near([x.used,onHand,x.onOrder,x.qty,-x.need])),source:[...new Set(mine.flatMap(q=>q.rows.map(r=>r.source)))].join(' | ')};
   });
   const asked=lines.filter(x=>x.qty!==0),priced=asked.filter(x=>x.cost!==null);
   return {ok:true,error:'',lines,asked:asked.length,priced:priced.length,total:priced.length?Math.round(priced.reduce((s,x)=>s+x.cost,0)*1e6)/1e6:null};
@@ -573,14 +576,49 @@
   }
   return {ok:true,error:'',doc:made.doc,state:{...s,events,docs:[...s.docs.filter(d=>d!==old),made.doc]}};
  }
- // Text for the supplier: quantities asked for now, no prices, places or stock. lines: [{key,name,qty}].
+ // A new site name belongs to its orders and stock too, or everything would be asked for again.
+ function renameSite(state,from,to){
+  if(!state)return state;
+  const move=x=>x.site===from?{...x,site:to}:x;
+  return {...state,events:state.events.map(move),docs:state.docs.map(d=>d.site===from?{...move(d),history:d.history.map(move)}:d),
+   ...(state.pending?{pending:state.pending.map(p=>({...p,event:move(p.event)}))}:{})};
+ }
+ // Left out of the approved order on purpose, so a reopened order starts without it.
+ function leftOut(doc,kind,x){
+  return !!doc&&doc.excluded.some(e=>e.kind===kind&&e.id===x.id&&(meaning(e.q)===meaning(x.q)||e.index===x.index&&key(e.q.kind,e.q.name)===key(x.q.kind,x.q.name)));
+ }
+ // Finished items of the approved order with nothing issued to them, while the log still shows that material on the shelf.
+ function unlogged(doc,entries,events){
+  const l=ledger(events,doc.site),out=[];
+  if(!l.ok)return out;
+  for(const b of entries)if(b.site===doc.site&&!b.trashed&&['submitted','accepted'].includes(b.state))
+   for(const line of doc.lines){
+    const m=l.materials[line.key];
+    if(m?.onHand>0&&!(m.items[b.id]?.used>0)&&line.rows.some(x=>x.id===b.id)&&!out.some(x=>x.id===b.id&&x.key===line.key))out.push({id:b.id,source:ref(b),key:line.key,name:line.name});
+   }
+  return out;
+ }
+ // Items that got material while they were listed under another site.
+ function issuedElsewhere(entries,events,site){
+  const out=[];
+  for(const other of new Set(events.filter(e=>e.site!==site).map(e=>e.site))){
+   const l=ledger(events,other);
+   for(const x of Object.values(l.materials))for(const b of entries)
+    if(b.site===site&&!b.trashed&&['open','assigned'].includes(b.state)&&x.items[b.id]?.used>0)out.push({id:b.id,source:ref(b),name:x.name,unit:x.unit,qty:x.items[b.id].used,site:other});
+  }
+  return out;
+ }
+ // Text for the supplier: quantities asked for now, no prices, places or stock. lines: [{key,name,qty}], packs: [{key,pack,packLabel,packs}].
  function supplierText(site,lines,packs,date=''){
   const asked=lines.filter(x=>x.qty>0);
   if(!asked.length)return '';
   return ['طلب مواد · '+clean(site)+(date?' · '+date:''),...asked.map((x,i)=>{
-   const {kind}=parseKey(x.key),size=[...new Set(packs.filter(p=>p.key===x.key).map(p=>JSON.stringify([p.pack,p.packLabel])))].map(v=>JSON.parse(v)),[pack,label]=size.length===1?size[0]:[];
-   const whole=pack&&Number.isInteger(x.qty/pack)?x.qty/pack:0;
-   return (i+1)+'. '+x.name+' — '+(whole?whole+' '+label+' × '+Q.fmt(pack)+' '+units[kind]:Q.fmt(x.qty)+' '+units[kind]);
+   const {kind}=parseKey(x.key),unit=units[kind],mine=packs.filter(p=>p.key===x.key),of=(n,p)=>n+' '+p.packLabel+' × '+Q.fmt(p.pack)+' '+unit;
+   const same=mine.length&&mine.every(p=>p.pack===mine[0].pack&&p.packLabel===mine[0].packLabel),whole=same&&mine[0].pack?wholePacks(x.qty,mine[0].pack):null;
+   // Two pack sizes of one product keep their own counts, as long as they still add up to what is asked.
+   const parts=!same&&mine.every(p=>p.pack&&p.packs>0)&&near(mine.map(p=>p.packs*p.pack))===near([x.qty])?mine:null;
+   const sizes=parts&&[...new Set(parts.map(p=>p.pack))].map(v=>of(parts.reduce((n,p)=>n+(p.pack===v?p.packs:0),0),parts.find(p=>p.pack===v)));
+   return (i+1)+'. '+x.name+' — '+(whole?of(whole,mine[0]):sizes?.length?sizes.join(' + '):Q.fmt(x.qty)+' '+unit);
   }),'يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // What the latest version of an approved document actually ordered.
@@ -601,7 +639,7 @@
    const {kind,name}=parseKey(k),r=quantity(kind,kind==='thinner'?qs:qs.map(q=>({...q,pack:qs[0].pack}))),stock=l.ok&&l.materials[k];
    const done=Math.max(0,stock?.items?.[b.id]?.used??0);
    if(!r.ok)return null;
-   const need=Math.max(0,minus(r.need,done)),short=stock?Math.max(0,minus(need,Math.max(0,stock.onHand))):null;
+   const need=Math.max(0,near([r.need,-done])),short=stock?Math.max(0,near([need,-Math.max(0,stock.onHand)])):null;
    return {key:k,kind,name,unit:units[kind],need,issued:done,onHand:stock?stock.onHand:null,short};
   }).filter(x=>x&&x.need>0);
   if(!lines.length)return {lines,text:''};
@@ -610,5 +648,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request});
+ globalThis.Materials=Object.freeze({units,types,unclear,key,parseKey,collect,resolve,plan,record,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,unlogged,issuedElsewhere});
 })();

@@ -165,6 +165,7 @@ function editSite(prev=''){
   if(prev&&Quick11.sameDraft(prev))return warn('فيه مسوّدة جولة على هالموقع. كمّلها أو غيّر موقعها قبل تعديل الاسم.');
   const sites=prev?book().sites.map(s=>s===prev?v.site:s):[v.site,...book().sites];
   const changes={sites,entries:book().entries.map(b=>b.site===prev?{...b,site:v.site}:b)};
+  if(prev&&book().materials)changes.materials=Materials.renameSite(book().materials,prev,v.site);
   if(prev&&!activeDemo&&draft&&norm(draft.site)===norm(prev)){
    const updated={...draft,site:v.site},next={...real,...changes,rev:real.rev+1};
    await DB.put(next,real,false,updated);real=next;draft=updated;
