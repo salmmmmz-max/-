@@ -160,9 +160,13 @@ const DB=(()=>{
     if(latest!==b.updated)b={...b,updated:latest};
    }
    if(b.state!=='accepted'||!b.hidden||!b.covered||Flow.proofValid(b))return b;
-   if(Flow.methods.includes(b.alt)&&b.reference?.trim?.()&&b.retestResult?.trim?.()&&
+   // Older backups lack the source zone. If Qatar and this device disagree,
+   // preserve the evidence and require confirmation instead of guessing a day.
+   const ambiguous=b.retestZone===undefined&&
+    Flow.validRetest(b.retestDate,b.submitted,b.closed)!==Flow.validRetest(b.retestDate,b.submitted,b.closed,'Asia/Qatar');
+   if(!ambiguous&&Flow.methods.includes(b.alt)&&b.reference?.trim?.()&&b.retestResult?.trim?.()&&
        Flow.validRetest(b.retestDate,b.submitted,b.closed,b.retestZone))return b;
-   const text='استلام سابق يحتاج مراجعة · تحقق بديل ناقص أو تاريخه غير صالح';
+   const text=ambiguous?'استلام سابق يحتاج مراجعة · أكّد تاريخ التحقق الأصلي لاختلاف التوقيت':'استلام سابق يحتاج مراجعة · تحقق بديل ناقص أو تاريخه غير صالح';
    const event={at:b.updated,text,previousClose:b.closed,method:b.alt,reference:b.reference,
     retestDate:b.retestDate,retestResult:b.retestResult};
    return {...b,state:'submitted',closed:0,history:[...b.history,event]};
