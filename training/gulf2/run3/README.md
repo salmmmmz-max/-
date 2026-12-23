@@ -2,7 +2,9 @@
 
 **Status: a frozen candidate. Not for the app.** The app keeps `public/vision/field10.json`, byte for byte.
 
-Runs 1 and 2 each had a locked test, and each test was read once. A read test cannot judge a second model, so run 3 trains on both sides of both runs: 1,066 regions from 800 independent groups. The method is that of run 2. `plan.json` has the settings and was pushed before the training (commit 8cf9ae3).
+> 23 December, 03:27 UTC: QA found that four known sites were on several folds. The folds now join every named site (`sites.json`, `folds3.py`), and the cross-validation is running again. The table below is from the first folds.
+
+Runs 1 and 2 each had a locked test, and each test was read once. A read test cannot judge a second model, so run 3 trains on both sides of both runs: 1,066 regions from 787 groups. The method is that of run 2. `plan.json` has the settings and was pushed before the training (commit 8cf9ae3).
 
 ## What the training showed, on the train side only
 

@@ -5,13 +5,17 @@ The work folder holds views.json, views.f32 and train.jsonl for the regions of b
 New against run 2: the training margin can also cover the guard classes, and the weight of crack regions is a setting."""
 import collections, datetime, json, os, platform, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'run2')); sys.dont_write_bytecode = True
-import train2 as T2
+import train2 as T2, folds3
 from multiprocessing import Pool
 import numpy as np, scipy
 from scipy.optimize import minimize
 L, T, FOLDS, ROWS, TRAIN_ROWS, say, sha = T2.L, T2.T, T2.FOLDS, T2.ROWS, T2.TRAIN_ROWS, T2.say, T2.sha
 
 class Data(T2.Data):
+    def join(s, sites):
+        """Photos of one named site, whoever took them, become one group."""
+        photo = {r: s.rows[r]['photo'] for r in s.rids}; g = folds3.join_sites({photo[r]: s.group[r] for r in s.rids}, sites); s.group = {r: g[photo[r]] for r in s.rids}
+    def folds(s, seed): return folds3.folds(s.rids, s.group, dict(zip(s.rids, s.family)), seed)
     def fit(s, use, margin, guard, crack, lam, control):
         X, fam, w = s.X[use], s.fam[use], s.w[use] * np.where(s.fam[use] == 'crack', crack / 1.5, 1); mu, sd = X.mean(0), X.std(0) + 1e-3 * X.std() + 1e-6; Z = np.hstack([(X - mu) / sd, np.ones((len(X), 1))]); w = w / w.sum(); d = Z.shape[1]
         A = np.array([[k in ROWS.get(f, [f]) for k in s.labels] for f in fam]); base = T * (X @ s.W0.T + s.b0)
@@ -38,8 +42,8 @@ def main(work, pub):
     T2.LOG[0] = open(os.path.join(HERE, 'experiment.log'), 'a'); plan = json.load(open(os.path.join(HERE, 'plan.json'))); lock = json.load(open(os.path.join(L.HERE, 'split.json'))); t0 = time.time()
     say('--- run 3,', datetime.datetime.now(datetime.timezone.utc).date(), 'python', platform.python_version(), 'numpy', np.__version__, 'scipy', scipy.__version__, platform.machine())
     assert lock['files'] == L.files(), 'a locked file of run 2 has changed'
-    for n, p in [('plan.json', HERE), ('train3.py', HERE), ('train2.py', L.HERE), ('split.json', L.HERE), ('views.json', work), ('views.f32', work), ('train.jsonl', work), ('field10.json', os.path.join(pub, 'vision'))]: say('sha256', n, sha(os.path.join(p, n)))
-    s = Data(work, pub, {r: 'train' for r, v in lock['regions'].items() if v != 'off'}); say('regions already read:', len(s.rids), 'views', len(s.X), 'groups', len(set(s.group.values())), dict(collections.Counter(s.family)))
+    for n, p in [('plan.json', HERE), ('sites.json', HERE), ('train3.py', HERE), ('folds3.py', HERE), ('train2.py', L.HERE), ('split.json', L.HERE), ('views.json', work), ('views.f32', work), ('train.jsonl', work), ('field10.json', os.path.join(pub, 'vision'))]: say('sha256', n, sha(os.path.join(p, n)))
+    s = Data(work, pub, {r: 'train' for r, v in lock['regions'].items() if v != 'off'}); before = len(set(s.group.values())); s.join(json.load(open(os.path.join(HERE, 'sites.json')))['sites']); say('regions already read:', len(s.rids), 'views', len(s.X), 'groups', before, 'after the named sites are joined', len(set(s.group.values())), dict(collections.Counter(s.family)))
     size = {f: v[0] for f, v in lock['counts_regions_groups']['test']['all'].items()}; t = plan['tuning']; g, seeds, c = t['grid'], t['fold_seeds'], t['control_margin']
     grid = {f'margin {m:g} guard {q:g} crack {k:g} lambda {l:g}': (m, q, k, l, c) for m in g['margin'] for q in g['guard_margin'] for k in g['crack_weight'] for l in g['lambda']}; say(len(grid), 'settings,', len(seeds), 'fold seeds,', FOLDS, 'folds each')
     old, runs = cross(s, grid, seeds); say('fitted', len(grid) * len(seeds) * FOLDS, 'heads in', round(time.time() - t0), 's'); base, res = T2.judge(s, old, runs, size)
