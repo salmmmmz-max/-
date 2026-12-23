@@ -50,7 +50,7 @@ class Report(unittest.TestCase):
             W['new']['bytes'] = size; change(A, W); return report.score(rows, lock, A, W)['gate']['candidate passes']
         for ms, size, ok in [(100, 1000, True), (104, 1009, True), (104.9, 1009, True), (105, 1000, False), (100, 1010, False), (106, 1000, False), (100, 1011, False), (90, 900, True)]: self.assertIs(passes(ms, size), ok, (ms, size))
         for name, change in {'no weights': lambda A, W: W.clear(), 'no new weights': lambda A, W: W.pop('new'), 'no old weights': lambda A, W: W.pop('old'), 'no size': lambda A, W: W['new'].pop('bytes'), 'size 0': lambda A, W: W['old'].update(bytes=0),
-                             'one time missing': lambda A, W: A['r3']['new'].pop('ms'), 'old time missing': lambda A, W: A['r3']['old'].pop('ms'), 'no new time': lambda A, W: [a['new'].pop('ms') for a in A.values()]}.items(): self.assertIs(passes(100, 1000, change), False, name)
+                             'one time missing': lambda A, W: A['r3']['new'].pop('ms'), 'old time missing': lambda A, W: A['r3']['old'].pop('ms'), 'old time endless': lambda A, W: [a['old'].update(ms=float('inf')) for a in A.values()], 'no new time': lambda A, W: [a['new'].pop('ms') for a in A.values()]}.items(): self.assertIs(passes(100, 1000, change), False, name)
         rows, lock, A, _ = world(('sound', 'Kuwait', 'unsure', 'unsure'), ('sound', 'Qatar', 'crack', 'unsure'), *PEEL, *STEADY); D = report.score(rows, lock, A); self.assertFalse(D['gate']['candidate passes']); report.markdown(D)
 
 class Store(unittest.TestCase):
@@ -87,6 +87,24 @@ class Store(unittest.TestCase):
         for lines in [good + [good[1]], good[:1] + [good[1].replace('crack', 'unsure')] + good[1:], good[:-1], good[1:], []]:
             open(self.path('answers.jsonl'), 'w').write(''.join(lines))
             for a in ([], ['--check']): self.assertNotEqual(self.call(*a).returncode, 0); self.assertEqual(open(self.path('test.json')).read(), page)
+    def test_an_answer_the_app_cannot_give_is_refused(self):
+        """QA's case: "crack " with a space at the end, or spaces only, was not a known defect name, so it counted as right on the sound Kuwait wall."""
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0); self.assertEqual(self.call().returncode, 0); good = self.kept().decode(); page = open(self.path('test.json')).read(); self.assertFalse(json.loads(page)['gate']['candidate passes'])
+        for tag in ['crack ', ' crack', '   ', '', 'Crack', 'crack\n', 'crаck', 'crack\u200b', 'cracks', 'sound', 'error', None, 3, ['crack']]:
+            bad = [{**self.run['new'][0], 'tag': tag}] + self.run['new'][1:]; self.assertIn('r0', self.refused(self.run['old'], bad)); self.assertIn('r0', self.refused(bad, self.run['new']))
+            open(self.path('answers.jsonl'), 'w').write(good.replace('"new": {"tag": "crack"', '"new": {"tag": ' + json.dumps(tag), 1)); self.assertNotEqual(self.kept().decode(), good)
+            for a in ([], ['--check']): self.assertNotEqual(self.call(*a).returncode, 0, tag); self.assertEqual(open(self.path('test.json')).read(), page)
+            open(self.path('answers.jsonl'), 'w').write(good)
+    def test_every_answer_of_the_app_is_accepted(self):
+        """Materials, fixtures and the three ways to hold back are true answers of the app. The list is the app's own."""
+        app = os.path.join(report.HERE, '../../../public/vision/field-v3.json'); self.assertEqual(set(report.TAGS), set(json.load(open(app, encoding='utf-8'))['labels']) | {'unsure', 'conflict', 'retake'})
+        for tag in sorted(report.TAGS): r = self.store(self.run['old'], [{**self.run['new'][0], 'tag': tag}] + self.run['new'][1:]); self.assertEqual(r.returncode, 0, (tag, r.stderr)); self.assertEqual(self.call().returncode, 0, tag); self.assertEqual(self.call('--check').returncode, 0, tag)
+    def test_a_changed_region_list_is_not_scored(self):
+        """The same mistake one file further: a repeated region row, or a class, country or source that nobody knows."""
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0); self.assertEqual(self.call().returncode, 0); rows = [json.loads(l) for l in open(self.path('regions.jsonl'))]; page = open(self.path('test.json')).read()
+        for name, bad in {'repeated': rows + [{**rows[0], 'country': 'Qatar'}], 'missing': rows[1:], 'class': [{**rows[0], 'family': 'sound '}] + rows[1:], 'country': [{**rows[0], 'country': 'Kuwait '}] + rows[1:], 'no country': [{**rows[0], 'country': ''}] + rows[1:], 'source': [{**rows[0], 'found': 'word'}] + rows[1:]}.items():
+            self.write('regions.jsonl', bad)
+            for a in ([], ['--check']): r = self.call(*a); self.assertNotEqual(r.returncode, 0, name); self.assertIn('r0', r.stderr, name); self.assertEqual(open(self.path('test.json')).read(), page)
 
 class Sources(unittest.TestCase):
     def one(self, family, found): return check_split.sources([{'rid': 'x', 'family': family, 'found': found}])

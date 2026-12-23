@@ -7,28 +7,38 @@ Percentages appear only for cells with 20 or more regions from 8 or more groups.
 
 On a sound region every answer without a defect name is right, "unsure" included. That is the locked definition in rule.json.
 How often the app abstained is counted apart, for every class.
-Every locked region needs exactly one answer from each side. A repeated, missing or extra one stops the script, and the stored file stays as it was."""
+Every locked region needs exactly one answer from each side. A repeated, missing or extra one stops the script, and the stored file stays as it was.
+An answer must be one of the names in TAGS, letter for letter. Anything else, a space at the end included, stops the script too."""
 import collections, hashlib, json, os, statistics, sys, tempfile
 from math import comb
 HERE = os.path.dirname(os.path.abspath(__file__)); RULE = json.load(open(os.path.join(HERE, 'rule.json')))
 HIT = RULE['test']['strict_hit']; ABSTAIN = RULE['test']['abstain']; LEN = {**HIT, 'peel': ['peel', 'spall'], 'spall': ['spall', 'peel']}
 DEFECTS = {t for v in HIT.values() for t in v} | {'honeycomb'}; MAIN = ['peel', 'crack', 'damp', 'spall', 'sound']; ORDER = MAIN + [k for k in HIT if k not in MAIN]
-MIN = RULE['accuracy_percentage_only_if']; RUNS = ('old', 'new')
+MIN = RULE['accuracy_percentage_only_if']; RUNS = ('old', 'new'); LANDS = (None, 'Qatar', 'Kuwait', 'Bahrain', 'United Arab Emirates', 'Oman', 'Saudi Arabia')
+# Every name the app can answer: the labels of public/vision/field-v3.json, and the three ways to hold back. test_rules.py compares the list with the app's file.
+TAGS = frozenset('asphalt brokenTile burn ceiling corrosion crack door drain duct efflorescence excavation fire formwork glass gypsum honeycomb hvac masonry mold other panel paver peel pipe plan pond pump rebar roof sanitary scaffold socket spall stain tank tile unrelated window'.split() + ABSTAIN)
 FOUND = {'words': 'by words, no model', 'country': 'Gulf, ranked by a CLIP search', 'clip': 'by a CLIP search'}
 
 def right(f, tag, hit=HIT): return tag not in DEFECTS if f == 'sound' else tag in hit[f]
 def wrong(f, tag, hit=HIT): return tag in DEFECTS and not right(f, tag, hit)
-def measured(x): return type(x) in (int, float) and x > 0
+def measured(x): return type(x) in (int, float) and 0 < x < float('inf')
 def below(new, old, percent): return measured(new) and measured(old) and 100 * new < (100 + percent) * old       # "less than": the limit itself does not pass, a missing measure does not pass
 def mcnemar(b, c): n = b + c; return 1. if not n else min(1., 2 * sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
 
 def locked(lock, side='test'): return sorted(r for r, s in lock['regions'].items() if s == side)
-def table_of(rows, ids, name, runs=()):
-    """rid -> row, with exactly one row for every locked region. Otherwise ValueError."""
-    seen = collections.Counter(r.get('rid') for r in rows); bad = {'repeated': [r for r, n in seen.items() if n > 1], 'missing': set(ids) - set(seen), 'not in the lock': set(seen) - set(ids)}
-    bad['without an answer'] = [r.get('rid') for r in rows if not all(isinstance(x, dict) and isinstance(x.get('tag'), str) and x['tag'] for x in ([r.get(n) for n in runs] if runs else [r]))]
+def stop_if(bad, name):
     if any(bad.values()): raise ValueError(f'{name}: ' + '; '.join(f"{len(v)} {k} ({', '.join(sorted(map(str, v))[:5])})" for k, v in bad.items() if v))
+def table_of(rows, ids, name, runs=()):
+    """rid -> row, with exactly one row for every locked region and only names the app can answer. Otherwise ValueError."""
+    seen = collections.Counter(r.get('rid') for r in rows); known = lambda x: isinstance(x, dict) and isinstance(x.get('tag'), str) and x['tag'] in TAGS
+    stop_if({'repeated': [r for r, n in seen.items() if n > 1], 'missing': set(ids) - set(seen), 'not in the lock': set(seen) - set(ids),
+             'with no answer the app can give': [r.get('rid') for r in rows if not all(map(known, [r.get(n) for n in runs] if runs else [r]))]}, name)
     return {r['rid']: r for r in rows}
+def regions_of(rows, ids, name):
+    """rid -> region. Each locked region is there once, with a class, a country and a source that the tables know. Otherwise ValueError."""
+    seen = collections.Counter(r.get('rid') for r in rows); R = {r.get('rid'): r for r in rows}; mine = [R[i] for i in ids if i in R]; odd = lambda k, names: [r['rid'] for r in mine if r.get(k) not in names]
+    stop_if({'repeated': [r for r, n in seen.items() if n > 1], 'missing': set(ids) - set(seen), 'with an unknown class': odd('family', ORDER), 'with an unknown country': odd('country', LANDS), 'with an unknown source': odd('found', FOUND)}, name)
+    return R
 
 def score(rows, lock, answers, weights=None, side='test'):
     """rows: rid -> region, lock: split.json, answers: rid -> {'old': {...}, 'new': {...}}. Returns every table and the gate."""
@@ -101,7 +111,7 @@ def read_answers(path, lock):
     if 'weights' not in head: raise ValueError(f'{path}: the first line does not name the weights')
     return head, table_of(A, locked(lock), path, RUNS)
 def build():
-    lock = lock_file(); head, A = read_answers(os.path.join(HERE, 'answers.jsonl'), lock); return score({r['rid']: r for r in load('regions.jsonl')}, lock, A, head['weights'])
+    lock = lock_file(); head, A = read_answers(os.path.join(HERE, 'answers.jsonl'), lock); return score(regions_of(load('regions.jsonl'), locked(lock), 'regions.jsonl'), lock, A, head['weights'])
 def page(D): return open(os.path.join(HERE, 'TEST.head.md'), encoding='utf-8').read() + markdown(D)
 def store(answers, weights):
     """Checks both runs against the lock, writes a temporary file, reads it back, and only then replaces answers.jsonl."""
