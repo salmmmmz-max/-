@@ -363,7 +363,7 @@ const Scan=(()=>{
     }else fileLink(file,file.name);
    }
   }
-  return {action,draw,analyse,clear,merged,destroy:()=>{token++;feature=null;window.removeEventListener('resize',position)}};
+  return {action,draw,analyse,clear,merged,cancel:()=>{token++},destroy:()=>{token++;feature=null;window.removeEventListener('resize',position)}};
  }
  return {suggested,mount,summary,advice,explain:explains,catalog,refs};
 })();

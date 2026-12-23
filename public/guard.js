@@ -150,7 +150,7 @@
   if(risk>=2)return 3-risk;
   if(b.hidden&&b.state!=='open'&&!b.covered&&(!Flow.proofValid(b)||b.state==='submitted'&&b.coverState!=='visible'))return 2;
   if(risk===1||b.hidden&&b.covered&&!Flow.proofValid(b))return 3;
-  if(b.due&&b.due<today)return 4;
+  if(b.due&&b.due.length===10&&b.due<today)return 4;
   return b.state==='submitted'?5:b.due===today?6:7;
  }
  const verdicts=Object.freeze({match:'طابق الحالة',partial:'عرف العنصر وفاته العيب',wrong:'قراءة مختلفة',unclear:'ما قدرت أحكم'});

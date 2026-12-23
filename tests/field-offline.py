@@ -124,6 +124,16 @@ def run(browser, device):
     page = prepared(browser, device)
     legacy = data.copy()
     del legacy["round"]
+    # A new backup missing a declared round must be rejected before preview.
+    assert "counts" in legacy
+    click(page, "prefs")
+    page.locator("#importer").set_input_files(dict(
+        name="incomplete.json", mimeType="application/json", buffer=json.dumps(legacy).encode()))
+    page.locator("#error").filter(has_text="تعذّرت قراءة النسخة كاملة").wait_for()
+    assert not snap(page) and page.evaluate("all().length===0")
+    click(page, "close")
+    # Actual pre-round exports never included the later counts field.
+    del legacy["counts"]
     restore(page, legacy, "بنضيف")
     assert not snap(page)
     restore(page, data, "بنسترجع")

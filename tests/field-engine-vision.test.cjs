@@ -148,9 +148,9 @@ function offline({room=0,quota=false}={}){
  const open=async n=>{if(b.fail){b.fail=0;throw Error('storage')}if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {match:async u=>m.get(u)?.clone(),delete:async u=>m.delete(u),keys:async()=>[...m.keys()].map(url=>({url})),
   put:async(u,v)=>{await b.beforePut?.(n,u);if(b.full&&/clip8\.q\.[3-9]/.test(u))throw Object.assign(Error('quota'),{name:'QuotaExceededError'});m.set(u,v)}}};
  b.clock=1e12;b.stores=stores;b.room=room;
- b.boot=()=>{
+ b.boot=(script=code)=>{
   const self={registration:{scope:'https://x/'},location:{origin:'https://x'},navigator:{storage:{estimate:async()=>({quota:b.room,usage:0})}},addEventListener:(n,f)=>on[n]=f,skipWaiting:async()=>{},clients:{claim:async()=>{}}};
-  vm.runInContext(code,vm.createContext({self,caches:{open,keys:async()=>{if(b.keysFail){b.keysFail=false;throw Error('storage')}return [...stores.keys()]},delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
+  vm.runInContext(script,vm.createContext({self,caches:{open,keys:async()=>{if(b.keysFail){b.keysFail=false;throw Error('storage')}return [...stores.keys()]},delete:async n=>stores.delete(n)},URL,Response,Headers,Blob,AbortController,Date:{now:()=>b.clock},Number,
    setTimeout:(f,ms)=>ms<20000?setTimeout(f,0):b.timers.push({f,on:true}),clearTimeout:n=>{if(typeof n==='number'&&b.timers[n-1])b.timers[n-1].on=false},
    fetch:async(u,o={})=>{const url=u.url||u,n=url.split('/').pop();b.asked[n]=(b.asked[n]||0)+1;
     if(b.offline||n===b.down)throw Error('offline');
@@ -219,4 +219,23 @@ test('an update under the same version name changes every file together or none'
   assert.equal(await (await get('https://x/notebook.html')).text(),'sheetTitle notebook.htmlB');
   await verify(get,'B');
  }
+});
+test('a restarted old worker cannot select a same-version build while its added asset is missing',async()=>{
+ const b=offline();b.text='A';await b.install();await b.activate();
+ const code=fs.readFileSync(path.join(base,'sw.js'),'utf8');
+ const extra=code.replace("'recognise.js'];","'recognise.js','extra.js'];");
+ assert.notEqual(extra,code);
+ b.text='B';b.boot(extra);
+ let seen=0;
+ b.beforePut=async(key,url)=>{
+  if(!url.endsWith('/extra.js'))return;
+  // By now the old manifest may already be complete in the new generation.
+  await new Promise(resolve=>setTimeout(resolve,20));
+  b.boot();
+  const served=await b.fetcher()('https://x/notebook.html');
+  if((await served.text()).endsWith('A'))seen++;
+  throw Error('interrupted');
+ };
+ await assert.rejects(b.install());
+ assert.equal(seen,3);
 });

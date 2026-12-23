@@ -16,9 +16,11 @@ class Upgrade(Shell):
         self.send_header('Cache-Control','no-store')
         super().end_headers()
 
+phase_two=os.getenv('DAFTAR_PHASE2')=='1'
+baseline='3bbd52f509bcbe23360e1653f948cd29373c5660' if phase_two else 'ff7a8de20fbe85b492dfa501b8db82a6f40fcf07'
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     old=Path(tmp)/'public'
-    with subprocess.Popen(['git','archive','ff7a8de20fbe85b492dfa501b8db82a6f40fcf07','public'],stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen(['git','archive',baseline,'public'],stdout=subprocess.PIPE) as proc:
         subprocess.run(['tar','-xf','-','-C',tmp],stdin=proc.stdout,check=True)
         assert proc.wait()==0
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
@@ -53,7 +55,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             previous.close()
             p.wait_for_selector('[data-a=quick11]')
             assert p.evaluate("DB.read('round11')")==before
-            assert p.evaluate("typeof Materials!=='undefined' && typeof FieldCapture!=='undefined'")== (phase=='retry')
+            assert p.evaluate("typeof Materials!=='undefined' && typeof FieldCapture!=='undefined'")== (phase_two or phase=='retry')
+            if phase_two:
+                assert p.evaluate("typeof Quick11.label==='function'")== (phase=='retry')
             print(phase,status,flush=True)
         assert p.evaluate("""async()=>{for(const f of ['field-capture.js','materials.js','supply11.js','recognise.js','vision-client.js','vision/field10.json']){
           if(!(await fetch(f)).ok)return false
@@ -85,17 +89,28 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             };"""
             # Test-only hook in B. Keep this worker alive while a single cold
             # selection fails. Its next request must succeed without a restart.
-            reset="""self.addEventListener('message',e=>{
+            # Arm the fault synchronously in the tagged fetch event, before
+            # the real handler. Background shell requests cannot consume it.
+            reset="""'use strict';let faultPort;
+            self.addEventListener('message',e=>{
               if(e.data!=='fail-selection')return;
+              faultPort=e.ports[0];
+              e.waitUntil(new Promise(resolve=>{
+                faultPort.onmessage=()=>resolve();
+                faultPort.postMessage('ready');
+              }));
+            });
+            self.addEventListener('fetch',e=>{
+              if(!faultPort||new URL(e.request.url).search!=='?fault=selection')return;
               selected=null;
               const keys=caches.keys.bind(caches);
-              caches.keys=()=>{delete caches.keys;return Promise.reject(Error('transient'))};
-              e.waitUntil(new Promise(resolve=>{
-                e.ports[0].onmessage=()=>resolve();
-                e.ports[0].postMessage('ready');
-              }));
+              caches.keys=()=>{
+                caches.keys=keys;
+                faultPort.postMessage('rejected');
+                return Promise.reject(Error('transient'));
+              };
             });"""
-            (candidate/'sw.js').write_text(worker+('\n'+fault if stage=='quota' else '\n'+reset))
+            (candidate/'sw.js').write_text(worker+'\n'+fault if stage=='quota' else reset+'\n'+worker)
             Upgrade.phase='same'
             status=p.evaluate("""async()=>{const reg=await navigator.serviceWorker.ready;
               return new Promise((resolve,reject)=>{
@@ -115,10 +130,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             const ready=new Promise(resolve=>channel.port1.onmessage=resolve);
             navigator.serviceWorker.controller.postMessage('fail-selection',[channel.port2]);
             await ready;
-            const get=async()=>{try{return (await fetch('notebook.html',{cache:'no-store'})).ok}catch{return false}};
-            try{return [await get(),await get()]}finally{channel.port1.postMessage('done')}
+            const rejected=new Promise(resolve=>{
+                channel.port1.onmessage=e=>resolve(e.data);
+                setTimeout(()=>resolve('fault not observed'),5000);
+            });
+            const get=async query=>{try{return (await fetch('notebook.html?'+query,{cache:'no-store'})).ok}catch{return false}};
+            try{return [await get('fault=selection'),await rejected,await get('check=recovery')]}finally{channel.port1.postMessage('done')}
         }""")
-        assert statuses==[False,True],statuses
+        assert statuses==[False,'rejected',True],statuses
         verify(candidate)
         print('Transient selection rejection, same worker recovered',len(names),'files',flush=True)
         click(p,'quick11')

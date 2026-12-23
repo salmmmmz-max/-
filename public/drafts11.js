@@ -28,7 +28,9 @@ function startEntry11(visual=false){
    if(changed())return stale();
    const name=origin||(v.draftSite||'').trim();
    if(!name||(!origin&&name.length>100))return warn('حدّد موقع المسوّدة السابقة أول.');
-   const owner=original.sites.includes(name)?name:original.sites.find(s=>norm(s)===norm(name))||name;
+   const owner=name;
+   if(!original.sites.includes(owner)&&original.sites.some(s=>norm(s)===norm(owner)))
+    return warn('اسم الموقع يشبه موقعًا آخر. كمّل المسوّدة واختر الاسم المطابق أولًا.');
    // Route unfinished work through individual review. A local draft isn't an imported duplicate.
    const item=Flow.fresh({...saved,id:uid(),site:owner,place:saved.place||'',title,kind:saved.kind||'tool',roundReview:true,roundRaw:title});
    // Check just this addition, keeping large existing photo collections off the hot path.

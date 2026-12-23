@@ -3,8 +3,9 @@ function newEntry(old,visual=false){
  const data=old||(!activeDemo&&draft)||{},locked=old&&old.state!=='open';
  let photo=data.before||'',timer,reader,clips=[];
  const clipLife=new AbortController();
+ let photoVersion=0;
  const lists=(id,ls)=>`<datalist id="${id}">${[...new Set(ls.filter(Boolean))].map(x=>option(x,x)).join('')}</datalist>`;
- const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
+ const slot=()=>photo?`<div class="row"><img class="previewDefect" src="${photo}" alt="صورة المعاينة"><i id="focusRect" aria-hidden="true" hidden></i>${ico('clearphoto','إزالة الصورة','x')}</div>`:`<div class="fieldStatus" role="status">${fieldStatus()}</div><div class="split">${btn('snap','تصوير','camera','pale')}${btn('gallery','من الألبوم','image','outline')}</div><div class="df-video">${btn('scanVideo','فحص فيديو قصير','movie','pale full')}<small>حتى دقيقة · نختار تلقائيًا ٤ لقطات كحد أقصى. الرأي المتصل اختياري للقطة اللي تعتمدها فقط.</small><div id="videoZone"></div></div>`;
  const rescue=()=>{
   const box=$('#noteRescue');
   if(!box||clipLife.signal.aborted||!box.hidden)return;
@@ -42,7 +43,7 @@ function newEntry(old,visual=false){
   if(!locked){const s=field('site').value,p=field('place').value;
    const probe=reader?.merged({id:old?.id,created:old?.created,site:s,place:p,importedFrom:old?.importedFrom})||{};
    $('#prior').innerHTML=Revisit.notice(probe,Revisit.history(probe,all()),true);
-   $('#places').innerHTML=[...new Set(all().filter(b=>norm(b.site)===norm(s)).map(b=>b.place))].map(x=>option(x,x)).join('')}
+   $('#places').innerHTML=[...new Set(all().filter(b=>b.site===s).map(b=>b.place))].map(x=>option(x,x)).join('')}
  };
  modal(visual?'تشخيص بالصورة':old?'تعديل الملاحظة':'ملاحظة جديدة',`<div class="scanIntro" ${photo?'hidden':''} id="scanIntro"><b>صوّر المشكلة والدفتر يفحصها تلقائيًا</b><small>من مكان آمن، خلّ المشكلة واضحة ومعها جزء من محيطها. ما تحتاج تختار نوع الشغل أو تحدّد مكان العطل.</small><small class="safetyLine">إذا فيه خطر مباشر، ابتعد واتصل بطوارئ قطر 999. لا تنتظر التصوير.</small>${visual?Scan.catalog():''}${visual?`<div class="checkZone">${check('pairNow','خذ الرأي الثاني تلقائيًا لهالصورة')}<small>يرسل 768 رقم تصف ملامحها لخادم الدفتر، بدون اسم الموقع أو الصورة. إذا ما فيه نت يظل فحص الجهاز.</small></div>`:''}${visual&&!activeDemo&&!old&&draft?'<p class="alert">فتحت مسوّدتك الحالية. كمّلها قبل بدء ملاحظة ثانية.</p>':''}</div><div id="photoSlot">${slot()}</div><div id="reading" aria-live="polite"></div>
  ${old?.roundReview?'<section class="advise"><b>راجع نص الجولة قبل التكليف</b><p>'+E(old.roundRaw)+'</p>'+check('rConfirmed','تأكدت من وصف البند ومكانه بعد المراجعة')+'</section>':''}
@@ -57,7 +58,8 @@ function newEntry(old,visual=false){
    if(!v.title&&!photo)return warn('اكتب الملاحظة أو أرفق صورة.');
    if(locked){v.site=old.site;v.place=old.place}
    if(!v.site)return warn('اكتب اسم الموقع.');
-   v.site=book().sites.find(x=>norm(x)===norm(v.site))||v.site;
+   if(!book().sites.includes(v.site)&&book().sites.some(x=>norm(x)===norm(v.site)))
+    return warn('فيه موقع باسم مشابه. اختر اسم الموقع المطابق من القائمة.');
    v.title=v.title||'معاينة بالصور';v.before=photo;reader.merged(v);
    if(old?.recoveredDraft){
     if(!v.place||!v.title.trim())return warn('راجع وصف المسوّدة المسترجعة ومكانها قبل حفظ البند.');
@@ -66,9 +68,9 @@ function newEntry(old,visual=false){
    if(old?.roundReview&&v.rConfirmed){if(!v.place)return warn('حدّد مكان البند قبل تأكيد المراجعة.');v.roundReview=false;if(v.next==='راجع نص الجولة قبل التكليف')v.next=old.roundHold?'حدّد نقطة فحص قبل التغطية':''}delete v.rConfirmed;
    const b=old?log(old,v,(v.scan?'حفظ المعاينة • '+Scan.explain(v.scan.tag):'تعديل تفاصيل الملاحظة')+(old.scan&&JSON.stringify(old.scan)!==JSON.stringify(v.scan)?' • الفحص السابق — '+Scan.summary(old.scan):''),old.before!==photo?old.before:''):Flow.fresh({...v,id:uid()});
    const entries=old?book().entries.map(x=>x.id===b.id?b:x):[b,...book().entries];
-   clearTimeout(timer);
+   clearTimeout(timer);photoVersion++;reader.cancel();
    try{await commit({entries,sites:[...new Set([b.site,...book().sites])]},!old)}
-   catch(e){if(old||activeDemo)throw e;persist();rescue();return}
+   catch(e){reader.draw();if(old||activeDemo)throw e;persist();rescue();warn(e.name==='QuotaExceededError'?'امتلأت المساحة. صدّر نسخة قبل الخروج.':/[ء-ي]/.test(e.message)?e.message:'ما تم الحفظ. صدّر نسخة قبل إعادة فتح الدفتر.');return}
    if(pendingNote)DB.settled('draft',pendingNote);
    document.removeEventListener('visibilitychange',flush);clipLife.abort();clips=[];reader.destroy();modalCleanup=null;closeSheet();site=b.site;filter='active';needle='';openEntry(b.id);toast(old?'تم التعديل':'انحفظت الملاحظة');
  },async (a,v)=>{
@@ -86,12 +88,15 @@ function newEntry(old,visual=false){
    else if(a==='clearphoto'){photo='';if(field('pairNow'))field('pairNow').checked=false}
    else if(a==='gallery'||a==='snap'){const r=await (a==='snap'?Lens.capture(null):Lens.pick());if(!r)return;photo=r}
    else return reader.action(a,v);
+   const version=++photoVersion;
    clips=[];reader.clear();$('#photoSlot').innerHTML=slot();$('#scanIntro').hidden=!!photo;update();
    if(photo){
     persist();
-    const save=$('#form .foot button'),label=save.textContent;
-    save.textContent='انتظر انتهاء فحص الصورة للحفظ أو الإغلاق';
-    try{await reader.analyse();if(online&&sheet.open&&$('#remoteZone')&&navigator.onLine!==false)await reader.analyse(true)}finally{save.textContent=label}
+    // The observation owns the photo immediately. A late result may update
+    // this exact open form only, never a saved item or a replacement shot.
+    reader.analyse().then(()=>{
+     if(online&&version===photoVersion&&!clipLife.signal.aborted&&sheet.open&&$('#remoteZone')&&navigator.onLine!==false)return reader.analyse(true);
+    }).catch(()=>{if(version===photoVersion&&!clipLife.signal.aborted)warn('تعذّر الفحص. تقدر تحفظ الصورة والملاحظة.')});
    }
  },update);
  reader=Scan.mount(old,data,()=>photo,update);
@@ -129,7 +134,7 @@ function detail(b){
  ${b.task?`<p><b>المطلوب</b> · ${E(b.task)}</p>`:''}
  ${!done&&b.next&&b.next!==risk.action&&(!b.task||b.next!==Scan.advice(b.scan||{}).slice(0,180))?`<p>${E(b.next)}</p>`:''}
  ${b.criterion?`<p>${E(b.who)} · شرط الاستلام — ${E(b.criterion)}</p>`:''}
- ${b.due&&!done?`<p class="sub ${b.due<today()?'late':''}">${I('cal',17)}موعد المتابعة · ${E(due(b))}</p>`:''}
+ ${b.due&&!done?`<p class="sub ${b.due.length===10&&b.due<today()?'late':''}">${I('cal',17)}موعد المتابعة · ${E(due(b))}</p>`:''}
  ${b.hidden?`<div class="hold"><b>قبل التغطية · ${E(b.point)}</b>
  ${Flow.proofPresent(b)?`<div class="row">${b.proof.photo?`<button data-a="zoom" data-v="proof"><img class="thumb" src="${b.proof.photo}" alt="قبل التغطية"></button>`:''}<span>${E(({pass:'ناجح',fail:'مرفوض',pending:'معلّق'}[b.proof.outcome]||'توثيق قديم يحتاج مراجعة')+' · '+(b.proof.result||'صورة مباشرة'))} · ${when(b.proof.at)}</span></div>`:''}
  ${b.covered?`<small>${!b.coverState&&b.covered===b.submitted?'وقت التغطية مسجّل آليًا بالنسخة السابقة، راجعه':'تأكّدت التغطية'} · ${when(b.covered)}</small>`:pending?`<p>${b.coverState==='visible'?'العمل ما زال مكشوفًا.':'الفني قال تم. الشغل الحين مكشوف أو تغطّى؟'}</p>`:''}
@@ -147,6 +152,7 @@ function detail(b){
  ${!done&&b.before?'<small>صوّر «بعد» بالكاميرا وحرّك الشفافية عشان تضبط نفس زاوية «قبل».</small>':''}</div>
  </div><div class="stack">
  <div class="panel space"><div class="row"><h3>${I('ruler')} حصر الكميات</h3>${!done?btn('quantity',!b.items.length&&Revisit.measure(b).suggested?'حصر '+Flow.types[Revisit.measure(b).kind]:'إضافة','plus','pale small'):''}</div>
+ ${b.quarantineCopy?'<p class="advise">نسخة من بند معزول · الكميات للمراجعة فقط، خارج الإجمالي وطلب المواد والصرف.</p>':''}
  ${b.items.map((q,i)=>`<div class="line"><div><b>${E(q.name||Flow.types[q.kind])}</b><p class="hint">${E(summaryQty(q))}</p>${q.tools?.length?`<small>${E(q.tools.join('، '))}</small>`:''}</div>${!done?ico('quantity','تعديل الحصر','edit',i)+ico('delqty','حذف الحصر','trash',i):''}</div>`).join('')||'<p class="hint">احسب الصبغ والبلاط والخرسانة أو سجّل أطوال وكميات على نفس البند.</p>'}
  <div class="line"><div><h3>${I('time')} وقت الشغل</h3><p class="hint">${c?.ok?E(crewText(b.crew)):'قارن المدة لفني واحد ومع زيادة العدد.'}</p></div>${!done?btn('crew',c?'تعديل':'احسب','','pale small'):''}</div></div>
  ${previous.length?`<div class="panel space"><h3>سجل نفس المكان</h3>${previous.map(x=>`<button class="line full" data-a="view" data-v="${x.id}">${E(x.title)} ${tag(x)}</button>`).join('')}</div>`:''}

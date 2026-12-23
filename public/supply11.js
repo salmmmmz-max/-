@@ -10,6 +10,13 @@
  // Movements need a notebook that saves them. Without that support these screens stay hidden.
  const keeps=()=>typeof activeDemo!=='undefined'&&activeDemo||typeof DB!=='undefined'&&DB.keepsMaterials===true;
  const saved=()=>(typeof book==='function'&&book()?.materials)||{events:[],docs:[]};
+ // A hidden record may belong to any site. Do not present the visible
+ // material total as complete, even after a partial backup changes hands.
+ const partial=()=>typeof book==='function'&&!!(book()?.partialSource||
+  typeof DB!=='undefined'&&DB.unreadable?.(book()));
+ const caution='حصر جزئي · قد تنقص الكميات. راجع البنود الناقصة قبل الطلب.';
+ const notice=()=>partial()?'<div class="alert" role="alert">'+caution+'</div>':'';
+ const marked=text=>partial()&&text?caution+'\n'+text:text;
  const kinds={paint:'صبغ',tile:'بلاط',concrete:'خرسانة',area:'مساحة',length:'طول',count:'عدد',thinner:'خلط'};
  const blank=v=>v==null||String(v).trim()==='';
  const clean=v=>String(v??'').replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
@@ -25,7 +32,7 @@
   if(r.packs!==null)return r.packs+' '+packName(r)+' × '+r.pack+' '+r.unit;
   return (kind==='count'?Math.ceil(r.buy):r.buy)+' '+r.unit;
  }
- const header=(p,demo,date,title='مسودة طلب مواد')=>[demo?'مثال تجريبي فقط':'',title,clean(p.site),clean(date)].filter(Boolean).join(' · ');
+ const header=(p,demo,date,title='مسودة طلب مواد')=>[partial()?caution:'',demo?'مثال تجريبي فقط':'',title,clean(p.site),clean(date)].filter(Boolean).join(' · ');
  function draft(p,demo=false,date=''){
   if(!p.canExport)return '';
   return [header(p,demo,date),...p.orders.map((x,i)=>
@@ -33,7 +40,7 @@
     (p.orders.some(x=>x.kind==='thinner')?'المواد الرئيسية والثينر.':'المواد الرئيسية فقط.')+' يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // Once a site has an approved order or logged stock, only what is still missing is a request.
- const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site));
+ const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site||Materials.lockedShelves(e).some(v=>v.site===p.site)));
  // events: pass the stock log to export the additional order instead of the first draft.
  function csv(p,demo=false,date='',events=null){
   // With a stock log the real balance decides. The stock typed in the takeoff can be old.
@@ -116,7 +123,7 @@
    ${hint}${loose}
    ${live&&offer.lines.some(x=>x.qty===null)?'<small class="s11-warn">فيه مادة بعبوات مختلفة. حدّد كميتها وقت الاعتماد.</small>':''}
    <label>نص المورد بدون الأسعار أو تفاصيل البنود
-    <textarea id="message" rows="5" readonly>${E(text)}</textarea>
+    <textarea id="message" rows="5" readonly>${E(live?marked(text):text)}</textarea>
    </label>
    <div class="s11-actions">${btn('s11copy','نسخ الطلب','copy')}${btn('s11csv','CSV بالأسعار','download','pale')}</div>
    ${keeps()?btn('s11approve',Materials.current(saved().docs,p.site)?'راجع وعدّل الطلب المعتمد':'راجع واعتمد الطلب','check','primary full'):''}
@@ -127,7 +134,7 @@
   const info=collect(list,siteName);
   const demo=typeof activeDemo!=='undefined'&&activeDemo;
   // Material left in the store outlives the items it was bought for.
-  const stores=keeps()?[...new Set(saved().events.map(e=>e.site))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
+  const stores=keeps()?[...new Set(saved().events.flatMap(e=>[e.site,...Materials.lockedShelves(e).map(v=>v.site)]))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
   const shelves=stores.length?'<p>مواقع ما فيها شغل مفتوح ولها مخزن مسجّل</p>'+stores.map((s,i)=>btn('s11shelf','مخزن '+s,'box','pale full',i)).join(''):'';
   if(!info.site){
    const pick=info.sites.map((s,i)=>btn('s11site',s,'site','pale full',i)).join('');
@@ -138,7 +145,7 @@
   }
   const groups=[...info.groups,...info.mixing],logged=tracked(info),before=keeps()?Materials.leftOut(Materials.current(saved().docs,info.site),list):{};
   const held=info.issues.map(x=>`<div class="s11-source">${E(x.source)}<small>${E(x.reason)}</small></div>`).join('');
-  const html=`<div class="s11-sheet">
+  const html=`<div class="s11-sheet">${notice()}
    ${demo?'<div class="alert">مثال تجريبي · ما يصلح للتوريد</div>':''}
    <div><h3>${I('box')}${E(info.site)}</h3>
    <p>للمعاينة وقيد التنفيذ · ${info.active} بند</p>
@@ -213,12 +220,14 @@
  function approve(list,siteName,p){
   const before=saved(),doc=Materials.current(before.docs,siteName),offer=Materials.proposal(p,before.events);
   if(!offer.ok)return warn(offer.error);
-  modal(doc?'تعديل الطلب المعتمد':'اعتماد الطلب',`<div class="s11-sheet"><p>راجع الكمية اللي بتطلبها الحين. الموجود واللي بالطريق مطروحين مرة وحدة.</p>
+  modal(doc?'تعديل الطلب المعتمد':'اعتماد الطلب',`<div class="s11-sheet">${notice()}<p>راجع الكمية اللي بتطلبها الحين. الموجود واللي بالطريق مطروحين مرة وحدة.</p>
    ${offer.lines.map((x,i)=>`<section class="s11-group"><h3>${E(x.name)}</h3><small>الاحتياج ${E(format(x.need))} · ${x.known?'الموجود '+E(format(x.onHand))+' · بالطريق '+E(format(x.onOrder)):'الموجود '+E(format(x.typed))} ${x.unit}${x.used?' · انصرف '+E(format(x.used)):''}</small>
     ${x.qty===null?'<small class="s11-warn">نفس المادة بعبوات مختلفة. حدّد الكمية بنفسك.</small>':''}
     ${input('s11q'+i,'اطلب الحين ('+x.unit+')',x.qty===null?'':String(x.qty),'','inputmode="decimal" dir="ltr" maxlength="16" autocomplete="off"')}</section>`).join('')}
+   ${partial()?check('s11partial','راجعت النقص في الحصر الجزئي وتحقّقت من كمية الطلب') : ''}
    ${input('s11note',doc?'سبب التعديل':'ملاحظة أو رقم الطلب','',doc?'مثلًا زادت مساحة المجلس':'اختياري','maxlength="300"')}
    <small>ما ينرسل شي للمورد. النسخة السابقة تبقى محفوظة في السجل.</small></div>`,doc?'حفظ النسخة الجديدة':'اعتماد الطلب',async v=>{
+   if(partial()&&v.s11partial!=='on')return warn('راجع النقص في الحصر الجزئي وأكّد الكمية قبل الاعتماد.');
    if(saved()!==before&&JSON.stringify(saved())!==JSON.stringify(before))return warn('تغيّر المخزن. افتح الطلب من جديد.');
    const quantities=Object.fromEntries(offer.lines.map((x,i)=>[x.key,v['s11q'+i]]));
    const r=Materials.commitOrder(before,p,{id:uid(),at:T(),note:v.s11note||'',quantities,eventId:uid});
@@ -232,27 +241,66 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
-  const doc=Materials.current(state.docs,siteName),sent=doc?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
+  const oldCount=e=>e.type==='adjust'&&e.reviewSites&&e.countHold&&
+   state.events.find(x=>x.type==='receive'&&x.site===e.site&&x.key===e.key&&!l.held.includes(x.id));
+  const uncertain=state.events.filter(e=>(oldCount(e)||e.reviewSites?.length>1||e.shelfProof==='review')&&(e.site===siteName||e.reviewSites.includes(siteName)));
+  const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount||x.siteConflict)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
-  modal('المخزن · '+E(siteName),`<div class="s11-sheet">${status(list,siteName)}
+  modal('المخزن · '+E(siteName),`<div class="s11-sheet">${notice()}${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
+   ${uncertain.map((e,i)=>`<section class="alert"><b>مراجعة موقع الحركة</b><p>${e.shelfProof==='review'?'عجز تراكمي في الصرف':E(Materials.types[e.type])+' '+E(format(e.qty))} · ${E(Materials.parseKey(e.key).name)} في ${E(e.site)} دون رابط كافٍ. تبقى المادة معلّقة في كل الاحتمالات حتى تتحقق من الأصلين.</p>
+    ${select('s11review'+i,'الموقع الآخر محل التعارض',Object.fromEntries([['','اترك الرصيد معلّقًا'],...(oldCount(e)||e.shelfProof==='review'?[[e.site,'نفس المخزن بعد التحقق · '+e.site+' · يلزم جرد']]:[]),...e.reviewSites.map(s=>[s,s])]),'')}
+    ${btn('s11identify','تأكيد الموقع بعد المراجعة','check','pale full',i)}</section>`).join('')}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
     ${held.map((e,i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small><div class="row wrapline">${e.type==='receive'?btn('s11count','وصلت فعلًا، احسبها','check','pale small',i):''}${btn('s11skip','لا تحسبها','x','quiet small',i)}</div></div>`).join('')}</section>`:''}
    ${batches.map((list,i)=>`<section class="alert"><b>حركات من نسخة ثانية تخالف سجلك</b><p>هالحركات ما دخلت رصيدك. راجع اللي صار فعلًا ثم قرّر.</p>
     ${list.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}<small>${e.type==='settle'?(e.use==='count'?'قرارها: محسوبة':'قرارها: غير محسوبة')+' · ':''}${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}
     <div class="row wrapline">${btn('s11take','خذها من النسخة','check','pale small',i)}${btn('s11keep','خل سجلي مثل ما هو','x','quiet small',i)}</div></section>`).join('')}
-   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>موجود ${E(format(x.onHand))} ${x.unit}</b></div>
+   ${cards.map((x,i)=>`<section class="s11-group"><div class="row"><h3>${E(x.name)}</h3><b>${x.recount||x.siteConflict?'الرصيد معلّق':'موجود '+E(format(x.onHand))+' '+x.unit}</b></div>
     <small>${x.outstanding?'بالطريق '+E(format(x.outstanding))+' · ':''}مصروف ${E(format(x.issued))}${x.returned?' · مرتجع '+E(format(x.returned)):''} ${x.unit}</small>
     ${x.warnings.map(w=>`<small class="s11-warn">${E(w.text)}</small>`).join('')}
-    <div class="row wrapline">${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust','جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
-   ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
+    <div class="row wrapline">${x.siteConflict?'':`${btn('s11receive','استلام','download','pale small',i)}${x.onHand>0?btn('s11issue','صرف','user','pale small',i):''}${x.issued>x.returned?btn('s11return','إرجاع','hist','pale small',i):''}${btn('s11adjust',x.recount?'إعادة الجرد':'جرد','edit','quiet small',i)}${x.outstanding?btn('s11cancel','إلغاء الباقي','x','quiet small',i):''}`}</div></section>`).join('')||'<p>ما فيه مواد بهالموقع للحين.</p>'}
+   ${mine.length?`<details><summary>آخر الحركات · ${mine.length}</summary>${mine.map(e=>`<div class="s11-source">${E(Materials.types[e.type])}${e.countHold?' (فرق مستبعد)':e.resolves?' (إعادة عدّ)':''} · ${E(Materials.parseKey(e.key).name)} · ${E(format(Math.abs(e.qty)))}${e.qty<0?' نقص':''}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small></div>`).join('')}</details>`:''}
    ${settled.length?`<details><summary>حركات قرّرت عليها · ${settled.length}</summary>${settled.map(({e,use},i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${use==='count'?'محسوبة':'غير محسوبة'} · ${E(when(e.at))}</small>${e.type==='receive'?btn('s11flip',use==='count'?'لا تحسبها':'احسبها','edit','quiet small',i):''}</div>`).join('')}</details>`:''}
-   ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(sent)}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
+   ${sent?`<details open><summary>نص آخر طلب معتمد</summary><textarea id="message" rows="5" readonly aria-label="نص الطلب">${E(marked(sent))}</textarea>${btn('s11copy','نسخ الطلب','copy','pale full')}<span id="copied" role="status" class="hint"></span></details>`:''}
    ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
     if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
+    if(a==='s11identify'&&uncertain[v]){
+     const e=uncertain[v],other=field('s11review'+v).value;
+     const receipt=other===e.site&&oldCount(e);
+     const parallel=(receipt||e.shelfProof==='review')&&other===e.site;
+     if(!parallel&&!e.reviewSites.includes(other))return warn('حدّد الموقع الآخر بعد التحقق من الأصلين.');
+     if(!confirm(parallel?'تحققت من الأصلين أن الحركات كلها تخص المخزن نفسه وأن المخازن الأخرى مستقلة؟ سيبقى الرصيد معلّقًا لحين الجرد.':'تحقّقت أن التعارض بين «'+e.site+'» و«'+other+'» فقط وأن باقي المخازن مستقلة؟ لن ننقل الصرف أو نغيّر الكميات.'))return;
+     if(saved()!==state&&JSON.stringify(saved())!==JSON.stringify(state))return warn('تغيّر المخزن. افتحه من جديد.');
+     // A local recount can already be present when the unresolved
+     // snapshot arrives first. Bind confirmation to its earlier movements.
+     const ids=new Set(state.events.filter(x=>x.site===e.site&&x.key===e.key&&(x.issueHold||x.countHold)).map(x=>x.id));
+     const source=state.events.filter(x=>x.site!==e.site||x.key!==e.key||x.countHold||
+      !x.resolves?.length||!x.resolves.every(id=>ids.has(id)));
+     const decision=e.reviewOrigin||Materials.reviewDecision(source,e.key);
+     const scope=Materials.reviewDecision(state.events,e.key);
+     const verified={reviewDecision:decision,...(scope===decision?{}:{reviewScope:scope})};
+     const events=state.events.map(x=>{
+      if(receipt){
+       if(x.type==='issue'&&x.site===e.site&&x.key===e.key&&!x.reviewSites)
+        return {...x,issueHold:true,shelfProof:'parallel'};
+       if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
+       const {reviewSites,reviewOrigin,...rest}=x;
+       return {...rest,countBasis:receipt.id,...(x===e?verified:{})};
+      }
+      if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
+       const {reviewSites,reviewOrigin,...rest}=x;
+       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?verified:{})};
+      }
+      if(x!==e)return x;
+      const {shelfProof,reviewOrigin,...rest}=x;
+      return {...rest,reviewSites:[other]};
+     });
+     return save({...state,events},()=>stock(list,siteName));
+    }
     if(['s11take','s11keep'].includes(a)&&batches[v]){
      const r=Materials.review(state,batches[v].map(e=>e.id),a==='s11take',{at:T(),eventId:uid});
      if(!r.ok)return warn(r.error);
@@ -273,19 +321,25 @@
   const state=saved(),title={receive:'استلام مادة',issue:'صرف مادة',return:'إرجاع للمخزن',adjust:'جرد فعلي',cancel:'إلغاء الباقي من الطلب'}[type];
   const waiting=x.orders.filter(o=>o.outstanding>0),orders=Object.fromEntries(waiting.map(o=>[o.id,'طلب '+when(o.at)+' · باقي '+format(o.outstanding)+' '+x.unit]));
   const uses=q=>Q.calc(q).ok&&(x.kind==='thinner'?q.kind==='paint'&&(Q.num(q.thinner)||0)>0:Materials.key(q.kind,q.name)===x.key);
-  const items=list.filter(b=>b.site===siteName&&b.state!=='accepted'&&(b.items||[]).some(uses)||x.items?.[b.id]);
+  const items=list.filter(b=>!b.quarantineCopy&&(b.site===siteName&&b.state!=='accepted'&&(b.items||[]).some(uses)||x.items?.[b.id]));
   const refs=Object.fromEntries([['','بدون بند محدّد'],...items.map(b=>[b.id,(b.place||'')+' · '+b.title+(type==='return'&&x.items?.[b.id]?' · مصروف '+format(x.items[b.id].used)+' '+x.unit:'')])]);
   const first=waiting[0]?.outstanding,preset=['receive','cancel'].includes(type)&&first?String(first):'';
   const waitingReview=type==='receive'&&Materials.ledger(state.events,siteName).held.some(id=>state.events.find(e=>e.id===id)?.key===x.key);
-  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3>${waitingReview?'<div class="alert">فيه استلام معلّق لنفس المادة. إذا هي نفس الشحنة، ارجع وقرّر عليه بدل ما تسجّلها من جديد.</div>':''}<small>الموجود حسب السجل ${E(format(x.onHand))} ${x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
+  modal(title,`<div class="s11-sheet"><h3>${E(x.name)}</h3>${waitingReview?'<div class="alert">فيه استلام معلّق لنفس المادة. إذا هي نفس الشحنة، ارجع وقرّر عليه بدل ما تسجّلها من جديد.</div>':''}<small>${x.recount?'تعارض جرد · عدّ الموجود الآن ولا تدخل فرق الجرد السابق.':'الموجود حسب السجل '+E(format(x.onHand))+' '+x.unit}${x.outstanding?' · بالطريق '+E(format(x.outstanding)):''}</small>
    ${['receive','cancel'].includes(type)&&waiting.length>(type==='cancel'?0:1)?select('s11order','الطلب',orders,waiting[0].id):''}
    ${input('s11qty',(type==='adjust'?'العدد الفعلي بالمخزن':'الكمية')+' ('+x.unit+')',preset,'','inputmode="decimal" dir="ltr" maxlength="16" autocomplete="off"')}
    ${['issue','return'].includes(type)?select('s11ref','لأي بند؟',refs,items.length===1?items[0].id:''):''}
-   ${input('s11note',type==='adjust'?'سبب الفرق':'ملاحظة','',type==='adjust'?'مثلًا انسكب درام':'اختياري','maxlength="300"')}
+   ${input('s11note',type==='adjust'?(x.recount?'ملاحظة إعادة الجرد':'سبب الفرق'):'ملاحظة','',type==='adjust'?'مثلًا انسكب درام':'اختياري','maxlength="300"')}
    ${back('رجوع للمخزن')}</div>`,'حفظ الحركة',async v=>{
    const typed=Q.num(v.s11qty);
    if(!Number.isFinite(typed))return warn('اكتب الكمية بالأرقام.');
    if(Materials.unclear(v.s11qty))return warn(Materials.unclear(v.s11qty));
+   if(type==='adjust'&&x.recount){
+    if(saved()!==state)return warn('تغيّر المخزن. افتح الجرد من جديد.');
+    const r=Materials.recount(state.events,{id:uid(),at:T(),site:siteName,key:x.key,qty:v.s11qty,note:v.s11note});
+    if(!r.ok)return warn(r.error);
+    return save({...state,events:r.events},()=>stock(list,siteName));
+   }
    // A count states what is really there. The difference is what gets logged.
    const diff=type==='adjust'?Q.sum([typed,-x.onHand]).value:typed;
    if(type==='adjust'&&diff===0)return warn('العدد مطابق للسجل، ما يحتاج تسوية.');
