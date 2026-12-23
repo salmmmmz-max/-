@@ -9,4 +9,7 @@ Order of work
 2. `split.py` puts whole villages on one side. `split.json` is committed before the first training run.
 3. Training and tuning use the train side only. The test side is run once per frozen candidate.
 
+`places.json` is a second record of the place of each photo (Commons categories and coordinates). Photos 24 and 27 have a country only.
+`run1/` is the first real training run, on other licensed photos, with its own locked split and rule.
+
 "Sound" means no defect visible at this resolution. It is never a statement that a building is safe.
