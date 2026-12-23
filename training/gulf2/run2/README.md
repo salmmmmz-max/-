@@ -1,6 +1,7 @@
 # Run 2: twice the training photos, and a new locked test from other authors
 
-Status: **locked, not trained yet.** Nothing in `public/` is changed.
+Status: **trained, candidate frozen, test not read yet.** Nothing in `public/` is changed.
+Candidate `field10-run2.json`: margin 1, control margin 2, lambda 0.03, SHA-256 `a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82`, 320,383 bytes. Log: `experiment.log`, every setting: `cv.json`.
 
 Run 1 did not pass. Its test is spent, so its photos may train here. The test of run 2 is new: 462 regions from 379 groups, and no author, place or scene of it is on the train side.
 
