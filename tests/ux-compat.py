@@ -14,7 +14,9 @@ INTERIM='b753cb6da05eb7ca3fdb3f6729a6a4d8f3257087'
 def reader(browser,tree):
     try:
         os.chdir(tree)
-        return prepared(browser,pw.devices['iPhone 15'])
+        p=prepared(browser,pw.devices['iPhone 15'])
+        p.set_default_timeout(30000)
+        return p
     finally:
         os.chdir(ROOT)
 
@@ -130,12 +132,79 @@ def parallel_issues(browser,reverse):
         p.context.close()
     print('Parallel issues',reverse,'both restores twice, 2 entries and photos intact, deficit held, recount 4, B 21',flush=True)
 
+def legacy_delivery(browser,base,linked):
+    # Exercise the original rename, receipt, issue and merge handlers.
+    east=reader(browser,base)
+    shared=snapshots(east,'clean')[0]
+    shared['book']['sites']=['أ','ب']
+    wall=shared['book']['entries'][0]
+    wall.update(id='wall',site='أ',items=[dict(kind='paint',name='أبيض',coats=2,coverage=5,pack=16,rows=[dict(l=5,w=6.5)])])
+    shared['book']['materials']['events'].pop()
+    restore(east,shared,'بنضيف')
+    east.locator('[data-a=nav][data-v=site]').first.click()
+    east.locator('[data-a=rename][data-v="أ"]').click()
+    east.locator('#form [name=site]').fill('الشرقي')
+    submit(east)
+    east.wait_for_function("all()[0].site==='الشرقي'")
+    reopen(east)
+    renamed=save(east)
+    old=reader(browser,base)
+    restore(old,shared,'بنضيف')
+    old.evaluate("Supply11.stock(all(),'أ')")
+    for action,qty in [('s11receive','2'),('s11issue','6')]:
+        click(old,action)
+        old.locator('[name=s11qty]').fill(qty)
+        if action=='s11issue':old.locator('[name=s11ref]').select_option('wall' if linked else '')
+        submit(old)
+        old.wait_for_function('n=>book().materials.events.length===n',arg=3 if action=='s11receive' else 4)
+    reopen(old)
+    issued=save(old)
+    for reverse,p,other in [(False,east,issued),(True,old,renamed)]:
+        restore(p,other,'بنضيف')
+        reopen(p)
+        old_file=save(p)
+        p.context.close()
+        current=reader(browser,ROOT)
+        for attempt in range(2):
+            if reverse or linked:
+                restore(current,old_file,'بنضيف')
+            else:
+                click(current,'prefs')
+                current.locator('#importer').set_input_files(dict(name='old.json',mimeType='application/json',buffer=json.dumps(old_file).encode()))
+                current.locator('#sheetTitle').get_by_text('مراجعة الاسترجاع').wait_for()
+                site=current.locator('[name=reviewSite0]')
+                if not attempt:
+                    assert site.input_value()==''
+                    site.select_option(label='الشرقي')
+                else:assert not site.count()
+                submit(current)
+                current.locator('#form').wait_for(state='hidden')
+            reopen(current)
+            observed=status(current,'أ' if reverse else 'الشرقي',9)
+            print('Old rename plus 2, linked',linked,'reverse',reverse,observed,flush=True)
+            assert observed==[6 if reverse else None,False,21,True]
+            if not reverse:
+                assert status(current,'أ',1)==[None,False,21,True]
+                assert current.evaluate("""()=>{
+                  const e=book().materials.events,p=Materials.plan(all(),'الشرقي');
+                  return p.ready&&!Materials.purchase(p,e).ok&&Supply11.csv(p,false,'',e)==='';
+                }""")
+        saved=save(current)
+        current.context.close()
+        fresh=reader(browser,ROOT)
+        restore(fresh,saved,'بنضيف')
+        reopen(fresh)
+        assert status(fresh,'أ' if reverse else 'الشرقي',9)==observed
+        assert fresh.evaluate('book().materials.events.length===4')
+        fresh.context.close()
+
 PICS=[jpeg(c) for c in ['orange','blue','green']]
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('Offline reader compatibility WebKit',browser.version,flush=True)
     for reverse in [False,True]:parallel_issues(browser,reverse)
     base=tree_at(tmp,BASE)
+    for linked in [True,False]:legacy_delivery(browser,base,linked)
     previous=tree_at(tmp,PREVIOUS)
     interim=tree_at(tmp,INTERIM)
     for kind,site,qty in [('site','الشرقي',9),('count','أ',13)]:

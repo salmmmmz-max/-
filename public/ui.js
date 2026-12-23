@@ -290,7 +290,7 @@ function sitesView(){
 function editSite(prev=''){
  modal(prev?'تعديل الموقع':'إضافة موقع',input('site','اسم الموقع',prev,'مثل فيلا الوكرة','required maxlength="100"'),prev?'حفظ الاسم':'بدء الجولة',async v=>{
   if(!v.site||book().sites.some(s=>s!==prev&&norm(s)===norm(v.site)))return warn('راجع الاسم. قد يكون الموقع موجودًا.');
-  if(prev&&book().materials?.events.some(e=>e.siteVariants&&[e,...e.siteVariants].some(v=>v.site===prev)))return warn('تعارض موقع الحركة · راجع النسختين الأصليتين قبل تغيير الاسم.');
+  if(prev&&book().materials?.events.some(e=>Materials.lockedShelves(e).some(v=>v.site===prev)))return warn('تعارض موقع الحركة · راجع النسختين الأصليتين قبل تغيير الاسم.');
   if(prev&&Quick11.sameDraft(prev))return warn('فيه مسوّدة جولة على هالموقع. كمّلها أو غيّر موقعها قبل تعديل الاسم.');
   const sites=prev?book().sites.map(s=>s===prev?v.site:s):[v.site,...book().sites];
   const changes={sites,entries:book().entries.map(b=>b.site===prev?{...b,site:v.site}:b)};

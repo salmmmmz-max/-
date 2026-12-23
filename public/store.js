@@ -345,11 +345,11 @@ const DB=(()=>{
  // of the fields whose loss would change a protected balance or takeoff.
  function backupHeader(book){
   const state=book.materials,events=state?.events||[],pending=(state?.pending||[]).map(x=>x.event);
-  const guarded=e=>e.siteVariants||e.issueHold||e.type==='adjust';
+  const guarded=e=>e.siteVariants||e.reviewSites||e.issueHold||e.type==='adjust';
   const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
   if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
   const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
-   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[])]);
+   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[])]);
   return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
  }
  function check(raw){
@@ -444,7 +444,7 @@ const DB=(()=>{
  function shelves(events){
   const groups=new Map(),sites=new Map(),locked=new Set();
   for(const e of events){
-   if(e.siteVariants)for(const v of [e,...e.siteVariants])locked.add(JSON.stringify([v.site,v.key]));
+   for(const v of Materials.lockedShelves(e))locked.add(JSON.stringify([v.site,v.key]));
    if(!sites.has(e.key))sites.set(e.key,new Set());
    sites.get(e.key).add(e.site);
    const key=JSON.stringify([e.site,e.key]);
@@ -499,12 +499,46 @@ const DB=(()=>{
   const materials={...book.materials,events:events.map(e=>hold.has(e.id)?{...e,countHold:true}:e)};
   return {...raw,book:{...book,materials}};
  }
- function plan(raw,book,localDraft){
+ // A legacy merge can leave an issue at the old site even if a small
+ // receipt there survived. A linked item supplies an exact second site.
+ // Without a link, no individual issue could have exceeded all known
+ // inflows on its own. Unlike two parallel issues this needs identity review.
+ function reviewWarehouses(book,local,questions,choices){
+  const events=book.materials?.events;
+  if(!events?.some(e=>e.type==='issue'))return book;
+  const owners=new Map(book.entries.map(b=>[b.id,b.site]));
+  const prior=new Map((local.materials?.events||[]).map(e=>[e.id,e]));
+  const {groups,sites}=shelves(events),reviews=new Map();
+  for(const group of groups.values()){
+   const issues=group.filter(e=>e.type==='issue');
+   if(!issues.length)continue;
+   const {site,key}=issues[0];
+   const incoming=Q.sum(group.filter(e=>['receive','return','adjust'].includes(e.type)&&+e.qty>0).map(e=>+e.qty));
+   for(const e of issues){
+    const owner=e.ref&&owners.get(e.ref);
+    if(owner&&owner!==site){reviews.set(e.id,[owner]);continue}
+    if(owner||sites.get(key).size<2||(incoming.ok&&e.qty<=incoming.value))continue;
+    const candidates=[...sites.get(key)].filter(s=>s!==site);
+    const old=prior.get(e.id);
+    if(old?.reviewSites&&old.site===site&&old.key===key&&old.qty===e.qty&&old.at===e.at&&old.type===e.type&&(old.ref||'')===(e.ref||'')){
+     reviews.set(e.id,old.reviewSites);continue;
+    }
+    const n=questions.length;
+    questions.push({site,key,qty:e.qty,candidates});
+    const chosen=choices[n];
+    reviews.set(e.id,candidates.includes(chosen)?[chosen]:candidates);
+   }
+  }
+  if(!reviews.size)return book;
+  return {...book,materials:{...book.materials,events:events.map(e=>reviews.has(e.id)?{...e,reviewSites:reviews.get(e.id)}:e)}};
+ }
+ function plan(raw,book,localDraft,choices=[]){
   raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
   raw=legacyStock(raw);
   if(!raw)throw Object.assign(Error('تعارض مخزن في نسخة قديمة'),{code:'legacy-stock'});
-  raw={...raw,book:protectIssues(raw.book)};
+  const questions=[];
+  raw={...raw,book:protectIssues(reviewWarehouses(raw.book,book,questions,choices))};
   const current=new Map(book.entries.map(b=>[b.id,b]));
   const copies=new Map();
   for(const b of book.entries)if(b.importedFrom){
@@ -537,7 +571,7 @@ const DB=(()=>{
    const combined={materials:stock.state},safe=protectIssues(combined,stock.recounts);
    if(safe!==combined){stock.state=safe.materials;stock.countChanged=true}
   }
-  return {additions,same,conflicts,quarantined,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
+  return {questions,additions,same,conflicts,quarantined,draftMode,sites,d,stock,partialSource:raw.book.partialSource===true};
  }
  function copy(b,id,held=false){return {...b,id,importedFrom:b.id,...(held?{quarantineCopy:true}:{}),title:b.title.length<9900?'نسخة مسترجعة · '+b.title:b.title}}
  function merge(book,p,keepBoth,keepDraft,id,at=Date.now(),keepIsolated=keepBoth){

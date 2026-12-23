@@ -150,3 +150,42 @@ test('two independent issues survive export and replay, suspending only the over
   }
  }
 });
+
+test('a small legacy receipt cannot hide a moved issue, with explicit review for unlinked stock',async()=>{
+ const wall={...Flow.fresh({id:'wall',site:'الشرقي',place:'غرفة',title:'طلاء',kind:'paint'},2),
+  items:[{name:'أبيض',kind:'paint',coats:2,coverage:5,pack:16,rows:[{l:5,w:6.5}]}]};
+ const initial={entries:[],sites:[],rev:0};
+ const issue=movement('use','issue',6);
+ const merge=(local,raw,choices=[])=>DB.merge(local,DB.plan(raw,local,null,choices),false,false,()=>null).next;
+ for(const linked of [true,false])for(const prior of [false,true]){
+  const events=[independent,{...first,site:'الشرقي'},movement('small','receive',2),
+   {...issue,...(linked?{ref:'wall'}:{}),...(prior?{issueHold:true}:{})}];
+  const raw=file(events);raw.book.entries=[wall];
+  if(prior)Object.assign(raw,DB.backupHeader(raw.book));
+  const plan=DB.plan(raw,initial,null);
+  if(!linked){
+   assert.equal(plan.questions.length,1);
+   assert.equal(shelf({book:merge(initial,raw)},'ب').onHand,null);
+   assert.equal(shelf({book:merge(initial,raw,['مجهول'])},'الشرقي').onHand,null);
+  }else assert.equal(plan.questions.length,0);
+  let book=merge(initial,raw,['الشرقي']);
+  for(let i=0;i<2;i++){
+   for(const site of ['أ','الشرقي']){
+    const held=shelf({book},site);
+    assert.equal(held.siteConflict,true);
+    assert.equal(held.onHand,null);
+    assert.equal(Materials.record(book.materials.events,movement('x','issue',9,site)).ok,false);
+    assert.equal(Materials.recount(book.materials.events,movement('n','adjust',6,site)).ok,false);
+   }
+   assert.equal(Materials.purchase(Materials.plan([wall],'الشرقي'),book.materials.events).ok,false);
+   assert.equal(shelf({book},'ب').onHand,21);
+   assert.equal(book.materials.events.length,4);
+   assert.equal(book.materials.events.find(e=>e.id==='use').site,'أ');
+   const saved=await read({format:'daftar-field-1',book});
+   assert.equal(saved.format,'daftar-field-2');
+   const damaged=structuredClone(saved);delete damaged.book.materials.events.find(e=>e.id==='use').reviewSites;
+   assert.equal(DB.validate(damaged),false);
+   book=merge(merge(initial,saved),raw);
+  }
+ }
+});

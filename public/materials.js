@@ -164,6 +164,10 @@
  const same=(a,b)=>fields.every(k=>(a[k]??'')===(b[k]??''))&&JSON.stringify(a.resolves)===JSON.stringify(b.resolves);
  const siteMessage='تعارض موقع الحركة · الصرف والطلب متوقفان. راجع النسختين الأصليتين ووحّد الاسم قبل الدمج فقط إذا كان المخزن واحدًا.';
  const identities=e=>[e,...(e.siteVariants||[])];
+ // Site review identifies affected shelves only. It never creates a
+ // movement or moves an issue to a different project.
+ const lockedShelves=e=>e.siteVariants||e.reviewSites?
+  [...identities(e),...(e.reviewSites||[]).map(site=>({site,key:e.key}))]:[];
  const recountMessage='تعارض جرد · أعد عدّ المادة وسجّل الموجود الفعلي قبل الصرف أو الطلب.';
  const needsCount=list=>{
   const closed=new Set(list.filter(e=>!e.countHold&&e.resolves).flatMap(e=>e.resolves));
@@ -192,6 +196,12 @@
   if(e.type==='cancel'&&!e.order)return fail('حدّد الطلب اللي تلغي باقيه.');
   if(e.type==='settle'?!['count','skip'].includes(e.use)||blank(e.ref):e.use!=null)return fail('حدّد القرار على الحركة المعلّقة.');
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
+  if(e.reviewSites!==undefined){
+   const sites=e.reviewSites;
+   if(e.type!=='issue'||!Array.isArray(sites)||!sites.length||new Set(sites).size!==sites.length||
+      !sites.every(s=>typeof s==='string'&&s.trim()&&s!==e.site&&s.length<10000))return fail(siteMessage);
+   out.reviewSites=sites.slice();
+  }
   if(e.siteVariants!==undefined){
    if(!Array.isArray(e.siteVariants)||!e.siteVariants.length)return fail(siteMessage);
    out.siteVariants=[];
@@ -289,7 +299,7 @@
   catch(e){if(e instanceof RangeError)return fail(e.message,{materials:{},conflicts:u.conflicts,invalid,held,settled});throw e}
   // A missing movement on the alternate shelf must not look like an empty,
   // untracked shelf. Keep both identities locked even after a fresh import.
-  for(const e of u.events)if(e.siteVariants)for(const v of identities(e))if(v.site===site){
+  for(const e of u.events)for(const v of lockedShelves(e))if(v.site===site){
    const b=materials[v.key]??=balance(v.key,[]);
    if(!b.siteConflict)b.warnings.push({code:'site',text:siteMessage});
    b.siteConflict=true;b.onHand=null;
@@ -319,7 +329,7 @@
   const now=ledger(events,e.site);
   if(!now.ok)return now;
   const b=now.materials[e.key]||empty(e.key),u=' '+b.unit;
-  if(b.siteConflict||e.siteVariants)return fail(siteMessage);
+  if(b.siteConflict||e.siteVariants||e.reviewSites)return fail(siteMessage);
   if(e.issueHold)return fail(recountMessage);
   if(e.countHold||!fresh&&e.resolves||b.recount&&!fresh&&['issue','return-supplier','adjust','order'].includes(e.type))return fail(recountMessage);
   if(e.order&&!b.orders.some(o=>o.id===e.order))return fail('ما لقينا الطلب لنفس المادة والموقع.');
@@ -413,6 +423,12 @@
   let siteChanged=false;
   u.events=u.events.map(e=>{
    const variants=(e.siteVariants||[]).slice();
+   if(e.type==='issue'){
+    const sites=new Set(e.reviewSites);
+    for(const other of sources.get(e.id)||[])if(same(e,other))
+     for(const site of other.reviewSites||[])sites.add(site);
+    if(sites.size!==(e.reviewSites?.length||0)){e={...e,reviewSites:[...sites]};siteChanged=true}
+   }
    if(e.type==='issue'&&!e.issueHold&&sources.get(e.id)?.some(v=>v.issueHold&&same(e,v)))e={...e,issueHold:true};
    for(const incoming of sources.get(e.id)||[])for(const v of identities(incoming)){
     if(v.site===e.site&&v.key===e.key||variants.some(x=>same(x,v)))continue;
@@ -631,7 +647,7 @@
   const wasHeld=new Set(a.events.filter(e=>e.countHold).map(e=>e.id));
   const issuesHeld=new Set(a.events.filter(e=>e.issueHold).map(e=>e.id));
   const countChanged=m.events.some(e=>e.countHold&&!wasHeld.has(e.id)||e.issueHold&&!issuesHeld.has(e.id));
-  const siteConflicts=m.events.filter(e=>e.siteVariants).map(e=>identities(e).map(v=>v.site+' · '+parseKey(v.key).name));
+  const siteConflicts=m.events.filter(e=>e.siteVariants||e.reviewSites).map(e=>lockedShelves(e).map(v=>v.site+' · '+parseKey(v.key).name));
   return {siteConflicts,siteChanged:m.siteChanged,state:{events:m.events,docs,...(pending.length?{pending}:{})},added,waiting,conflicts,decisions:m.decisions,recounts,countChanged};
  }
  // Movements set aside by a restore. take=true records them under the normal rules, all or nothing;
@@ -763,7 +779,7 @@
  }
  // What the latest version of an approved document actually ordered.
  function orderedText(doc,events,date=''){
-  if(events.some(e=>e.siteVariants&&identities(e).some(v=>v.site===doc.site)))return '';
+  if(events.some(e=>lockedShelves(e).some(v=>v.site===doc.site)))return '';
   const tag=doc.id+'#'+doc.version;
   return supplierText(doc.site,events.filter(e=>e.type==='order'&&e.ref===tag&&e.site===doc.site).map(e=>({key:e.key,name:parseKey(e.key).name,qty:e.qty})),doc.lines,date);
  }
@@ -794,5 +810,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({lockedShelves,units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();

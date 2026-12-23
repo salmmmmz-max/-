@@ -40,7 +40,7 @@
     (p.orders.some(x=>x.kind==='thinner')?'المواد الرئيسية والثينر.':'المواد الرئيسية فقط.')+' يرجى تأكيد المواصفات والتوفر قبل التوريد.'].join('\n');
  }
  // Once a site has an approved order or logged stock, only what is still missing is a request.
- const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site||e.siteVariants?.some(v=>v.site===p.site)));
+ const tracked=p=>keeps()&&(!!Materials.current(saved().docs,p.site)||saved().events.some(e=>e.site===p.site||Materials.lockedShelves(e).some(v=>v.site===p.site)));
  // events: pass the stock log to export the additional order instead of the first draft.
  function csv(p,demo=false,date='',events=null){
   // With a stock log the real balance decides. The stock typed in the takeoff can be old.
@@ -134,7 +134,7 @@
   const info=collect(list,siteName);
   const demo=typeof activeDemo!=='undefined'&&activeDemo;
   // Material left in the store outlives the items it was bought for.
-  const stores=keeps()?[...new Set(saved().events.flatMap(e=>[e.site,...(e.siteVariants||[]).map(v=>v.site)]))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
+  const stores=keeps()?[...new Set(saved().events.flatMap(e=>[e.site,...Materials.lockedShelves(e).map(v=>v.site)]))].filter(s=>s!==info.site&&!info.sites.includes(s)):[];
   const shelves=stores.length?'<p>مواقع ما فيها شغل مفتوح ولها مخزن مسجّل</p>'+stores.map((s,i)=>btn('s11shelf','مخزن '+s,'box','pale full',i)).join(''):'';
   if(!info.site){
    const pick=info.sites.map((s,i)=>btn('s11site',s,'site','pale full',i)).join('');
