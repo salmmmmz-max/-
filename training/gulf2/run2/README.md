@@ -1,9 +1,31 @@
 # Run 2: twice the training photos, and a new locked test from other authors
 
-Status: **trained, candidate frozen, test not read yet.** Nothing in `public/` is changed.
-Candidate `field10-run2.json`: margin 1, control margin 2, lambda 0.03, SHA-256 `a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82`, 320,383 bytes. Log: `experiment.log`, every setting: `cv.json`.
+Status: **finished. The candidate does not pass, so the app's weights stay as they are.** Nothing in `public/` is changed.
 
-Run 1 did not pass. Its test is spent, so its photos may train here. The test of run 2 is new: 462 regions from 379 groups, and no author, place or scene of it is on the train side.
+## Result of the locked test, read once
+
+| | regions / groups | shipped | candidate | won, lost |
+| --- | --- | --- | --- | --- |
+| peeling paint | 164 / 145 | 87 (53 %) | 99 (60 %) | +14 −2, p = 0.004 |
+| crack | 45 / 42 | 19 (42 %) | 17 (38 %) | +2 −4 |
+| damp (stain, mould, salt) | 40 / 38 | 22 (55 %) | 25 (62 %) | +5 −2 |
+| spalling | 35 / 25 | 4 (11 %) | 12 (34 %) | +8 −0 |
+| guard classes together | 70 / 67 | 47 (67 %) | 45 (64 %) | +0 −2 |
+| sound, no defect named | 108 / 94 | 67 (62 %) | 79 (73 %) | +15 −3 |
+| of these the app abstained | | 57 | 69 | |
+| wrong defect names, all classes | 462 / 379 | 183 | 153 | |
+| Gulf, all classes | 43 / 18 | 18 (42 %) | 23 (53 %) | +7 −2 |
+
+- **Why it fails:** the rule lets no class lose. Cracks lose two of 45, corrosion one of 29 and broken tile one of 4. Every other condition holds, peeling paint included.
+- The gain on peeling paint is larger than chance, on authors and places the training never saw. It comes mostly from paint that the shipped head calls corrosion or salt.
+- Four of the seven Gulf regions it wins are sound surfaces. Qatar's four cracks are one survey of one author, and the candidate loses two of them.
+- `TEST.md` has every class, country, abstention and answer. `python3 report2.py --check` rebuilds it from `answers.jsonl`.
+
+This test is spent. Its photos may train a later candidate, but they cannot test one.
+
+## The sample
+
+462 test regions from 379 groups. No author, place or scene of the test is on the train side.
 
 | regions / independent groups | train | locked test | test, Gulf only |
 | --- | --- | --- | --- |
@@ -31,13 +53,16 @@ A Gulf photo counts as Gulf only with camera coordinates inside the border. Coor
 
 Two AI readers (Claude sessions) marked every region without seeing each other, the title, the place or any answer of the app. They are not engineers on site, and no label is an inspection. A region is used only when both name the same class, no face can be recognised and no large writing covers the surface. Of 540 regions, 473 stayed: 49 were dropped because the readers differed, 11 were no building surface, 5 had writing and 2 a face.
 
-## Before training
+## Order of events, all on 23 December 2026 (UTC)
 
-1. The list, the split and `rule.json` are pushed in one commit before the training starts. `python3 lock2.py --check` rebuilds the split, `python3 check2.py` tests the separation.
-2. The setting is chosen on the train side only, by whole groups, judged by the app's own final answer.
-3. The candidate is frozen and pushed. After that the test is read once, with the shipped weights and with the candidate.
+| | commit | pushed |
+| --- | --- | --- |
+| list, split `4b25d2cd…`, `rule.json`, training script | b5c0083 | 01:53 |
+| candidate `a6c18f30…`, `cv.json`, `experiment.log`, scoring script | f6ea731 | 01:56 |
+| test read once with both weights | | 01:56 to 02:01 |
 
-`rule.json` has the full rule. It is the rule of run 1: the candidate must be better on peeling paint by more than chance, and no class and no country may lose. Even then the app's weights stay as they are, because 7 Gulf peeling regions from 5 groups are not 20 from 8, and honeycombing has none.
+The setting was chosen on the train side only: 12 settings, 5 fold seeds, 5 folds of whole groups, 300 fits, judged by the app's own final answer. Chosen: margin 1, control margin 2, lambda 0.03. The train side put its chance to pass the class part of the rule at 0.69.
+The candidate is `field10-run2.json`, 320,383 bytes against 320,772. Seven rows of one weight table differ from the shipped file. It stays outside the app.
 
 ## Run it again
 
@@ -49,4 +74,5 @@ python3 lists2.py <photos> <work>
 PHOTOS=<photos> node ../run1/app.cjs features ../../../public <work>/views.json <work>/views.f32
 PHOTOS=<photos> node ../run1/app.cjs answers  ../../../public <work>/train.json <work>/train.jsonl
 python3 train2.py <work>
+python3 report2.py --check
 ```
