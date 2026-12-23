@@ -109,7 +109,7 @@ test('stripped v1 conflicts never silently reapprove a stranded issue or concurr
 test('two independent issues survive export and replay, suspending only the overdrawn shelf',async()=>{
  const empty={sites:[],entries:[],rev:0};
  const entries=['أ','ب'].map((site,i)=>Flow.fresh({id:'item'+i,title:'صبغ',site,kind:'paint',place:'غرفة'},2));
- const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const merge=(book,raw,choices=[])=>DB.merge(book,DB.plan(raw,book,null,choices),false,false,()=>null).next;
  for(const reverse of [false,true])for(const ref of ['',entries[0].id])for(const qty of [6,5,4])for(const withB of [true,false]){
   const source=(id,q)=>{
    const raw=file([first,...(withB?[independent]:[]),{...movement(id,'issue',q),...(ref?{ref}:{})}]);
@@ -126,7 +126,14 @@ test('two independent issues survive export and replay, suspending only the over
   for(const backup of [old,saved]){
    let book=empty;
    for(let i=0;i<2;i++){
-    book=merge(book,backup);
+    if(withB&&qty>4&&!ref&&backup===old&&i===0){
+     assert.equal(DB.plan(backup,book,null).questions.length,1);
+     assert.equal(shelf({book:merge(book,backup)},'ب').onHand,null);
+     book=merge(book,backup,['أ']); // explicitly checked the original pair
+    }else{
+     assert.equal(DB.plan(backup,book,null).questions.length,0);
+     book=merge(book,backup);
+    }
     assert.equal(book.entries.length,2);
     assert.equal(book.materials.events.length,withB?4:3);
     const raw={book},s=shelf(raw),e=book.materials.events;
@@ -186,6 +193,34 @@ test('a small legacy receipt cannot hide a moved issue, with explicit review for
    const damaged=structuredClone(saved);delete damaged.book.materials.events.find(e=>e.id==='use').reviewSites;
    assert.equal(DB.validate(damaged),false);
    book=merge(merge(initial,saved),raw);
+  }
+ }
+});
+
+test('split legacy deficit needs one identity decision before either warehouse can spend',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw,choice)=>DB.merge(book,DB.plan(raw,book,null,[choice]),false,false,()=>null).next;
+ for(const prior of [false,true])for(const reverse of [false,true]){
+  const issues=['x','y'].map(id=>({...movement(id,'issue',3),...(prior?{issueHold:true}:{})}));
+  const raw=file([independent,{...first,site:'الشرقي'},movement('small','receive',4),...issues]);
+  if(reverse)raw.book.materials.events.reverse();
+  if(prior)Object.assign(raw,DB.backupHeader(raw.book));
+  const plan=DB.plan(raw,empty,null);
+  assert.equal(plan.questions.length,1);
+  assert.equal(plan.questions[0].qty,6);
+  for(const choice of [undefined,'الشرقي']){
+   let book=merge(empty,raw,choice);
+   for(let i=0;i<2;i++){
+    assert.equal(book.materials.events.length,5);
+    assert.equal(shelf({book},'ب').onHand,choice?21:null);
+    for(const site of ['أ','الشرقي']){
+     assert.equal(shelf({book},site).onHand,null);
+     assert.equal(Materials.record(book.materials.events,movement('test','issue',9,site)).ok,false);
+    }
+    const saved=await read({format:'daftar-field-1',book});
+    assert.equal(saved.format,'daftar-field-2');
+    book=merge(merge(empty,saved),raw);
+   }
   }
  }
 });

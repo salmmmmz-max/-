@@ -213,6 +213,10 @@
    }
   }
   if(e.issueHold)out.issueHold=true;
+  if(e.shelfProof!==undefined){
+   if(e.type!=='issue'||!(e.shelfProof==='parallel'&&e.issueHold||e.shelfProof==='review'&&e.reviewSites))return fail(siteMessage);
+   out.shelfProof=e.shelfProof;
+  }
   if(e.countHold)out.countHold=true;
   if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
@@ -425,8 +429,10 @@
    const variants=(e.siteVariants||[]).slice();
    if(e.type==='issue'){
     const sites=new Set(e.reviewSites);
-    for(const other of sources.get(e.id)||[])if(same(e,other))
+    for(const other of sources.get(e.id)||[])if(same(e,other)){
      for(const site of other.reviewSites||[])sites.add(site);
+     if(other.shelfProof==='review')e={...e,shelfProof:'review'};
+    }
     if(sites.size!==(e.reviewSites?.length||0)){e={...e,reviewSites:[...sites]};siteChanged=true}
    }
    if(e.type==='issue'&&!e.issueHold&&sources.get(e.id)?.some(v=>v.issueHold&&same(e,v)))e={...e,issueHold:true};
