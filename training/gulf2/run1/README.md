@@ -13,11 +13,16 @@ Status: **trained and tested. The candidate does not pass the rule, so the app's
 | damp | 37 / 29 | 23 | 22 | +3 −4 |
 | spalling | 26 / 22 | 11 | 12 | +1 −0 |
 | guard classes | 56 / 50 | 44 | 44 | no change |
-| sound: false alarms | 72 / 53 | 26 | 10 | fewer is better |
-| Gulf, all classes: right / wrong name | 47 / 20 | 4 / 22 | 8 / 13 | +4 −0 |
+| sound: no defect named | 72 / 53 | 46 | 62 | +16 −0 |
+| of these, abstained | | 44 | 60 | |
+| Gulf, defects only | 17 / 5 | 3 | 7 | +4 −0 |
+| Gulf, sound only | 30 / 16 | 18 | 24 | +6 −0 |
+
+On a sound region the rule counts every answer without a defect name as right, "unsure" included. Almost all of that gain is abstention. It is not a statement that a wall or a building is safe.
 
 - It fails the rule on three points: the gain on peeling paint is too small to be certain, and cracks and damp each lose ground. Three painted walls with a crack are now called peeling.
-- What did improve: false alarms on sound walls and wrong names in total (81 to 67).
+- What did improve: false alarms on sound walls (26 to 10) and wrong names in total (81 to 67).
+- The first version of this page and of `report.py` left abstentions on sound regions out of the right answers, against `rule.json`. QA found it. The tables were counted again from the stored answers. No answer, label, split or weight changed, and the verdict is the same.
 - Honeycombing is not in the training set, and it shows. On two honeycomb photos looked at locally the name stayed right with both weights, but the candidate's spalling score rose from −0.6 to 2.3 and from −0.3 to 1.7, close to the honeycomb score. A next run needs real honeycomb photos on the train side. (Figure 5 of doi 10.1038/s41598-025-06971-1, CC BY-NC-ND. Not used for training, not in the repository, not counted.)
 - Time on the local web, one page, 24 photos twice: median 1.18 s with the shipped weights, 1.09 s with the candidate. File size 320,772 and 320,467 bytes.
 - Offline: the real notebook page stored the reader (85 files, 124 MB), the server was switched off, and 12 of 12 photos got the same answer as online, with both weights. Chromium only. No iPhone and no WebKit reading of photos was tested.
@@ -28,13 +33,15 @@ Status: **trained and tested. The candidate does not pass the rule, so the app's
 | `joins.json` | photos that must stay on one side: near-duplicates, same place, same scene |
 | `split.json` | the locked split with its SHA-256, seed and counts |
 | `rule.json` | how settings are chosen, how the test is scored and when weights may change. Written before training |
-| `split.py`, `check_split.py` | rebuild the split, and test the separation of authors, places, photos and near-duplicates |
+| `split.py`, `check_split.py` | rebuild the split, and test the separation of authors, places, photos and near-duplicates. It also counts how the test photos were found |
 | `fetch.py`, `gldv2_offsets.json` | fetch the photos again from the two public buckets and check each SHA-1 |
 | `lists.py`, `app.cjs` | input lists, and the app's own worker and decision chain in Chromium without a network |
 | `train.py`, `replay.cjs` | the training run and its cross-validation. The app's own decision files judge every setting |
 | `experiment.log`, `cv.json` | the real log of the run with all fingerprints, and every cross-validation answer |
 | `field10-run1.json` | the frozen candidate, SHA-256 `ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b`. The app does not load it |
-| `report.py`, `TEST.md`, `test.json` | the strict comparison of old and new, its tables, and every answer |
+| `answers.jsonl` | every answer of both weights on the locked test |
+| `report.py`, `TEST.md`, `test.json` | the strict comparison of old and new, made from `answers.jsonl`. `python3 report.py --check` rebuilds and compares it |
+| `test_rules.py` | tests of the scoring rule and of the source check. `tests/gulf2-run1.test.cjs` runs them in CI |
 | `offline.cjs` | the real notebook page reads photos with the server switched off |
 
 ## Where the photos come from
@@ -48,16 +55,19 @@ Published coordinates are rounded to 0.01 degree.
 
 ## How the labels were made
 
-1. First look by eye at every region, before any model answer.
-2. Second look by a separate reader who saw only a numbered crop: no first label, caption, place or author.
+Both looks were made by AI readers (Claude sessions), not by an engineer on site. No label here is an inspection.
+
+1. First look at every region, before any answer of the app.
+2. Second look by separate readers who saw only a numbered crop: no first label, caption, place or author.
 3. A region is used only when both looks name the same family. 613 of 763 stayed. So the set holds the clearer cases and is easier than the field.
 
 Families: `peel`, `crack`, `damp` (stain, mould, salt), `spall`, `sound`. "Sound" means no defect visible in the photo. It is never a statement that a building is safe.
 
 ## How candidates were found
 
-- `words`: chosen by title, tags and description, then seeded sampling. No model was involved. Only these surface photos may be in the test.
-- `country`: Gulf photos, ranked by a CLIP text search inside each country, then viewed.
+- `words`: chosen by title, tags and description, then seeded sampling. No model was involved. 182 of the 228 surface regions in the test.
+- `country`: Gulf photos, ranked by a CLIP text search inside each country, then viewed. 46 of the 228 surface regions in the test, every Gulf one.
+  The app uses CLIP features too, so these photos are not independent of the model. They compare old with new. They state no accuracy for Gulf sites. `TEST.md` shows them apart.
 - `clip`: found by a CLIP text search in 28,493 photos. Surface photos of this kind only train.
   Guard classes (corrosion, asphalt, broken tile, burn, ceiling, glass, pond) come from this search, so their scores are flattering for old and new weights alike. They serve to catch a loss, not to state an accuracy.
 

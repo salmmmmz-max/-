@@ -1,10 +1,14 @@
 # Run 1: the locked test, read once on 23 December 2026
 
 Old = the shipped `public/vision/field10.json`. New = the frozen candidate `field10-run1.json`, pushed in e12ef79 before this test.
-Printed by `report.py`. Both runs were made at the same time in Chromium through `Vision.inspect` of the app. Every answer is in `test.json`.
+Both were read at the same time in Chromium through `Vision.inspect` of the app. The answers are in `answers.jsonl`. `python3 report.py` prints this page from them, without photos or a model.
 Percentages appear only for 20 or more regions from 8 or more independent groups.
 
+Corrected after QA's review of f222aec: the first version of this page did not count an abstention on a sound region as right, although `rule.json` does. No answer, label, split or weight changed. The candidate fails before and after the correction.
+
 **Strict, by class**
+
+On a sound region right means no defect name. An abstention there is both right and counted under abstained. It never says that a building is safe.
 
 | | regions / groups | right, old | right, new | won, lost | wrong name | abstained | other tag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -12,7 +16,7 @@ Percentages appear only for 20 or more regions from 8 or more independent groups
 | crack | 40 / 31 | 23 (58 %) | 21 (52 %) | +1 −3 | 12 → 13 | 5 → 6 | 0 → 0 |
 | damp | 37 / 29 | 23 (62 %) | 22 (59 %) | +3 −4 | 10 → 12 | 4 → 3 | 0 → 0 |
 | spall | 26 / 22 | 11 (42 %) | 12 (46 %) | +1 −0 | 14 → 11 | 1 → 3 | 0 → 0 |
-| sound | 72 / 53 | 2 (3 %) | 2 (3 %) | +0 −0 | 26 → 10 | 44 → 60 | 0 → 0 |
+| sound | 72 / 53 | 46 (64 %) | 62 (86 %) | +16 −0 | 26 → 10 | 44 → 60 | 0 → 0 |
 | corrosion | 19 / 16 | 12 | 12 | +0 −0 | 3 → 3 | 4 → 4 | 0 → 0 |
 | asphalt | 10 / 10 | 10 | 10 | +0 −0 | 0 → 0 | 0 → 0 | 0 → 0 |
 | brokenTile | 3 / 2 | 3 | 3 | +0 −0 | 0 → 0 | 0 → 0 | 0 → 0 |
@@ -23,16 +27,42 @@ Percentages appear only for 20 or more regions from 8 or more independent groups
 
 **Strict, by country, all classes together**
 
+This is the count that the rule uses.
+
 | | regions / groups | right, old | right, new | won, lost | wrong name | abstained | other tag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bahrain | 1 / 1 | 0 | 0 | +0 −0 | 1 → 1 | 0 → 0 | 0 → 0 |
-| Kuwait | 4 / 2 | 1 | 1 | +0 −0 | 3 → 1 | 0 → 2 | 0 → 0 |
-| Oman | 3 / 3 | 0 | 0 | +0 −0 | 0 → 0 | 3 → 3 | 0 → 0 |
-| Qatar | 16 / 3 | 2 | 3 | +1 −0 | 11 → 8 | 3 → 5 | 0 → 0 |
-| Saudi Arabia | 2 / 2 | 1 | 1 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
-| United Arab Emirates | 21 / 9 | 0 (0 %) | 3 (14 %) | +3 −0 | 7 → 3 | 14 → 15 | 0 → 0 |
-| world | 237 / 187 | 136 (57 %) | 133 (56 %) | +4 −7 | 59 → 54 | 42 → 50 | 0 → 0 |
-| Gulf together | 47 / 20 | 4 (9 %) | 8 (17 %) | +4 −0 | 22 → 13 | 21 → 26 | 0 → 0 |
+| Kuwait | 4 / 2 | 1 | 3 | +2 −0 | 3 → 1 | 0 → 2 | 0 → 0 |
+| Oman | 3 / 3 | 2 | 2 | +0 −0 | 0 → 0 | 3 → 3 | 0 → 0 |
+| Qatar | 16 / 3 | 5 | 6 | +1 −0 | 11 → 8 | 3 → 5 | 0 → 0 |
+| Saudi Arabia | 2 / 2 | 2 | 2 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
+| United Arab Emirates | 21 / 9 | 11 (52 %) | 18 (86 %) | +7 −0 | 7 → 3 | 14 → 15 | 0 → 0 |
+| world | 237 / 187 | 163 (69 %) | 170 (72 %) | +14 −7 | 59 → 54 | 42 → 50 | 0 → 0 |
+| Gulf together | 47 / 20 | 21 (45 %) | 31 (66 %) | +10 −0 | 22 → 13 | 21 → 26 | 0 → 0 |
+
+**Defects only, by country**
+
+| | regions / groups | right, old | right, new | won, lost | wrong name | abstained | other tag |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bahrain | 1 / 1 | 0 | 0 | +0 −0 | 1 → 1 | 0 → 0 | 0 → 0 |
+| Kuwait | 1 / 1 | 1 | 1 | +0 −0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Oman | 1 / 1 | 0 | 0 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
+| Qatar | 11 / 1 | 2 | 3 | +1 −0 | 9 → 6 | 0 → 2 | 0 → 0 |
+| United Arab Emirates | 3 / 1 | 0 | 3 | +3 −0 | 0 → 0 | 3 → 0 | 0 → 0 |
+| world | 195 / 155 | 135 (69 %) | 132 (68 %) | +4 −7 | 45 → 50 | 15 → 13 | 0 → 0 |
+| Gulf together | 17 / 5 | 3 | 7 | +4 −0 | 10 → 7 | 4 → 3 | 0 → 0 |
+
+**Sound only, by country**
+
+| | regions / groups | right, old | right, new | won, lost | wrong name | abstained | other tag |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kuwait | 3 / 1 | 0 | 2 | +2 −0 | 3 → 1 | 0 → 2 | 0 → 0 |
+| Oman | 2 / 2 | 2 | 2 | +0 −0 | 0 → 0 | 2 → 2 | 0 → 0 |
+| Qatar | 5 / 2 | 3 | 3 | +0 −0 | 2 → 2 | 3 → 3 | 0 → 0 |
+| Saudi Arabia | 2 / 2 | 2 | 2 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
+| United Arab Emirates | 18 / 9 | 11 | 15 | +4 −0 | 7 → 3 | 11 → 15 | 0 → 0 |
+| world | 42 / 37 | 28 (67 %) | 38 (90 %) | +10 −0 | 14 → 4 | 27 → 37 | 0 → 0 |
+| Gulf together | 30 / 16 | 18 (60 %) | 24 (80 %) | +6 −0 | 12 → 6 | 17 → 23 | 0 → 0 |
 
 **Strict, Gulf by country and class**
 
@@ -40,16 +70,27 @@ Percentages appear only for 20 or more regions from 8 or more independent groups
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bahrain spall | 1 / 1 | 0 | 0 | +0 −0 | 1 → 1 | 0 → 0 | 0 → 0 |
 | Kuwait peel | 1 / 1 | 1 | 1 | +0 −0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| Kuwait sound | 3 / 1 | 0 | 0 | +0 −0 | 3 → 1 | 0 → 2 | 0 → 0 |
-| Oman sound | 2 / 2 | 0 | 0 | +0 −0 | 0 → 0 | 2 → 2 | 0 → 0 |
+| Kuwait sound | 3 / 1 | 0 | 2 | +2 −0 | 3 → 1 | 0 → 2 | 0 → 0 |
+| Oman sound | 2 / 2 | 2 | 2 | +0 −0 | 0 → 0 | 2 → 2 | 0 → 0 |
 | Oman corrosion | 1 / 1 | 0 | 0 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
 | Qatar crack | 5 / 1 | 2 | 2 | +0 −0 | 3 → 2 | 0 → 1 | 0 → 0 |
 | Qatar damp | 1 / 1 | 0 | 0 | +0 −0 | 1 → 1 | 0 → 0 | 0 → 0 |
 | Qatar spall | 5 / 1 | 0 | 1 | +1 −0 | 5 → 3 | 0 → 1 | 0 → 0 |
-| Qatar sound | 5 / 2 | 0 | 0 | +0 −0 | 2 → 2 | 3 → 3 | 0 → 0 |
-| Saudi Arabia sound | 2 / 2 | 1 | 1 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
+| Qatar sound | 5 / 2 | 3 | 3 | +0 −0 | 2 → 2 | 3 → 3 | 0 → 0 |
+| Saudi Arabia sound | 2 / 2 | 2 | 2 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
 | United Arab Emirates damp | 3 / 1 | 0 | 3 | +3 −0 | 0 → 0 | 3 → 0 | 0 → 0 |
-| United Arab Emirates sound | 18 / 9 | 0 | 0 | +0 −0 | 7 → 3 | 11 → 15 | 0 → 0 |
+| United Arab Emirates sound | 18 / 9 | 11 | 15 | +4 −0 | 7 → 3 | 11 → 15 | 0 → 0 |
+
+**By how the photos were found**
+
+The app uses CLIP features. Photos that a CLIP search ranked are easier for both weights than a blind sample, so those rows compare old with new and state no accuracy for the field.
+
+| | regions / groups | right, old | right, new | won, lost | wrong name | abstained | other tag |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| surfaces found by words, no model | 182 / 143 | 119 (65 %) | 126 (69 %) | +14 −7 | 51 → 46 | 39 → 47 | 0 → 0 |
+| surfaces found Gulf, ranked by a CLIP search | 46 / 19 | 21 (46 %) | 31 (67 %) | +10 −0 | 22 → 13 | 20 → 25 | 0 → 0 |
+| guard classes found Gulf, ranked by a CLIP search | 1 / 1 | 0 | 0 | +0 −0 | 0 → 0 | 1 → 1 | 0 → 0 |
+| guard classes found by a CLIP search | 55 / 49 | 44 (80 %) | 44 (80 %) | +0 −0 | 8 → 8 | 3 → 3 | 0 → 0 |
 
 **Lenient, peel and spall accepted for each other. Never used for a decision**
 
@@ -79,22 +120,29 @@ Percentages appear only for 20 or more regions from 8 or more independent groups
 
 | answer | right | false alarms on sound |
 | --- | --- | --- |
-| old | 140 | 26 |
-| new | 141 | 10 |
-| other | 72 | 0 |
-| peel | 53 | 72 |
-| crack | 40 | 72 |
-| efflorescence | 37 | 72 |
+| old | 184 | 26 |
+| new | 201 | 10 |
+| always unsure | 72 | 0 |
+| always other | 72 | 0 |
+| always peel | 53 | 72 |
+| always crack | 40 | 72 |
+| always efflorescence | 37 | 72 |
 
-time {'old': {'median': 1145.5, 'p90': 2102, 'photos': 284}, 'new': {'median': 884.5, 'p90': 2087, 'photos': 284}} reduced or incomplete {'old': 1, 'new': 1} retake {'old': 0, 'new': 0} {'file': 'field10.json', 'bytes': 320772, 'sha256': '2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70'} {'file': 'field10-run1.json', 'bytes': 320467, 'sha256': 'ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b'}
+**Time and size**
+
+| | median ms | p90 ms | reduced or incomplete | retake | bytes | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| old | 1145.5 | 2102 | 1 | 0 | 320772 | `2faaae2071f7c1d3…` |
+| new | 884.5 | 2087 | 1 | 0 | 320467 | `ffa1b1f3c2c14221…` |
 
 **Gate from rule.json**
 
 - NO: peel: more right and McNemar below 0.05
 - NO: no class loses
-- NO: no country loses
+- yes: no country loses
 - yes: false alarms on sound do not rise, total and Gulf
 - yes: wrong names do not rise
 - yes: time within 5 percent, download within 1 percent
 - NO: candidate passes
-- lost ground: {'crack': [23, 21], 'damp': [23, 22], 'world': [136, 133]} ; wrong names {'old': 81, 'new': 67}
+- lost ground: crack 23 → 21, damp 23 → 22
+- wrong names: 81 → 67

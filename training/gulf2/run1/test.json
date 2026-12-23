@@ -9,13 +9,13 @@
 "right": 37,
 "wrong": 11,
 "abstain": 5,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 40,
 "wrong": 13,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 3,
 "lost": 0,
@@ -28,13 +28,13 @@
 "right": 23,
 "wrong": 12,
 "abstain": 5,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 21,
 "wrong": 13,
 "abstain": 6,
-"miss": 0
+"other": 0
 },
 "won": 1,
 "lost": 3,
@@ -47,13 +47,13 @@
 "right": 23,
 "wrong": 10,
 "abstain": 4,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 22,
 "wrong": 12,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "won": 3,
 "lost": 4,
@@ -66,13 +66,13 @@
 "right": 11,
 "wrong": 14,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 12,
 "wrong": 11,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "won": 1,
 "lost": 0,
@@ -82,20 +82,20 @@
 "regions": 72,
 "groups": 53,
 "old": {
-"right": 2,
+"right": 46,
 "wrong": 26,
 "abstain": 44,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 2,
+"right": 62,
 "wrong": 10,
 "abstain": 60,
-"miss": 0
+"other": 0
 },
-"won": 0,
+"won": 16,
 "lost": 0,
-"mcnemar_p": 1.0
+"mcnemar_p": 0.0
 },
 "corrosion": {
 "regions": 19,
@@ -104,13 +104,13 @@
 "right": 12,
 "wrong": 3,
 "abstain": 4,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 12,
 "wrong": 3,
 "abstain": 4,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -123,13 +123,13 @@
 "right": 10,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 10,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -142,13 +142,13 @@
 "right": 3,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 3,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -161,13 +161,13 @@
 "right": 0,
 "wrong": 4,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 0,
 "wrong": 4,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -180,13 +180,13 @@
 "right": 2,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 2,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -199,13 +199,13 @@
 "right": 12,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 12,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -218,13 +218,13 @@
 "right": 5,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 5,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -239,13 +239,13 @@
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -258,32 +258,32 @@
 "right": 1,
 "wrong": 3,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 1,
+"right": 3,
 "wrong": 1,
 "abstain": 2,
-"miss": 0
+"other": 0
 },
-"won": 0,
+"won": 2,
 "lost": 0,
-"mcnemar_p": 1.0
+"mcnemar_p": 0.5
 },
 "Oman": {
 "regions": 3,
 "groups": 3,
 "old": {
-"right": 0,
+"right": 2,
 "wrong": 0,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 0,
+"right": 2,
 "wrong": 0,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -293,16 +293,16 @@
 "regions": 16,
 "groups": 3,
 "old": {
-"right": 2,
+"right": 5,
 "wrong": 11,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 3,
+"right": 6,
 "wrong": 8,
 "abstain": 5,
-"miss": 0
+"other": 0
 },
 "won": 1,
 "lost": 0,
@@ -312,16 +312,16 @@
 "regions": 2,
 "groups": 2,
 "old": {
-"right": 1,
+"right": 2,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 1,
+"right": 2,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -331,59 +331,329 @@
 "regions": 21,
 "groups": 9,
 "old": {
-"right": 0,
+"right": 11,
 "wrong": 7,
 "abstain": 14,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 3,
+"right": 18,
 "wrong": 3,
 "abstain": 15,
-"miss": 0
+"other": 0
 },
-"won": 3,
+"won": 7,
 "lost": 0,
-"mcnemar_p": 0.25
+"mcnemar_p": 0.0156
 },
 "world": {
 "regions": 237,
 "groups": 187,
 "old": {
-"right": 136,
+"right": 163,
 "wrong": 59,
 "abstain": 42,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 133,
+"right": 170,
 "wrong": 54,
 "abstain": 50,
-"miss": 0
+"other": 0
 },
-"won": 4,
+"won": 14,
 "lost": 7,
-"mcnemar_p": 0.5488
+"mcnemar_p": 0.1892
 }
 },
 "gulf": {
 "regions": 47,
 "groups": 20,
 "old": {
-"right": 4,
+"right": 21,
 "wrong": 22,
 "abstain": 21,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 8,
+"right": 31,
 "wrong": 13,
 "abstain": 26,
-"miss": 0
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+},
+"country_defect": {
+"Bahrain": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Kuwait": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Oman": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar": {
+"regions": 11,
+"groups": 1,
+"old": {
+"right": 2,
+"wrong": 9,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 6,
+"abstain": 2,
+"other": 0
+},
+"won": 1,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 3,
+"lost": 0,
+"mcnemar_p": 0.25
+},
+"world": {
+"regions": 195,
+"groups": 155,
+"old": {
+"right": 135,
+"wrong": 45,
+"abstain": 15,
+"other": 0
+},
+"new": {
+"right": 132,
+"wrong": 50,
+"abstain": 13,
+"other": 0
+},
+"won": 4,
+"lost": 7,
+"mcnemar_p": 0.5488
+}
+},
+"gulf_defect": {
+"regions": 17,
+"groups": 5,
+"old": {
+"right": 3,
+"wrong": 10,
+"abstain": 4,
+"other": 0
+},
+"new": {
+"right": 7,
+"wrong": 7,
+"abstain": 3,
+"other": 0
 },
 "won": 4,
 "lost": 0,
 "mcnemar_p": 0.125
+},
+"country_sound": {
+"Kuwait": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 3,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 1,
+"abstain": 2,
+"other": 0
+},
+"won": 2,
+"lost": 0,
+"mcnemar_p": 0.5
+},
+"Oman": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar": {
+"regions": 5,
+"groups": 2,
+"old": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Saudi Arabia": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates": {
+"regions": 18,
+"groups": 9,
+"old": {
+"right": 11,
+"wrong": 7,
+"abstain": 11,
+"other": 0
+},
+"new": {
+"right": 15,
+"wrong": 3,
+"abstain": 15,
+"other": 0
+},
+"won": 4,
+"lost": 0,
+"mcnemar_p": 0.125
+},
+"world": {
+"regions": 42,
+"groups": 37,
+"old": {
+"right": 28,
+"wrong": 14,
+"abstain": 27,
+"other": 0
+},
+"new": {
+"right": 38,
+"wrong": 4,
+"abstain": 37,
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+}
+},
+"gulf_sound": {
+"regions": 30,
+"groups": 16,
+"old": {
+"right": 18,
+"wrong": 12,
+"abstain": 17,
+"other": 0
+},
+"new": {
+"right": 24,
+"wrong": 6,
+"abstain": 23,
+"other": 0
+},
+"won": 6,
+"lost": 0,
+"mcnemar_p": 0.0312
 },
 "country_class": {
 "Bahrain spall": {
@@ -393,13 +663,13 @@
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -412,13 +682,13 @@
 "right": 1,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 1,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -431,32 +701,32 @@
 "right": 0,
 "wrong": 3,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 0,
+"right": 2,
 "wrong": 1,
 "abstain": 2,
-"miss": 0
+"other": 0
 },
-"won": 0,
+"won": 2,
 "lost": 0,
-"mcnemar_p": 1.0
+"mcnemar_p": 0.5
 },
 "Oman sound": {
 "regions": 2,
 "groups": 2,
 "old": {
-"right": 0,
+"right": 2,
 "wrong": 0,
 "abstain": 2,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 0,
+"right": 2,
 "wrong": 0,
 "abstain": 2,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -469,13 +739,13 @@
 "right": 0,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 0,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -488,13 +758,13 @@
 "right": 2,
 "wrong": 3,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 2,
 "wrong": 2,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -507,13 +777,13 @@
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 0,
 "wrong": 1,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -526,13 +796,13 @@
 "right": 0,
 "wrong": 5,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 1,
 "wrong": 3,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "won": 1,
 "lost": 0,
@@ -542,16 +812,16 @@
 "regions": 5,
 "groups": 2,
 "old": {
-"right": 0,
+"right": 3,
 "wrong": 2,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 0,
+"right": 3,
 "wrong": 2,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -561,16 +831,16 @@
 "regions": 2,
 "groups": 2,
 "old": {
-"right": 1,
+"right": 2,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "new": {
-"right": 1,
+"right": 2,
 "wrong": 0,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -583,13 +853,13 @@
 "right": 0,
 "wrong": 0,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 3,
 "wrong": 0,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 3,
 "lost": 0,
@@ -599,16 +869,94 @@
 "regions": 18,
 "groups": 9,
 "old": {
-"right": 0,
+"right": 11,
 "wrong": 7,
 "abstain": 11,
-"miss": 0
+"other": 0
+},
+"new": {
+"right": 15,
+"wrong": 3,
+"abstain": 15,
+"other": 0
+},
+"won": 4,
+"lost": 0,
+"mcnemar_p": 0.125
+}
+},
+"found": {
+"surfaces found by words, no model": {
+"regions": 182,
+"groups": 143,
+"old": {
+"right": 119,
+"wrong": 51,
+"abstain": 39,
+"other": 0
+},
+"new": {
+"right": 126,
+"wrong": 46,
+"abstain": 47,
+"other": 0
+},
+"won": 14,
+"lost": 7,
+"mcnemar_p": 0.1892
+},
+"surfaces found Gulf, ranked by a CLIP search": {
+"regions": 46,
+"groups": 19,
+"old": {
+"right": 21,
+"wrong": 22,
+"abstain": 20,
+"other": 0
+},
+"new": {
+"right": 31,
+"wrong": 13,
+"abstain": 25,
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+},
+"guard classes found Gulf, ranked by a CLIP search": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
 },
 "new": {
 "right": 0,
-"wrong": 3,
-"abstain": 15,
-"miss": 0
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"guard classes found by a CLIP search": {
+"regions": 55,
+"groups": 49,
+"old": {
+"right": 44,
+"wrong": 8,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 44,
+"wrong": 8,
+"abstain": 3,
+"other": 0
 },
 "won": 0,
 "lost": 0,
@@ -623,13 +971,13 @@
 "right": 39,
 "wrong": 9,
 "abstain": 5,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 42,
 "wrong": 11,
 "abstain": 0,
-"miss": 0
+"other": 0
 },
 "won": 3,
 "lost": 0,
@@ -642,13 +990,13 @@
 "right": 14,
 "wrong": 11,
 "abstain": 1,
-"miss": 0
+"other": 0
 },
 "new": {
 "right": 13,
 "wrong": 10,
 "abstain": 3,
-"miss": 0
+"other": 0
 },
 "won": 0,
 "lost": 1,
@@ -873,7 +1221,7 @@
 "false_alarms": 72
 },
 "unsure": {
-"right": 0,
+"right": 72,
 "false_alarms": 0
 },
 "other": {
@@ -916,11 +1264,15 @@
 "gate": {
 "peel: more right and McNemar below 0.05": false,
 "no class loses": false,
-"no country loses": false,
+"no country loses": true,
 "false alarms on sound do not rise, total and Gulf": true,
 "wrong names do not rise": true,
 "time within 5 percent, download within 1 percent": true,
 "candidate passes": false
+},
+"wrong_names": {
+"old": 81,
+"new": 67
 },
 "losers": {
 "crack": [
@@ -930,2568 +1282,6 @@
 "damp": [
 23,
 22
-],
-"world": [
-136,
-133
 ]
-},
-"answers": [
-{
-"rid": "10068975276-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "crack",
-"new": "unsure",
-"old_rule": "d9-vote",
-"new_rule": "d10-hold"
-},
-{
-"rid": "1008287908-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "10286697473-0",
-"family": "sound",
-"country": "Qatar",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "1037016756-0",
-"family": "corrosion",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1062543993-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "11239649026-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "115272882-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "115277612-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "115334094-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "11833456525-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "11907671474-0",
-"family": "sound",
-"country": null,
-"old": "other",
-"new": "other",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "12175220945-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "12254804205-0",
-"family": "sound",
-"country": null,
-"old": "efflorescence",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "1226310640-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "stain",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1235521731-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "12546767445-0",
-"family": "burn",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "126446719-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "12969611653-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "13168443975-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d12-doubt",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "13168640723-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "burn",
-"new": "burn",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "13169138035-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "13169236163-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "13169396984-1",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "d8-fusion",
-"new_rule": "d10-hold"
-},
-{
-"rid": "1352587095-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "13951342724-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "13955376735-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1509879719-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "stain",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1806429289-0",
-"family": "sound",
-"country": null,
-"old": "peel",
-"new": "unsure",
-"old_rule": "d8-fusion",
-"new_rule": "d10-hold"
-},
-{
-"rid": "1806450571-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1807217818-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "d9-vote",
-"new_rule": "d10-hold"
-},
-{
-"rid": "1810551236-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "1899138303-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "1947192167-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "196115407-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2034841913-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2055354940-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2081039642-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2083053623-0",
-"family": "damp",
-"country": null,
-"old": "burn",
-"new": "burn",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "211169462-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2126053004-0",
-"family": "sound",
-"country": null,
-"old": "burn",
-"new": "burn",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2137617796-0",
-"family": "peel",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2146848755-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "2206915174-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "224162722-0",
-"family": "sound",
-"country": "Qatar",
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2246754209-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "d10-field"
-},
-{
-"rid": "225249799-0",
-"family": "burn",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2260079116-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2269787841-0",
-"family": "damp",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2288786124-0",
-"family": "crack",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2288786884-0",
-"family": "crack",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "2314776069-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2323371476-0",
-"family": "damp",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "2333927930-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "2338365321-0",
-"family": "crack",
-"country": null,
-"old": "unsure",
-"new": "crack",
-"old_rule": "hold",
-"new_rule": "d10-field"
-},
-{
-"rid": "2344285354-0",
-"family": "spall",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2363431623-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2372897042-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2410793078-0",
-"family": "crack",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2467760630-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2484397570-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2505984549-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2512078157-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2548544902-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2586768306-0",
-"family": "crack",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "2612589869-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "2625215595-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "262965388-0",
-"family": "ceiling",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "263330766-0",
-"family": "sound",
-"country": "Oman",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2645553173-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2667276348-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2669770778-0",
-"family": "damp",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2688616165-0",
-"family": "spall",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2693043119-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "2720836043-0",
-"family": "pond",
-"country": null,
-"old": "pond",
-"new": "pond",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2758948417-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "peel",
-"old_rule": "d9-vote",
-"new_rule": "d10-field"
-},
-{
-"rid": "2793057406-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "2828569028-0",
-"family": "damp",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2841165347-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "28424642-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2869257923-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d12-doubt",
-"new_rule": "d10-hold"
-},
-{
-"rid": "2869549829-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "2873313716-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d10-hold",
-"new_rule": "d10-hold"
-},
-{
-"rid": "2873677860-0",
-"family": "burn",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2876229498-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "2885609321-0",
-"family": "burn",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2887005515-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2899559779-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "293408427-0",
-"family": "peel",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "2934147906-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "2939327549-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2983243741-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "2992353253-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3002531132-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3020736505-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "3075689868-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d10-field"
-},
-{
-"rid": "3080980421-0",
-"family": "corrosion",
-"country": null,
-"old": "peel",
-"new": "unsure",
-"old_rule": "d10-field",
-"new_rule": "hold"
-},
-{
-"rid": "3117664962-0",
-"family": "crack",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d12-doubt",
-"new_rule": "d10-hold"
-},
-{
-"rid": "3160088489-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3172769270-0",
-"family": "sound",
-"country": null,
-"old": "brokenTile",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "3198340589-0",
-"family": "damp",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "322940780-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "unsure",
-"old_rule": "d8-fusion",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "3234573200-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3240281624-0",
-"family": "sound",
-"country": null,
-"old": "efflorescence",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "d10-field"
-},
-{
-"rid": "324559315-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3247569061-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3291941863-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3296232333-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3307858189-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3308690326-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "331016528-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "peel",
-"old_rule": "d91-surface",
-"new_rule": "d10-field"
-},
-{
-"rid": "3311806657-0",
-"family": "pond",
-"country": null,
-"old": "pond",
-"new": "pond",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3328081994-0",
-"family": "peel",
-"country": null,
-"old": "unsure",
-"new": "honeycomb",
-"old_rule": "d12-doubt",
-"new_rule": "decided"
-},
-{
-"rid": "3339376-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "33598947-0",
-"family": "crack",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "3367661514-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3383986165-0",
-"family": "corrosion",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "340963706-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3421588877-0",
-"family": "damp",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "efflorescence",
-"old_rule": null,
-"new_rule": "d10-field"
-},
-{
-"rid": "3421592055-0",
-"family": "damp",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "efflorescence",
-"old_rule": "d8-hold",
-"new_rule": "d10-field"
-},
-{
-"rid": "3421770142-0",
-"family": "corrosion",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "3422400302-0",
-"family": "damp",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "efflorescence",
-"old_rule": "d12-doubt",
-"new_rule": "d10-field"
-},
-{
-"rid": "3422474718-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3458551678-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "347928216-0",
-"family": "pond",
-"country": null,
-"old": "pond",
-"new": "pond",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3504975190-0",
-"family": "damp",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3508862971-0",
-"family": "sound",
-"country": null,
-"old": "burn",
-"new": "burn",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3508863709-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "3522639122-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3535615426-0",
-"family": "spall",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "355829004-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "3585908847-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3592065287-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "3626289318-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3627890763-0",
-"family": "peel",
-"country": null,
-"old": "corrosion",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "d10-field"
-},
-{
-"rid": "363482243-0",
-"family": "spall",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3635728188-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3713897506-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "3763464107-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3770360270-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "3803170157-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3803171865-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3804009508-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3848535021-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3849329312-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "3857661642-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "3868594003-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "3951279818-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "395159822-0",
-"family": "crack",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "3951655581-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "3958950262-0",
-"family": "peel",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "3979015411-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d10-field",
-"new_rule": "d10-field"
-},
-{
-"rid": "4009479010-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4043945305-0",
-"family": "crack",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4136995329-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "4165051036-0",
-"family": "crack",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "4178626414-0",
-"family": "damp",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4197337548-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "424540015-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4259733814-0",
-"family": "crack",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "local-confirmation",
-"new_rule": "local-confirmation"
-},
-{
-"rid": "4260920276-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4296214179-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4304642799-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "4323151183-0",
-"family": "peel",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "4323151577-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4342094333-0",
-"family": "damp",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4420933596-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4441705975-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d91-surface",
-"new_rule": "d91-surface"
-},
-{
-"rid": "4470931351-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "4482787609-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "stain",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "4491084235-0",
-"family": "peel",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4491956940-0",
-"family": "peel",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "4527759203-0",
-"family": "crack",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "4537088409-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "4587013064-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "4589951852-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "area-held",
-"new_rule": "area-held"
-},
-{
-"rid": "4634067975-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4649048939-0",
-"family": "peel",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "47221051-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "4735289297-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "4750179356-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4751860257-0",
-"family": "crack",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "4751883057-0",
-"family": "spall",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "4752558486-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "area-held",
-"new_rule": "area-held"
-},
-{
-"rid": "476450542-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4783341921-0",
-"family": "crack",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4806005037-0",
-"family": "spall",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4845405613-0",
-"family": "spall",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4868705626-0",
-"family": "ceiling",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4873596283-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "4906981944-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "4932268304-0",
-"family": "damp",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d10-hold",
-"new_rule": "d10-hold"
-},
-{
-"rid": "4949363501-0",
-"family": "peel",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "4955651567-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "5022416429-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "5074584811-0",
-"family": "peel",
-"country": null,
-"old": "unsure",
-"new": "stain",
-"old_rule": "d10-hold",
-"new_rule": "decided"
-},
-{
-"rid": "5089810772-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5183017323-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "stain",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "5207312570-0",
-"family": "corrosion",
-"country": "Oman",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "5212474775-0",
-"family": "pond",
-"country": null,
-"old": "pond",
-"new": "pond",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "522494639-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "5239830124-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "5283355245-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "5326580513-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "539262274-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "5404917232-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "area-and-whole",
-"new_rule": "area-and-whole"
-},
-{
-"rid": "5414110444-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5440655132-0",
-"family": "corrosion",
-"country": null,
-"old": "unsure",
-"new": "honeycomb",
-"old_rule": "d12-doubt",
-"new_rule": "decided"
-},
-{
-"rid": "5496500301-0",
-"family": "peel",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5562987169-0",
-"family": "sound",
-"country": "Kuwait",
-"old": "brokenTile",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "5562988701-0",
-"family": "sound",
-"country": "Kuwait",
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5563559146-0",
-"family": "sound",
-"country": "Kuwait",
-"old": "brokenTile",
-"new": "unsure",
-"old_rule": "d8-fusion",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "5573981789-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "5659083087-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d10-hold",
-"new_rule": "d10-hold"
-},
-{
-"rid": "5710367739-0",
-"family": "peel",
-"country": null,
-"old": "unsure",
-"new": "peel",
-"old_rule": "hold",
-"new_rule": "d10-field"
-},
-{
-"rid": "5710377577-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5723374992-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "5818517771-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5841334700-0",
-"family": "damp",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5864202237-0",
-"family": "peel",
-"country": null,
-"old": "efflorescence",
-"new": "efflorescence",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "5970267679-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "6008403819-0",
-"family": "sound",
-"country": "Qatar",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d12-doubt",
-"new_rule": "d10-hold"
-},
-{
-"rid": "6153762914-0",
-"family": "sound",
-"country": "Qatar",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d8-hold",
-"new_rule": "d8-hold"
-},
-{
-"rid": "6348020139-0",
-"family": "sound",
-"country": "Saudi Arabia",
-"old": "other",
-"new": "other",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6421388773-0",
-"family": "damp",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6421425673-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6609248969-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6621037053-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "663460539-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6812421281-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d9-vote",
-"new_rule": "d9-vote"
-},
-{
-"rid": "6870415189-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "6892495557-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "7014331359-0",
-"family": "peel",
-"country": null,
-"old": "unsure",
-"new": "peel",
-"old_rule": "hold",
-"new_rule": "d10-field"
-},
-{
-"rid": "7070085659-0",
-"family": "sound",
-"country": "Saudi Arabia",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "72019930-0",
-"family": "damp",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "72020041-0",
-"family": "damp",
-"country": null,
-"old": "mold",
-"new": "mold",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7269829018-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "739702593-1",
-"family": "peel",
-"country": "Kuwait",
-"old": "peel",
-"new": "peel",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "7420326552-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "7496529208-0",
-"family": "ceiling",
-"country": null,
-"old": "ceiling",
-"new": "ceiling",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7576038140-0",
-"family": "brokenTile",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7587015146-0",
-"family": "sound",
-"country": null,
-"old": "efflorescence",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "7629540592-0",
-"family": "crack",
-"country": null,
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7649950314-0",
-"family": "brokenTile",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7691596538-0",
-"family": "spall",
-"country": null,
-"old": "spall",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "7736568536-0",
-"family": "peel",
-"country": null,
-"old": "unsure",
-"new": "honeycomb",
-"old_rule": "d12-doubt",
-"new_rule": "decided"
-},
-{
-"rid": "7751078832-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7964730512-0",
-"family": "brokenTile",
-"country": null,
-"old": "brokenTile",
-"new": "brokenTile",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "7965624516-0",
-"family": "sound",
-"country": null,
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "8192240595-0",
-"family": "spall",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8233233688-0",
-"family": "spall",
-"country": null,
-"old": "peel",
-"new": "efflorescence",
-"old_rule": "d10-field",
-"new_rule": "decided"
-},
-{
-"rid": "8348194747-0",
-"family": "crack",
-"country": "Qatar",
-"old": "spall",
-"new": "spall",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8348204031-0",
-"family": "spall",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8348204031-1",
-"family": "damp",
-"country": "Qatar",
-"old": "crack",
-"new": "crack",
-"old_rule": "d10-field",
-"new_rule": "d10-field"
-},
-{
-"rid": "8348212765-0",
-"family": "spall",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8348276543-0",
-"family": "crack",
-"country": "Qatar",
-"old": "efflorescence",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "8348290335-0",
-"family": "crack",
-"country": "Qatar",
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8348610497-0",
-"family": "spall",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "8349313470-0",
-"family": "crack",
-"country": "Qatar",
-"old": "crack",
-"new": "crack",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8349326244-0",
-"family": "spall",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "d8-fusion",
-"new_rule": "d8-fusion"
-},
-{
-"rid": "8349484566-0",
-"family": "crack",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8349652790-0",
-"family": "spall",
-"country": "Qatar",
-"old": "peel",
-"new": "spall",
-"old_rule": "d8-fusion",
-"new_rule": "d10-field"
-},
-{
-"rid": "8432342512-0",
-"family": "pond",
-"country": null,
-"old": "pond",
-"new": "pond",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8500266209-0",
-"family": "sound",
-"country": null,
-"old": "stain",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "8513959747-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8609550859-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "8645472651-0",
-"family": "corrosion",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "8646558442-0",
-"family": "corrosion",
-"country": null,
-"old": "corrosion",
-"new": "corrosion",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "8680952473-0",
-"family": "damp",
-"country": null,
-"old": "stain",
-"new": "crack",
-"old_rule": "d10-field",
-"new_rule": "decided"
-},
-{
-"rid": "8706435145-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "d10-field",
-"new_rule": "d10-field"
-},
-{
-"rid": "8711084589-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "89905757-0",
-"family": "glass",
-"country": null,
-"old": "glass",
-"new": "glass",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "9112414740-0",
-"family": "peel",
-"country": null,
-"old": "peel",
-"new": "peel",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "9364934412-0",
-"family": "asphalt",
-"country": null,
-"old": "asphalt",
-"new": "asphalt",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "9739162637-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "honeycomb",
-"new": "unsure",
-"old_rule": "d8-fusion",
-"new_rule": "d12-doubt"
-},
-{
-"rid": "9741009854-0",
-"family": "sound",
-"country": null,
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d9-hold",
-"new_rule": "d9-hold"
-},
-{
-"rid": "9773740571-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "g1605e83d03ec69d8-0",
-"family": "spall",
-"country": "Bahrain",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "g293b4f81eda32095-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "g41363520a1fa1473-0",
-"family": "sound",
-"country": "Qatar",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
-},
-{
-"rid": "g822ab0fba75ecdd0-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "d12-doubt",
-"new_rule": "d10-hold"
-},
-{
-"rid": "gb26361ca47e8c30f-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "unsure",
-"new": "unsure",
-"old_rule": null,
-"new_rule": null
-},
-{
-"rid": "gbcac1df1e6876a19-0",
-"family": "sound",
-"country": "Oman",
-"old": "unsure",
-"new": "unsure",
-"old_rule": "hold",
-"new_rule": "hold"
-},
-{
-"rid": "gc0161463f5a490a1-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "crack",
-"new": "unsure",
-"old_rule": "decided",
-"new_rule": "d10-hold"
-},
-{
-"rid": "ge3cc6aad86948221-0",
-"family": "sound",
-"country": "United Arab Emirates",
-"old": "honeycomb",
-"new": "honeycomb",
-"old_rule": "decided",
-"new_rule": "decided"
 }
-]
 }
