@@ -1,0 +1,30 @@
+01:53:25 --- run 2, 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+01:53:25 sha256 split.json 3950ed365ec762c6e99270f96b1dd1eb33baa8f5408068f8df993fd7fa6b8bdd
+01:53:25 sha256 rule.json 109bc305a4cb05d0300a09248bff98af657803eb04ceb99b01d0203298d52b98
+01:53:25 sha256 regions.jsonl b54ae1d24a9b8f7fbac6cd854052e5720c362f4922c44c8e93e6b36e706ee097
+01:53:25 sha256 train2.py ceedb9b6281fcf84fcd21487ec70a275c5360af694bcc969be71c5d35a651671
+01:53:25 sha256 views.json 9a2148d1b96ba35fd6bd09eec91c279690ff99ea1057201025b88e6226ce9448
+01:53:25 sha256 views.f32 6eec76c6629b05d438c815bd7b199e4e064abbd0019c560c15e65f84cc761876
+01:53:25 sha256 train.jsonl 5d11041a37657d5040081699979abd1461554a1a7b302ce008aefe595038c8d4
+01:53:25 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+01:53:26 train side: views 4832 regions 604 groups 421 {'sound': 159, 'peel': 130, 'glass': 23, 'corrosion': 39, 'damp': 78, 'crack': 86, 'asphalt': 21, 'burn': 9, 'pond': 11, 'spall': 38, 'ceiling': 5, 'brokenTile': 5}
+01:53:26 12 settings, 5 fold seeds, 5 folds each
+01:55:55 fitted 300 heads in 150 s; the replay of the shipped head gives the app answer for all 604
+01:56:02 shipped, right / wrong name / no name of regions: peel 95/28/7 of 130 crack 47/30/9 of 86 damp 51/16/11 of 78 spall 18/19/1 of 38 sound 107/52/97 of 159 corrosion 21/11/7 of 39 asphalt 20/1/0 of 21 brokenTile 5/0/0 of 5 burn 1/8/0 of 9 ceiling 3/2/0 of 5 glass 23/0/0 of 23 pond 11/0/0 of 11
+01:56:02 margin 1 control 2 lambda 0.03       peel +9.4 -1 crack +5.2 -2 damp +9 -1.6 spall +4.2 -0 sound +23.8 -1 corrosion +1 -0 | false alarms 29.2 wrong names 133.6 | chance 0.6875 peel 0.8192 classes 0.8436 
+01:56:02 margin 2 control 2 lambda 0.03       peel +9.8 -1.6 crack +5.4 -2 damp +9.4 -1.6 spall +3.4 -0 sound +23.2 -2 corrosion +0.2 -0 | false alarms 30.8 wrong names 137.4 | chance 0.641 peel 0.7493 classes 0.8545 
+01:56:02 margin 2 control 3 lambda 0.03       peel +10 -1.8 crack +5.6 -2 damp +9.6 -1.4 spall +3.4 -0 sound +22.8 -3.4 corrosion +0.2 -0 | false alarms 32.6 wrong names 139.6 | chance 0.6352 peel 0.7338 classes 0.8652 
+01:56:02 margin 1 control 3 lambda 0.01       peel +9.6 -1.6 crack +5.8 -2 damp +10 -1.6 spall +4.4 -0 sound +25.8 -2.4 corrosion +0.2 -0 | false alarms 28.6 wrong names 132.4 | chance 0.6186 peel 0.7188 classes 0.8667 
+01:56:02 margin 3 control 3 lambda 0.03       peel +10 -2 crack +5.8 -2 damp +10.2 -1.2 spall +3.2 -0 sound +22.4 -4.2 corrosion +0.2 -0 | false alarms 33.8 wrong names 140.6 | chance 0.6176 peel 0.7 classes 0.8843 
+01:56:02 margin 1 control 3 lambda 0.03       peel +9.4 -1.4 crack +5 -2 damp +10.2 -1.4 spall +4.2 -0 sound +23 -1.6 corrosion +0.4 -0 | false alarms 30.6 wrong names 136.4 | chance 0.611 peel 0.7401 classes 0.836 
+01:56:02 margin 3 control 2 lambda 0.03       peel +10 -2 crack +5.8 -2 damp +9.4 -1.6 spall +3 -0 sound +22.8 -3 corrosion +0.2 -0 | false alarms 32.2 wrong names 139.6 | chance 0.607 peel 0.7 classes 0.8684 
+01:56:02 margin 1 control 2 lambda 0.01       peel +9.4 -1.6 crack +5.6 -2 damp +9.2 -2 spall +4.2 -0 sound +27 -1.8 corrosion +0.8 -0 | false alarms 26.8 wrong names 130.4 | chance 0.5998 peel 0.7114 classes 0.8483 
+01:56:02 margin 2 control 2 lambda 0.01       peel +10 -2.2 crack +5.8 -2 damp +9.6 -1.8 spall +3.8 -0 sound +26.2 -2 corrosion +0.2 -0 | false alarms 27.8 wrong names 132.6 | chance 0.5748 peel 0.6624 classes 0.8663 
+01:56:02 margin 3 control 2 lambda 0.01       peel +10 -2.4 crack +5.8 -2 damp +10 -1.8 spall +3.6 -0 sound +25.2 -3 corrosion +0.2 -0 | false alarms 29.8 wrong names 135.4 | chance 0.5488 peel 0.6304 classes 0.8691 
+01:56:02 margin 2 control 3 lambda 0.01       peel +10 -2.4 crack +5.8 -2 damp +9.8 -1.2 spall +3.8 -0 sound +25 -3.4 corrosion +0.2 -0 | false alarms 30.4 wrong names 135.2 | chance 0.5464 peel 0.6262 classes 0.8768 
+01:56:02 margin 3 control 3 lambda 0.01       peel +10 -2.8 crack +5.8 -2 damp +10.8 -1.4 spall +3.6 -0 sound +24.8 -3.8 corrosion +0.2 -0 | false alarms 31.0 wrong names 136.2 | chance 0.4924 peel 0.5569 classes 0.881 
+01:56:02 chosen margin 1 control 2 lambda 0.03
+01:56:06 final fit on the whole train side, 67 iterations, twice, same bytes True
+01:56:06 sha256 candidate a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82 320383 bytes; shipped 320772 bytes
+01:56:06 size of the change per row {'control': 1.237, 'crack': 1.605, 'efflorescence': 1.21, 'mold': 0.834, 'peel': 1.292, 'spall': 1.069, 'stain': 0.702}
+01:56:06 done in 161 s

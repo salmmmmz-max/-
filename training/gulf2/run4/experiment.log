@@ -1,0 +1,51 @@
+03:56:53 --- run 4, 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+03:56:53 sha256 plan.json fa4ef87fc45b7aa88e3eda8c1d0bf48f4fbc883436ad69b3ba8089bdecbe1404
+03:56:53 sha256 train4.py bb9bb44d10fd7451a9b28232eda87f6e8935372a8039d80e177df5825bbbded7
+03:56:53 sha256 train3.py 41820234aa419990166eda58131c8ca7f180cd3b94c891b5fcd1815546118e72
+03:56:53 sha256 sites.json 7123069b476761ad47b74bdb37a427e67bac9ec04bb2f39c9eb177ad0afb541f
+03:56:53 sha256 regions.jsonl 6cac437fcc3644a50cbeefcba30b70031f04bdf7346d5ef3afdd8c89ea5033ac
+03:56:53 sha256 views.json 7e15e3fdcf771e76a6b7794e1f942caae091d0c586b7f74339d4fa69b4452cce
+03:56:53 sha256 views.f32 3ff4bc7f184b46850f827ff28b135d56067455d97bb1c074e1d0c21051c7afd8
+03:56:53 sha256 walls.jsonl 342829209bd8dc5d95d5a3c211794c9f1dfebed22b3b8dc44c96fe044dd3aa37
+03:56:53 sha256 views.f32 a4cccf5cc8e078223cb6bcdfa99b03f2a8a312af69ea4fd36a1798fd097e9283
+03:56:53 sha256 train.jsonl e59d80d76556361ea49a38ee84b588363c80b436e0effcc00e3f248087a94697
+03:56:53 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+03:56:55 regions 1226 of these walls 160 views 9808 groups 844 {'sound': 355, 'peel': 319, 'glass': 35, 'corrosion': 76, 'damp': 126, 'crack': 157, 'asphalt': 27, 'burn': 14, 'pond': 22, 'spall': 78, 'ceiling': 8, 'brokenTile': 9}
+03:58:02 fitted 50 heads in 69 s
+03:58:19 final fit on all regions, 100 iterations, twice, same bytes True
+03:58:19 sha256 candidate 116bf2aed4b7af07d82211eb1c07a4e6d2898c6e4df86f1a4ed54ce50f277f37 320446 bytes. It has no test and stays outside the app
+03:58:19 done in 86 s
+03:59:26 --- run 4, 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+03:59:26 sha256 plan.json fa4ef87fc45b7aa88e3eda8c1d0bf48f4fbc883436ad69b3ba8089bdecbe1404
+03:59:26 sha256 train4.py 8efd6b4b0a2d3a60dbcfa3568a63157ca3eb4ff90d55c88a9cddb4387684c031
+03:59:26 sha256 train3.py 41820234aa419990166eda58131c8ca7f180cd3b94c891b5fcd1815546118e72
+03:59:26 sha256 sites.json 7123069b476761ad47b74bdb37a427e67bac9ec04bb2f39c9eb177ad0afb541f
+03:59:26 sha256 regions.jsonl 6cac437fcc3644a50cbeefcba30b70031f04bdf7346d5ef3afdd8c89ea5033ac
+03:59:26 sha256 views.json 7e15e3fdcf771e76a6b7794e1f942caae091d0c586b7f74339d4fa69b4452cce
+03:59:26 sha256 views.f32 3ff4bc7f184b46850f827ff28b135d56067455d97bb1c074e1d0c21051c7afd8
+03:59:26 sha256 walls.jsonl 342829209bd8dc5d95d5a3c211794c9f1dfebed22b3b8dc44c96fe044dd3aa37
+03:59:26 sha256 views.f32 a4cccf5cc8e078223cb6bcdfa99b03f2a8a312af69ea4fd36a1798fd097e9283
+03:59:26 sha256 train.jsonl e59d80d76556361ea49a38ee84b588363c80b436e0effcc00e3f248087a94697
+03:59:26 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+03:59:29 regions 1226 of these walls 160 views 9808 groups 844 {'sound': 355, 'peel': 319, 'glass': 35, 'corrosion': 76, 'damp': 126, 'crack': 157, 'asphalt': 27, 'burn': 14, 'pond': 22, 'spall': 78, 'ceiling': 8, 'brokenTile': 9}
+04:00:42 fitted 50 heads in 76 s
+04:00:59 final fit on all regions, 100 iterations, twice, same bytes True
+04:00:59 sha256 candidate 116bf2aed4b7af07d82211eb1c07a4e6d2898c6e4df86f1a4ed54ce50f277f37 320446 bytes. It has no test and stays outside the app
+04:00:59 done in 93 s
+04:02:00 --- run 4, 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+04:02:00 sha256 plan.json fa4ef87fc45b7aa88e3eda8c1d0bf48f4fbc883436ad69b3ba8089bdecbe1404
+04:02:00 sha256 train4.py 5817f3ffded9a752b84d7e4e4985acadf1078b11f8e3732a673c7be505f0888c
+04:02:00 sha256 train3.py 41820234aa419990166eda58131c8ca7f180cd3b94c891b5fcd1815546118e72
+04:02:00 sha256 sites.json 7123069b476761ad47b74bdb37a427e67bac9ec04bb2f39c9eb177ad0afb541f
+04:02:00 sha256 regions.jsonl 6cac437fcc3644a50cbeefcba30b70031f04bdf7346d5ef3afdd8c89ea5033ac
+04:02:00 sha256 views.json 7e15e3fdcf771e76a6b7794e1f942caae091d0c586b7f74339d4fa69b4452cce
+04:02:00 sha256 views.f32 3ff4bc7f184b46850f827ff28b135d56067455d97bb1c074e1d0c21051c7afd8
+04:02:00 sha256 walls.jsonl 342829209bd8dc5d95d5a3c211794c9f1dfebed22b3b8dc44c96fe044dd3aa37
+04:02:00 sha256 views.f32 a4cccf5cc8e078223cb6bcdfa99b03f2a8a312af69ea4fd36a1798fd097e9283
+04:02:00 sha256 train.jsonl e59d80d76556361ea49a38ee84b588363c80b436e0effcc00e3f248087a94697
+04:02:00 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+04:02:02 regions 1226 of these walls 160 views 9808 groups 844 {'sound': 355, 'peel': 319, 'glass': 35, 'corrosion': 76, 'damp': 126, 'crack': 157, 'asphalt': 27, 'burn': 14, 'pond': 22, 'spall': 78, 'ceiling': 8, 'brokenTile': 9}
+04:03:08 fitted 50 heads in 68 s
+04:03:26 final fit on all regions, 100 iterations, twice, same bytes True
+04:03:26 sha256 candidate 116bf2aed4b7af07d82211eb1c07a4e6d2898c6e4df86f1a4ed54ce50f277f37 320446 bytes. It has no test and stays outside the app
+04:03:26 done in 86 s

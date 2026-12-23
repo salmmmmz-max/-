@@ -1,0 +1,16 @@
+{
+ "why": "Two authors can photograph one site. The groups of ../run2/split.json know the author, the camera position and the scene, not the name of the site. Photos of one named site must be in one fold.",
+ "how": "Names and tags shared by used photos of different groups, over all 1,066 regions: 1,046 of the 1,065 photos have words. A name was kept when it means the same building, ruin or small site, not the same town. Unclear cases were joined, which can only make the folds stricter. A site that no title, tag or description names stays unknown.",
+ "not_the_same": ["Grand Mosque of Kuwait and Grand Mosque of Abu Dhabi", "Haddon Hall in Bakewell and Haddon Hall Hotel in Buxton"],
+ "sites": {
+  "Alcatraz, San Francisco": ["13916478705", "3020736505", "4106029745", "5457921748", "7691596538"],
+  "Eastern State Penitentiary, Philadelphia": ["28390265", "3585908847", "3894508341", "4407180379", "6038107677", "6038658200"],
+  "Ohio State Reformatory, Mansfield": ["3725853752", "4491084235", "4491956940"],
+  "Tate Modern, London, the floor crack Shibboleth": ["1895180322", "2146848755", "2288786124", "2288786884", "2410793078", "2828439814"],
+  "Jabrin Castle, Oman": ["7504454294", "8730346330", "8730392942"],
+  "Dubai Museum, Al Fahidi Fort": ["193500066", "8667300557"],
+  "Treasure Island, San Francisco": ["3058306130", "3666909679"],
+  "Marin Headlands, California": ["1862425200", "3210678728"],
+  "Pompeii": ["4144321858", "7238538002"]
+ }
+}

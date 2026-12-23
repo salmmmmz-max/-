@@ -1,0 +1,311 @@
+{
+ "read_utc": "2026-12-22T14:59",
+ "note": "Commons page categories and coordinates, read separately from the caption by the first session. They sit on the same page as the caption, so they are a second record, not a field visit. Not read again on 23 December, because the site is not reachable from this machine. Coordinates rounded to 0.001 degree.",
+ "country_only": [
+  24,
+  27
+ ],
+ "corrected": {
+  "54": "coordinates and category say Manama, the first pass said Muharraq. Test side either way.",
+  "37": "title and category say Al Khor, caption says Simaisma near Al Khor. Qatar either way."
+ },
+ "photos": {
+  "1": {
+   "categories": "Cultural heritage monuments in Qatar",
+   "gps": null
+  },
+  "2": {
+   "categories": "Cultural heritage monuments in Qatar",
+   "gps": null
+  },
+  "3": {
+   "categories": "Al Shamal; Residential buildings in Qatar; Ruins in Qatar",
+   "gps": null
+  },
+  "4": {
+   "categories": "Al Jumail; Residential buildings in Qatar",
+   "gps": null
+  },
+  "5": {
+   "categories": "Cultural heritage monuments in Qatar",
+   "gps": null
+  },
+  "6": {
+   "categories": "Al Jumailiyah; Ruins in Qatar",
+   "gps": null
+  },
+  "7": {
+   "categories": "Al Jumailiyah; Ruins of mosques in Qatar",
+   "gps": null
+  },
+  "8": {
+   "categories": "Architecture of Qatar; Doha in the 2010s; Residential buildings in Qatar",
+   "gps": null
+  },
+  "9": {
+   "categories": "Al Ghariyah",
+   "gps": null
+  },
+  "10": {
+   "categories": "Al Shamal",
+   "gps": null
+  },
+  "11": {
+   "categories": "Doors and windows in Qatar; Bilingual signs in Qatar",
+   "gps": null
+  },
+  "13": {
+   "categories": "Al Zubara Fort",
+   "gps": null
+  },
+  "14": {
+   "categories": "Barzan Tower",
+   "gps": null
+  },
+  "15": {
+   "categories": "Al Wakrah",
+   "gps": null
+  },
+  "17": {
+   "categories": "Katara (cultural village)",
+   "gps": null
+  },
+  "18": {
+   "categories": "Schools in Doha",
+   "gps": null
+  },
+  "19": {
+   "categories": "Our Lady of the Rosary Church (Doha)",
+   "gps": null
+  },
+  "21": {
+   "categories": "Al-Madam, Sharjah; Abandoned buildings in the United Arab Emirates",
+   "gps": null
+  },
+  "22": {
+   "categories": "Al Jazirah Al Hamra",
+   "gps": [
+    25.708,
+    55.801
+   ]
+  },
+  "23": {
+   "categories": "Al Jazirah Al Hamra",
+   "gps": [
+    25.711,
+    55.795
+   ]
+  },
+  "24": {
+   "categories": "Architecture of Bahrain; Doors in Bahrain",
+   "gps": null
+  },
+  "25": {
+   "categories": "Doors in Bahrain; Muharraq Island",
+   "gps": null
+  },
+  "27": {
+   "categories": "Buildings in Kuwait; Doors in Kuwait",
+   "gps": null
+  },
+  "29": {
+   "categories": "Architectural elements in Riyadh; Doors in Saudi Arabia",
+   "gps": null
+  },
+  "32": {
+   "categories": "Doors in Oman; Ibra",
+   "gps": [
+    22.687,
+    58.533
+   ]
+  },
+  "33": {
+   "categories": "Buildings in Sur, Oman; Doors in Oman",
+   "gps": null
+  },
+  "34": {
+   "categories": "Al Jumail; Mosques in Qatar photographed in 2015",
+   "gps": null
+  },
+  "35": {
+   "categories": "Al Jumailiyah; Mosques in Qatar photographed in 2015",
+   "gps": null
+  },
+  "36": {
+   "categories": "Barzan Towers Mosque",
+   "gps": null
+  },
+  "37": {
+   "categories": "Architecture in Al Khor; Mosques in Qatar photographed in 2011",
+   "gps": null
+  },
+  "38": {
+   "categories": "Al-Shahaniya; Mosques in Qatar photographed in 2014",
+   "gps": null
+  },
+  "39": {
+   "categories": "Education City Mosque",
+   "gps": null
+  },
+  "42": {
+   "categories": "West Bay Mosque (Doha)",
+   "gps": null
+  },
+  "43": {
+   "categories": "MIA Park (Doha)",
+   "gps": null
+  },
+  "45": {
+   "categories": "Failaka Island; Failaka Island Photowalking 2026",
+   "gps": [
+    29.449,
+    48.279
+   ]
+  },
+  "47": {
+   "categories": "Failaka Island; Failaka Island Photowalking 2026",
+   "gps": null
+  },
+  "48": {
+   "categories": "Failaka Island; Failaka Island Photowalking 2026",
+   "gps": null
+  },
+  "50": {
+   "categories": "Mosques in Bahrain; Religious buildings in Muharraq",
+   "gps": [
+    26.255,
+    50.613
+   ]
+  },
+  "51": {
+   "categories": "Buildings in Muharraq",
+   "gps": null
+  },
+  "52": {
+   "categories": "Buildings in Muharraq",
+   "gps": null
+  },
+  "53": {
+   "categories": "Buildings in Muharraq; Pearling, Testimony of an Island Economy",
+   "gps": null
+  },
+  "54": {
+   "categories": "Buildings in Manama",
+   "gps": [
+    26.229,
+    50.586
+   ]
+  },
+  "56": {
+   "categories": "Barzan Towers Mosque",
+   "gps": null
+  },
+  "57": {
+   "categories": "Al Bastakiya; Architecture of Dubai",
+   "gps": null
+  },
+  "58": {
+   "categories": "Al Shindagha; Dubai Creek",
+   "gps": [
+    25.267,
+    55.29
+   ]
+  },
+  "59": {
+   "categories": "Doors in Jeddah; Old houses in Jeddah",
+   "gps": null
+  },
+  "60": {
+   "categories": "Buildings in Salalah; Doors in Oman",
+   "gps": [
+    17.009,
+    54.16
+   ]
+  },
+  "61": {
+   "categories": "Doors in Oman; Ibra",
+   "gps": [
+    22.687,
+    58.533
+   ]
+  },
+  "63": {
+   "categories": "Cultural heritage monuments in Qatar",
+   "gps": null
+  },
+  "64": {
+   "categories": "Katara (cultural village)",
+   "gps": null
+  },
+  "65": {
+   "categories": "Kuwait in the 1970s",
+   "gps": null
+  },
+  "66": {
+   "categories": "Buildings in Oman; Ibri",
+   "gps": [
+    23.238,
+    56.506
+   ]
+  },
+  "67": {
+   "categories": "Apartment buildings in Qatar; Streets in Qatar",
+   "gps": null
+  },
+  "68": {
+   "categories": "Al Wakrah",
+   "gps": null
+  },
+  "70": {
+   "categories": "Abandoned villages",
+   "gps": [
+    25.708,
+    55.792
+   ]
+  },
+  "71": {
+   "categories": "Al Kamil, Oman; Doors in Oman",
+   "gps": [
+    22.217,
+    59.202
+   ]
+  },
+  "72": {
+   "categories": "Ba-Jesr house; Doors in Jeddah",
+   "gps": null
+  },
+  "74": {
+   "categories": "Al Wakrah; Mosques in Qatar photographed in 2014",
+   "gps": null
+  },
+  "77": {
+   "categories": "Buildings in Salalah",
+   "gps": [
+    17.01,
+    54.159
+   ]
+  },
+  "78": {
+   "categories": "Buildings in Salalah",
+   "gps": null
+  },
+  "80": {
+   "categories": "Buildings in Salalah",
+   "gps": [
+    17.009,
+    54.159
+   ]
+  },
+  "81": {
+   "categories": "Buildings in Sharjah",
+   "gps": [
+    25.352,
+    55.392
+   ]
+  },
+  "82": {
+   "categories": "Buildings in Sharjah",
+   "gps": null
+  }
+ }
+}

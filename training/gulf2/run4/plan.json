@@ -1,0 +1,18 @@
+{
+ "written": "23 December 2026, before the first fit of run 4",
+ "question": "Does training on Gulf surfaces help on Gulf surfaces of other photographers?",
+ "train_side": "the 1,066 regions of run 3 and the 160 used regions of ../walls/regions.jsonl. The walls test of run 3 has been read, so its photos may train now and can never test again",
+ "setting": {"margin": 2, "guard_margin": 1, "crack_weight": 1.5, "lambda": 0.1, "control_margin": 2},
+ "setting_note": "the one that run 3 chose. There is no grid here and nothing is chosen",
+ "rows": "the seven rows of run 3. Honeycombing and the guard rows keep their exact text",
+ "arms": {
+  "without": "each head is fitted on the run-3 regions outside the fold",
+  "with": "the same regions, and the Gulf walls outside the fold"
+ },
+ "folds": {"seeds": [1, 2, 3, 4, 5], "folds": 5, "unit": "whole groups, named sites joined as in run 3, one walls photographer = one group. Every region is answered by a head that never saw its group"},
+ "read_first": "on the 160 walls: right names for peeling, and false alarms on sound",
+ "then": "the other classes of the walls, and the 1,066 other regions, where a loss would count against it",
+ "limits": "The answers of runs 2 and 3 on the walls were known when this was written. It compares two ways to train. It is not a test of a candidate",
+ "candidate": "one final fit on all 1,226 regions, twice, with the same bytes. It has no test and stays outside the app",
+ "before_any_use": "new photos that nobody has scored, labelled and locked first: 20 Gulf peeling regions from 8 groups and 20 honeycombing regions from 8 groups. ../own/ does this with an engineer's own site photos"
+}
