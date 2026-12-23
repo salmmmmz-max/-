@@ -277,13 +277,15 @@
      if(saved()!==state&&JSON.stringify(saved())!==JSON.stringify(state))return warn('تغيّر المخزن. افتحه من جديد.');
      const events=state.events.map(x=>{
       if(receipt){
+       if(x.type==='issue'&&x.site===e.site&&x.key===e.key&&!x.reviewSites)
+        return {...x,issueHold:true,shelfProof:'parallel'};
        if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
        const {reviewSites,...rest}=x;
-       return {...rest,countBasis:receipt.id};
+       return {...rest,countBasis:receipt.id,...(x===e?{reviewDecision:Materials.reviewDecision(state.events,e.key)}:{})};
       }
       if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
        const {reviewSites,...rest}=x;
-       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel'};
+       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?{reviewDecision:Materials.reviewDecision(state.events,e.key)}:{})};
       }
       if(x!==e)return x;
       const {shelfProof,...rest}=x;

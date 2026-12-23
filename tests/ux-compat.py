@@ -250,6 +250,54 @@ def independent_stock(browser,reverse,issue=False):
         fresh.context.close()
     p.context.close()
 
+def predecision(browser,v59,v61,reverse,mixed):
+    p=reader(browser,v61 if mixed else v59)
+    pair=snapshots(p,'count')
+    for i,f in enumerate(pair):
+        events=f['book']['materials']['events']
+        events[-1]['qty']=-6
+        if mixed:
+            events[-1]['qty']=-3
+            if i:events.pop()
+            events.append(dict(events[1],id='use'+str(i),type='issue',qty=8 if i else 3,at=3))
+        f.pop('stockGuard')
+        f.update(p.evaluate('b=>DB.backupHeader(b)',f['book']))
+    if reverse:pair.reverse()
+    for f in pair:restore(p,f,'بنضيف')
+    if not mixed:
+        raw=save(p)
+        p.context.close()
+        p=reader(browser,v61)
+        restore(p,raw,'بنضيف')
+    reopen(p)
+    old=save(p)
+    assert status(p,'أ',9)==[None,False,None,False]
+    p=upgrade_in_place(p)
+    p.evaluate("Supply11.stock(all(),'أ')")
+    p.locator('[name=s11review0]').select_option(value='أ')
+    p.once('dialog',lambda d:d.accept())
+    click(p,'s11identify')
+    p.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
+    reopen(p)
+    print('61 verified before count',reverse,mixed,status(p,'أ',9),flush=True)
+    assert status(p,'أ',9)==[None,False,21,True]
+    p.evaluate("Supply11.stock(all(),'أ')")
+    click(p,'s11adjust')
+    p.locator('[name=s11qty]').fill('4')
+    p.locator('[name=s11note]').fill('تأكيد المخزن')
+    submit(p)
+    n=6 if mixed else 5
+    p.wait_for_function('n=>book().materials.events.length===n',arg=n)
+    reopen(p)
+    after=save(p)
+    for f in [old,old,after,after]:
+        restore(p,f,'بنضيف')
+        reopen(p)
+        print('61 replay',reverse,mixed,status(p,'أ',9),flush=True)
+        assert status(p,'أ',9)==[4,False,21,True]
+        assert len(save(p)['book']['materials']['events'])==n
+    p.context.close()
+
 def prior_counts(browser,previous,reverse):
     p=reader(browser,previous)
     pair=snapshots(p,'count')
@@ -401,7 +449,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     for reverse in [False,True]:
         for issue in [False,True]:independent_stock(browser,reverse,issue)
     v59=tree_at(tmp,'aadfe7d483341b5bf39e77a4c4b9aac8178480de')
-    for reverse in [False,True]:prior_counts(browser,v59,reverse)
+    v61=tree_at(tmp,'153d68daf8b4b9906b3949cde08efe3a9f38fa42')
+    for reverse in [False,True]:
+        prior_counts(browser,v59,reverse)
+        for mixed in [True,False]:predecision(browser,v59,v61,reverse,mixed)
     base=tree_at(tmp,BASE)
     local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)

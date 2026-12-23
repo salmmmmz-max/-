@@ -222,6 +222,10 @@
    if(!e.countHold||typeof e.countBasis!=='string'||!e.countBasis.trim()||e.countBasis.length>80)return fail(recountMessage);
    out.countBasis=e.countBasis;
   }
+  if(e.reviewDecision!==undefined){
+   if(!(e.countBasis||e.shelfProof==='parallel')||typeof e.reviewDecision!=='string'||!e.reviewDecision)return fail(recountMessage);
+   out.reviewDecision=e.reviewDecision;
+  }
   if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
   for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
@@ -241,10 +245,21 @@
  // Reconstruct a possible old deficit, never a spendable balance. Only
  // differences tied to a verified common receipt are alternatives. Legacy
  // holds alone say nothing about whether the counts were consecutive.
+ function reviewDecision(events,key){
+  // Canonical comparison of the exact unresolved backup. No names inferred.
+  return JSON.stringify(events.filter(e=>e.key===key).map(e=>[
+   ...fields.map(f=>e[f]??null),e.resolves,e.siteVariants,e.countHold,e.countBasis
+  ]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).concat(
+   events.filter(e=>e.key===key&&e.reviewSites).map(e=>[e.site,e.reviewSites])));
+ }
  function deductionDeficit(group){
   const list=chronological(sift(unique(group).events).counted);
   const open=new Set(needsCount(list));
   const receipts=new Set(list.filter(e=>e.type==='receive').map(e=>e.id));
+  // A shortfall produced by issues alone belongs to issue review.
+  // Never reopen a verified or settled count for that same shortfall.
+  if(!list.some(e=>e.type==='return-supplier'||e.type==='adjust'&&e.qty<0&&
+     !e.resolves&&(!e.countHold||open.has(e.id)&&!receipts.has(e.countBasis))))return false;
   let running=0;
   for(const e of list){
    if(e.countHold&&(!open.has(e.id)||receipts.has(e.countBasis)))continue;
@@ -854,5 +869,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({deductionDeficit,lockedShelves,units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({reviewDecision,deductionDeficit,lockedShelves,units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();

@@ -367,7 +367,7 @@ const DB=(()=>{
   const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
   if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
   const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
-   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[]),...(e.countBasis?[{countBasis:e.countBasis}]:[])]);
+   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[]),...(e.countBasis?[{countBasis:e.countBasis}]:[]),...(e.reviewDecision?[e.reviewDecision]:[])]);
   return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
  }
  function check(raw){
@@ -546,7 +546,7 @@ const DB=(()=>{
     const history=deductions.length&&group.map(e=>{
      const old=prior.get(e.id);
      if(!old?.countBasis||!e.countHold||e.countBasis)return e;
-     const {countBasis,...record}=old;
+     const {countBasis,reviewDecision,...record}=old;
      const receipt=prior.get(countBasis);
      return equal(e,record)&&receipt&&group.some(x=>x.id===countBasis&&equal(x,receipt))?old:e;
     });
@@ -622,6 +622,26 @@ const DB=(()=>{
  function plan(raw,book,localDraft,choices=[]){
   raw={...raw,book:prepare(raw?.book)};
   if(!validate(raw))throw Error('الملف مو نسخة سليمة من دفتر المهندس.');
+  // A decision made after exporting an unresolved copy supersedes that
+  // exact earlier alert. New movements or changed sites require review.
+  const events=raw.book.materials?.events;
+  if(events?.some(e=>e.reviewSites)){
+   const prior=new Map((book.materials?.events||[]).map(e=>[e.id,e]));
+   const restored=events.map(e=>{
+    const old=prior.get(e.id);
+    if(!e.reviewSites||!old||old.reviewSites||e.siteVariants)return e;
+    const decision=book.materials?.events.find(x=>x.site===e.site&&x.key===e.key&&x.reviewDecision&&
+     x.reviewDecision===Materials.reviewDecision(events,e.key));
+    if(!decision)return e;
+    const {reviewSites,countBasis:previousBasis,issueHold:wasHeld,shelfProof:proof,...before}=e;
+    const {reviewDecision,countBasis,issueHold,shelfProof,...now}=old;
+    if(!equal(before,now)||previousBasis&&previousBasis!==countBasis)return e;
+    if(!events.some(x=>x.type==='receive'&&x.key===e.key&&x.site===e.site&&
+       (!countBasis||x.id===countBasis)&&equal(x,prior.get(x.id))))return e;
+    return old;
+   });
+   raw={...raw,book:{...raw.book,materials:{...raw.book.materials,events:restored}}};
+  }
   raw=legacyStock(raw);
   if(!raw)throw Object.assign(Error('تعارض مخزن في نسخة قديمة'),{code:'legacy-stock'});
   const questions=[];

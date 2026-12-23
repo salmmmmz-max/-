@@ -372,3 +372,31 @@ test('a verified receipt keeps a parallel count and issue separate through reimp
   assert.equal(book.materials.events.length,5);
  }
 });
+
+test('a same-warehouse decision supersedes only the matching unresolved backup',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const counts=['one','two'].map((id,i)=>({...movement(id,'adjust',-6),at:2+i,countHold:true}));
+ counts[0].reviewSites=['ب'];
+ const prior=await read(file([first,independent,...counts]));
+ const decision=Materials.reviewDecision(prior.book.materials.events,key);
+ const local=structuredClone(prior.book);
+ for(const e of local.materials.events)if(e.countHold){
+  if(e.reviewSites)e.reviewDecision=decision;
+  delete e.reviewSites;
+  e.countBasis=first.id;
+ }
+ local.materials.events=Materials.recount(local.materials.events,{...movement('confirmed','adjust',4),at:5}).events;
+ let book=merge(empty,await read({book:local}));
+ for(let i=0;i<2;i++){
+  book=merge(book,prior);
+  assert.equal(shelf({book}).onHand,4);
+  assert.equal(shelf({book},'ب').onHand,21);
+ }
+ for(const change of [e=>e[0].qty=11,e=>e.push(movement('extra','receive',7)),e=>e[2].reviewSites.push('الشرقي')]){
+  const altered=structuredClone(prior);
+  change(altered.book.materials.events);
+  const next=merge(book,await read(altered));
+  assert.equal(shelf({book:next},'ب').onHand,null);
+ }
+});
