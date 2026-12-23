@@ -367,7 +367,7 @@ const DB=(()=>{
   const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
   if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
   const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
-   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[])]);
+   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[]),...(e.countBasis?[{countBasis:e.countBasis}]:[])]);
   return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
  }
  function check(raw){
@@ -375,7 +375,7 @@ const DB=(()=>{
   if(raw.format==='daftar-field-2'){
    const header=backupHeader(raw.book);
    if(header.format!==raw.format||!equal(header.stockGuard,raw.stockGuard))return false;
-  }else if(raw.format!=='daftar-field-1'||Object.hasOwn(raw,'stockGuard')||raw.book.materials?.events?.some(e=>e?.shelfProof))return false;
+  }else if(raw.format!=='daftar-field-1'||Object.hasOwn(raw,'stockGuard')||raw.book.materials?.events?.some(e=>e?.shelfProof||e?.countBasis))return false;
   if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
   const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
   if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;

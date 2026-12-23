@@ -218,6 +218,10 @@
    out.shelfProof=e.shelfProof;
   }
   if(e.countHold)out.countHold=true;
+  if(e.countBasis!==undefined){
+   if(!e.countHold||typeof e.countBasis!=='string'||!e.countBasis.trim()||e.countBasis.length>80)return fail(recountMessage);
+   out.countBasis=e.countBasis;
+  }
   if(e.resolves)out.resolves=e.resolves.slice();
   if(e.use)out.use=e.use;
   for(const k of ['ref','order','note'])if(!blank(e[k]))out[k]=e[k];
@@ -234,23 +238,19 @@
   }
   return {events:[...seen.values()],conflicts};
  }
- // A held difference is a possible historical reading, not a movement.
- // Compare alternatives independently against the running balance. Once
- // a fresh count resolves an alternative it cannot affect later checks.
+ // Reconstruct a possible old deficit, never a spendable balance. Only
+ // differences tied to a verified common receipt are alternatives. Legacy
+ // holds alone say nothing about whether the counts were consecutive.
  function deductionDeficit(group){
   const list=chronological(sift(unique(group).events).counted);
   const open=new Set(needsCount(list));
-  let running=0,lowest=0;
+  const receipts=new Set(list.filter(e=>e.type==='receive').map(e=>e.id));
+  let running=0;
   for(const e of list){
-   if(e.countHold){
-    if(open.has(e.id))lowest=Math.min(lowest,+e.qty);
-   }else{
-    const n=Q.sum([running,inward[e.type]*e.qty]);
-    if(!n.ok)return true;
-    running=n.value;
-   }
-   const possible=Q.sum([running,lowest]);
-   if(!possible.ok||possible.value<0)return true;
+   if(e.countHold&&(!open.has(e.id)||receipts.has(e.countBasis)))continue;
+   const n=Q.sum([running,inward[e.type]*e.qty]);
+   if(!n.ok||n.value<0)return true;
+   running=n.value;
   }
   return false;
  }
@@ -466,6 +466,15 @@
   // A count can include a shipment recorded only on the other device. Compare all
   // stock changes, ignoring device clocks. Suspend only adjustments, never receipts
   // or a shared prefix. Replaying either subset cannot start another fork.
+  // Keep evidence of a fork only when we actually see two sides with
+  // identical receipt identity and content. Replaying an old combined
+  // ledger cannot manufacture that evidence for already held differences.
+  const shared=new Map(),basis=new Map();
+  const readingsOrDebits=new Set(u.events.filter(e=>['adjust','issue','return-supplier'].includes(e.type)).map(e=>e.id));
+  const theirsCounted=new Set(sift(unique(good).events).counted.map(e=>e.id));
+  for(const e of sift(unique(local).events).counted)if(e.type==='receive'&&theirsCounted.has(e.id)&&!lockedShelves(e).length&&
+    sources.get(e.id)?.some(other=>same(e,other)&&!lockedShelves(other).length))
+   shared.set(shelf(e),e.id);
   const forks=new Map(),heldIds=new Set(good.filter(e=>e.countHold).map(e=>e.id));
   for(const e of u.events){
    if((!inward[e.type]&&e.type!=='settle')||(has.has(e.id)&&ids.has(e.id)))continue;
@@ -473,10 +482,19 @@
    if(!forks.has(k))forks.set(k,[[],[]]);
    forks.get(k)[has.has(e.id)?0:1].push(e.id);
   }
-  for(const [left,right] of forks.values())if(left.length&&right.length){
-   for(const id of [...left,...right])heldIds.add(id);
+  for(const [k,[left,right]] of forks)if(left.length&&right.length){
+   const parallel=left.some(id=>readingsOrDebits.has(id))&&right.some(id=>readingsOrDebits.has(id));
+   for(const id of [...left,...right]){
+    if(parallel&&!heldIds.has(id)&&shared.has(k))basis.set(id,shared.get(k));
+    heldIds.add(id);
+   }
   }
-  u.events=u.events.map(e=>e.type==='adjust'&&heldIds.has(e.id)&&!e.countHold?{...e,countHold:true}:e);
+  u.events=u.events.map(e=>{
+   if(e.type!=='adjust'||!heldIds.has(e.id)||e.countBasis)return e;
+   const prior=sources.get(e.id)?.find(v=>v.countBasis&&same(e,v));
+   const receipt=prior?.countBasis||(!e.countHold&&basis.get(e.id));
+   return {...e,countHold:true,...(receipt?{countBasis:receipt}:{})};
+  });
   return {events:u.events,siteChanged,added:u.events.length-unique(local).events.length,conflicts:u.conflicts,decisions:[...decisions],
    pending:good.filter(e=>aside.has(e.id)).map(event=>({event,ref:aside.get(event.id),done:false})),invalid,held:sift(u.events).held.map(e=>e.id)};
  }

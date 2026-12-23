@@ -203,17 +203,23 @@ def inspect_upgrade(before,old_file,reverse,linked,balance=6):
     assert [(e['id'],e['site'],e['qty']) for e in saved['book']['materials']['events']]==[(e['id'],e['site'],e['qty']) for e in old_file['book']['materials']['events']]
     p.context.close()
 
-def independent_stock(browser,reverse):
+def independent_stock(browser,reverse,issue=False):
     p=reader(browser,ROOT)
     left,right=snapshots(p,'count')
     for f in (left,right):
         f['book']['materials']['events'][-1]['qty']=-6
         f['stockGuard']=p.evaluate('b=>DB.backupHeader(b).stockGuard',f['book'])
+    if issue:
+        e=right['book']['materials']['events'][-1]
+        e.update(type='issue',qty=6)
+        del e['note']
+        del right['stockGuard']
+        right['format']='daftar-field-1'
     if reverse:left,right=right,left
     def check(page,counted):
         want=4 if counted else None
         result=status(page,'أ',9)
-        print('Independent stock',reverse,'counted',counted,result,flush=True)
+        print('Independent stock',reverse,'issue',issue,'counted',counted,result,flush=True)
         assert result==[want,False,21,True]
         assert page.evaluate("book().materials.events.every(e=>!e.reviewSites)")
         assert page.evaluate("book().materials.events.length")==4+counted
@@ -294,6 +300,8 @@ def legacy_delivery(browser,base,linked,split=False,count=None):
     steps=[('s11receive','4'),('s11issue','3'),('s11issue','3')] if split else [('s11receive','2'),('s11issue','6')]
     if count:
         steps=[('s11adjust','6')] if count=='single' else [('s11receive','4'),('s11adjust','10'),('s11issue','4')]
+    if count=='serial':
+        steps=[('s11receive','4'),('s11adjust','11'),('s11adjust','8')]
     for n,(action,qty) in enumerate(steps,3):
         click(old,action)
         old.locator('[name=s11qty]').fill(qty)
@@ -321,7 +329,8 @@ def legacy_delivery(browser,base,linked,split=False,count=None):
                 current.locator('#sheetTitle').get_by_text('مراجعة الاسترجاع').wait_for()
                 site=current.locator('[name=reviewSite0]')
                 if not attempt:
-                    assert site.input_value()==''
+                    print('File identity questions',count,site.count(),flush=True)
+                    assert site.count()==1 and site.input_value()==''
                     site.select_option(label='الشرقي')
                 else:assert not site.count()
                 submit(current)
@@ -350,12 +359,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('Offline reader compatibility WebKit',browser.version,flush=True)
     for reverse in [False,True]:parallel_issues(browser,reverse)
-    for reverse in [False,True]:independent_stock(browser,reverse)
+    for reverse in [False,True]:
+        for issue in [False,True]:independent_stock(browser,reverse,issue)
     base=tree_at(tmp,BASE)
     local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)
     legacy_delivery(browser,base,False,True)
-    for case in ['single','mixed']:legacy_delivery(browser,base,False,count=case)
+    for case in ['single','mixed','serial']:legacy_delivery(browser,base,False,count=case)
     previous=tree_at(tmp,PREVIOUS)
     interim=tree_at(tmp,INTERIM)
     for kind,site,qty in [('site','الشرقي',9),('count','أ',13)]:

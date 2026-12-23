@@ -298,3 +298,77 @@ test('held counts never stack or relock a resolved count on another warehouse',a
   }
  }
 });
+
+test('only a verified fork separates negative readings, never two consecutive legacy counts',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw,choices=[])=>DB.merge(book,DB.plan(raw,book,null,choices),false,false,()=>null).next;
+ const receipt=movement('small','receive',4);
+ const counts=['a','b'].map((id,i)=>({...movement(id,'adjust',-3),at:2+i}));
+ const raw=file([independent,{...first,site:'الشرقي'},receipt,...counts]);
+ for(const prior of [false,true]){
+  const source=structuredClone(raw);
+  if(prior){
+   for(const e of source.book.materials.events)if(e.type==='adjust')e.countHold=true;
+   Object.assign(source,DB.backupHeader(source.book));
+  }
+  assert.equal(DB.plan(source,empty,null).questions.length,1);
+  let book=merge(empty,source,['الشرقي']);
+  for(let i=0;i<2;i++){
+   assert.equal(shelf({book},'الشرقي').onHand,null);
+   assert.equal(shelf({book},'ب').onHand,21);
+   assert.equal(book.materials.events.length,5);
+   assert.equal(Materials.record(book.materials.events,movement('bad','issue',9,'الشرقي')).ok,false);
+   book=merge(merge(empty,await read({format:'daftar-field-1',book})),source);
+  }
+ }
+ // Same ids, same quantities, this time from two separate documents.
+ const branches=counts.map(e=>{
+  const f=file([...raw.book.materials.events.slice(0,3),e]);
+  return {...f,...DB.backupHeader(f.book)};
+ });
+ for(const pair of [branches,branches.slice().reverse()]){
+  const original=merge(empty,pair[0]);
+  const joined=merge(original,pair[1]);
+  const saved=await read({format:'daftar-field-1',book:joined});
+  for(const initial of [original,empty]){
+   const book=merge(initial,saved);
+   const proof=book.materials.events.filter(e=>e.countHold).map(e=>e.countBasis);
+   assert.deepEqual(proof,['small','small']);
+   const replay=merge(empty,await read({format:'daftar-field-1',book}));
+   assert.equal(shelf({book:replay},'ب').onHand,21);
+   assert.equal(shelf({book:replay},'الشرقي').onHand,10);
+  }
+  const damaged=structuredClone(saved);
+  delete damaged.book.materials.events.find(e=>e.countHold).countBasis;
+  assert.equal(DB.validate(damaged),false);
+ }
+});
+
+test('a verified receipt keeps a parallel count and issue separate through reimport',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const counted=file([first,independent,{...movement('count','adjust',-6),at:3}]);
+ Object.assign(counted,DB.backupHeader(counted.book));
+ for(const out of ['issue','return-supplier'])for(const qty of [4,6])for(const reverse of [false,true]){
+  const issued=file([first,independent,{...movement('out',out,qty),at:2}]);
+  const [a,b]=reverse?[issued,counted]:[counted,issued];
+  let book=merge(merge(empty,a),b);
+  const check=async expected=>{
+   for(let i=0;i<2;i++){
+    const saved=await read({format:'daftar-field-1',book});
+    book=merge(merge(empty,saved),saved);
+    assert.equal(shelf({book},'ب').onHand,21);
+    assert.ok(Materials.record(book.materials.events,movement('spend','issue',21,'ب')).ok);
+    assert.equal(shelf({book},'أ').onHand,expected);
+    assert.equal(book.materials.events.filter(e=>e.id==='out').length,1);
+    assert.equal(book.materials.events.some(e=>e.reviewSites),false);
+   }
+  };
+  await check(null);
+  const fresh=Materials.recount(book.materials.events,{...movement('recount','adjust',4),at:5});
+  assert.ok(fresh.ok);
+  book=merge(merge({...book,materials:{...book.materials,events:fresh.events}},a),b);
+  await check(4);
+  assert.equal(book.materials.events.length,5);
+ }
+});
