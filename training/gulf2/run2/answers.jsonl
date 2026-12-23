@@ -1,0 +1,463 @@
+{"full_answers_sha256": {"old": "87324d96413bce0f852e0a8ee8687f17d3dd4197a0d6a006fc12378289bac3a1", "new": "a18d4466d1e954280cddef020ed96afa83ba2dd40f44596e8dbf3c227f0571db"}, "weights": {"old": {"file": "field10.json", "bytes": 320772, "sha256": "2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70"}, "new": {"file": "field10-run2.json", "bytes": 320383, "sha256": "a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82"}}}
+{"rid": "10112720726-0", "old": {"tag": "unsure", "ms": 6816}, "new": {"tag": "unsure", "ms": 7531}}
+{"rid": "10263224373-0", "old": {"tag": "corrosion", "ms": 8021}, "new": {"tag": "corrosion", "ms": 8148}}
+{"rid": "103669078-0", "old": {"tag": "peel", "rule": "decided", "ms": 8670}, "new": {"tag": "peel", "rule": "decided", "ms": 9083}}
+{"rid": "10390296824-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 11095}, "new": {"tag": "peel", "rule": "d10-field", "ms": 10242}}
+{"rid": "104247140-0", "old": {"tag": "peel", "rule": "decided", "ms": 3683}, "new": {"tag": "peel", "rule": "decided", "ms": 2970}}
+{"rid": "10588276566-0", "old": {"tag": "stain", "rule": "d9-vote", "ms": 4461}, "new": {"tag": "stain", "rule": "d9-vote", "ms": 4539}}
+{"rid": "107450458-0", "old": {"tag": "crack", "rule": "decided", "ms": 4412}, "new": {"tag": "crack", "rule": "decided", "ms": 4532}}
+{"rid": "10915116-0", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 2455}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1780}}
+{"rid": "11082302125-0", "old": {"tag": "crack", "rule": "decided", "ms": 4314}, "new": {"tag": "crack", "rule": "decided", "ms": 3820}}
+{"rid": "11137854104-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2352}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3102}}
+{"rid": "11221281124-0", "old": {"tag": "unsure", "ms": 1178}, "new": {"tag": "unsure", "ms": 1235}}
+{"rid": "11321440074-0", "old": {"tag": "mold", "rule": "d8-fusion", "ms": 1191}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 2269}}
+{"rid": "11388280845-0", "old": {"tag": "unsure", "ms": 2427}, "new": {"tag": "unsure", "ms": 2886}}
+{"rid": "11430534376-0", "old": {"tag": "peel", "rule": "decided", "ms": 3902}, "new": {"tag": "peel", "rule": "decided", "ms": 3563}}
+{"rid": "11809532484-0", "old": {"tag": "spall", "rule": "decided", "ms": 1179}, "new": {"tag": "spall", "rule": "decided", "ms": 1211}}
+{"rid": "119185786-0", "old": {"tag": "unsure", "ms": 1275}, "new": {"tag": "unsure", "ms": 1207}}
+{"rid": "1210384784-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3494}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1164}}
+{"rid": "124326272-0", "old": {"tag": "unsure", "rule": "hold", "ms": 1016}, "new": {"tag": "unsure", "rule": "hold", "ms": 1239}}
+{"rid": "1248824320-0", "old": {"tag": "corrosion", "ms": 3253}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3527}}
+{"rid": "1291242285-0", "old": {"tag": "peel", "rule": "decided", "ms": 2357}, "new": {"tag": "peel", "rule": "decided", "ms": 2371}}
+{"rid": "12978024185-0", "old": {"tag": "glass", "ms": 2340}, "new": {"tag": "glass", "ms": 2274}}
+{"rid": "1313587703-0", "old": {"tag": "unsure", "ms": 1034}, "new": {"tag": "unsure", "ms": 1139}}
+{"rid": "1314476210-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3905}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3737}}
+{"rid": "13145718384-0", "old": {"tag": "crack", "rule": "decided", "ms": 4039}, "new": {"tag": "crack", "rule": "decided", "ms": 3405}}
+{"rid": "1331415739-0", "old": {"tag": "peel", "rule": "decided", "ms": 2586}, "new": {"tag": "peel", "rule": "decided", "ms": 2380}}
+{"rid": "13338272634-0", "old": {"tag": "peel", "rule": "decided", "ms": 2300}, "new": {"tag": "peel", "rule": "decided", "ms": 2416}}
+{"rid": "13793611333-0", "old": {"tag": "mold", "rule": "d9-vote", "ms": 2014}, "new": {"tag": "mold", "rule": "d9-vote", "ms": 2410}}
+{"rid": "13796905875-0", "old": {"tag": "crack", "rule": "decided", "ms": 3816}, "new": {"tag": "spall", "rule": "d10-field", "ms": 4079}}
+{"rid": "1396232832-0", "old": {"tag": "crack", "rule": "d91-surface", "ms": 2599}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2782}}
+{"rid": "1399960940-0", "old": {"tag": "peel", "rule": "decided", "ms": 2429}, "new": {"tag": "peel", "rule": "decided", "ms": 3044}}
+{"rid": "14013490723-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3794}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3241}}
+{"rid": "165169650-0", "old": {"tag": "corrosion", "ms": 1058}, "new": {"tag": "corrosion", "ms": 1120}}
+{"rid": "168590045-0", "old": {"tag": "peel", "rule": "decided", "ms": 4414}, "new": {"tag": "peel", "rule": "decided", "ms": 3907}}
+{"rid": "172052660-0", "old": {"tag": "peel", "rule": "decided", "ms": 3893}, "new": {"tag": "peel", "rule": "decided", "ms": 5076}}
+{"rid": "1805089709-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 1212}, "new": {"tag": "ceiling", "rule": "decided", "ms": 1059}}
+{"rid": "182767365-0", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 3936}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 3329}}
+{"rid": "1836867756-0", "old": {"tag": "glass", "ms": 2782}, "new": {"tag": "glass", "ms": 1959}}
+{"rid": "2038028549-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2441}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 2436}}
+{"rid": "203989774-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3649}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1266}}
+{"rid": "2043604553-0", "old": {"tag": "stain", "rule": "d8-fusion", "ms": 3471}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3728}}
+{"rid": "2054799429-0", "old": {"tag": "stain", "rule": "decided", "ms": 3375}, "new": {"tag": "stain", "rule": "decided", "ms": 3291}}
+{"rid": "2060813338-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3354}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3483}}
+{"rid": "210899506-0", "old": {"tag": "peel", "rule": "decided", "ms": 2997}, "new": {"tag": "peel", "rule": "decided", "ms": 4687}}
+{"rid": "2124421815-0", "old": {"tag": "corrosion", "ms": 1080}, "new": {"tag": "corrosion", "ms": 2195}}
+{"rid": "212481596-0", "old": {"tag": "peel", "rule": "decided", "ms": 3453}, "new": {"tag": "peel", "rule": "decided", "ms": 6586}}
+{"rid": "2158792853-0", "old": {"tag": "spall", "rule": "decided", "ms": 979}, "new": {"tag": "spall", "rule": "decided", "ms": 2993}}
+{"rid": "2163969966-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 3472}, "new": {"tag": "peel", "rule": "d10-field", "ms": 5244}}
+{"rid": "2179153728-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1918}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2977}}
+{"rid": "2182147698-0", "old": {"tag": "peel", "rule": "decided", "ms": 1864}, "new": {"tag": "peel", "rule": "decided", "ms": 3419}}
+{"rid": "221626458-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 985}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1394}}
+{"rid": "2218244992-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3423}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1139}}
+{"rid": "2222586682-0", "old": {"tag": "unsure", "ms": 1044}, "new": {"tag": "unsure", "ms": 1128}}
+{"rid": "2223968824-0", "old": {"tag": "crack", "rule": "decided", "ms": 3439}, "new": {"tag": "crack", "rule": "decided", "ms": 3484}}
+{"rid": "2234879700-0", "old": {"tag": "glass", "ms": 2430}, "new": {"tag": "glass", "ms": 4027}}
+{"rid": "2237141663-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 1231}, "new": {"tag": "ceiling", "rule": "decided", "ms": 1745}}
+{"rid": "2240781800-0", "old": {"tag": "peel", "rule": "decided", "ms": 2255}, "new": {"tag": "peel", "rule": "decided", "ms": 2389}}
+{"rid": "2241557992-0", "old": {"tag": "crack", "rule": "decided", "ms": 2327}, "new": {"tag": "crack", "rule": "decided", "ms": 3059}}
+{"rid": "2244347816-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2888}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2538}}
+{"rid": "2247714246-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2890}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2779}}
+{"rid": "2256738199-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2586}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2492}}
+{"rid": "2266992569-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3385}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3320}}
+{"rid": "2273022839-0", "old": {"tag": "unsure", "rule": "hold", "ms": 1997}, "new": {"tag": "honeycomb", "rule": "d10-field", "ms": 2434}}
+{"rid": "2277665777-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 5398}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 4920}}
+{"rid": "2285954747-0", "old": {"tag": "spall", "rule": "decided", "ms": 1001}, "new": {"tag": "spall", "rule": "decided", "ms": 1558}}
+{"rid": "2299819676-0", "old": {"tag": "unsure", "ms": 950}, "new": {"tag": "unsure", "ms": 1113}}
+{"rid": "2322235981-0", "old": {"tag": "unsure", "rule": "d91-hold", "ms": 2165}, "new": {"tag": "unsure", "rule": "d91-hold", "ms": 2326}}
+{"rid": "2343076006-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3429}, "new": {"tag": "mold", "rule": "decided", "ms": 3463}}
+{"rid": "2371327354-0", "old": {"tag": "corrosion", "ms": 1098}, "new": {"tag": "corrosion", "ms": 1161}}
+{"rid": "2374313263-0", "old": {"tag": "corrosion", "ms": 1090}, "new": {"tag": "corrosion", "ms": 1071}}
+{"rid": "2384095155-0", "old": {"tag": "crack", "rule": "area-held", "ms": 3485}, "new": {"tag": "crack", "rule": "area-held", "ms": 3289}}
+{"rid": "2384910926-0", "old": {"tag": "burn", "ms": 2579}, "new": {"tag": "burn", "ms": 1915}}
+{"rid": "239024792-0", "old": {"tag": "door", "rule": "decided", "ms": 3123}, "new": {"tag": "door", "rule": "decided", "ms": 1451}}
+{"rid": "239024900-0", "old": {"tag": "peel", "rule": "decided", "ms": 2183}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1480}}
+{"rid": "23906983-0", "old": {"tag": "crack", "rule": "exit-to-defect", "ms": 1182}, "new": {"tag": "crack", "rule": "exit-to-defect", "ms": 2489}}
+{"rid": "2391346824-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 4804}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3375}}
+{"rid": "2400885058-0", "old": {"tag": "peel", "rule": "decided", "ms": 2385}, "new": {"tag": "peel", "rule": "decided", "ms": 2589}}
+{"rid": "2436348906-0", "old": {"tag": "spall", "rule": "decided", "ms": 1398}, "new": {"tag": "spall", "rule": "decided", "ms": 1313}}
+{"rid": "24458191-0", "old": {"tag": "glass", "ms": 2220}, "new": {"tag": "glass", "ms": 2529}}
+{"rid": "2468116222-0", "old": {"tag": "peel", "rule": "decided", "ms": 3472}, "new": {"tag": "peel", "rule": "decided", "ms": 3606}}
+{"rid": "247401154-0", "old": {"tag": "spall", "rule": "decided", "ms": 1208}, "new": {"tag": "spall", "rule": "decided", "ms": 1110}}
+{"rid": "247769206-0", "old": {"tag": "burn", "ms": 2355}, "new": {"tag": "burn", "ms": 2127}}
+{"rid": "247769297-0", "old": {"tag": "glass", "ms": 2421}, "new": {"tag": "glass", "ms": 2200}}
+{"rid": "2482899214-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3794}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3532}}
+{"rid": "2521637541-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2256}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2147}}
+{"rid": "254215732-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3392}, "new": {"tag": "unsure", "rule": "hold", "ms": 3379}}
+{"rid": "2548630552-0", "old": {"tag": "unsure", "ms": 3236}, "new": {"tag": "unsure", "ms": 3343}}
+{"rid": "255867311-0", "old": {"tag": "burn", "ms": 2574}, "new": {"tag": "burn", "ms": 2342}}
+{"rid": "2563002300-0", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 1224}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2485}}
+{"rid": "2572150193-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 4416}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3446}}
+{"rid": "2579790825-0", "old": {"tag": "peel", "rule": "decided", "ms": 4480}, "new": {"tag": "peel", "rule": "decided", "ms": 3319}}
+{"rid": "2579840737-0", "old": {"tag": "peel", "rule": "decided", "ms": 3756}, "new": {"tag": "peel", "rule": "decided", "ms": 3378}}
+{"rid": "2581578073-0", "old": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1133}, "new": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1187}}
+{"rid": "2599513128-0", "old": {"tag": "peel", "rule": "decided", "ms": 2182}, "new": {"tag": "peel", "rule": "decided", "ms": 2570}}
+{"rid": "2606535039-0", "old": {"tag": "glass", "ms": 2619}, "new": {"tag": "glass", "ms": 2551}}
+{"rid": "2617584325-0", "old": {"tag": "stain", "rule": "d8-fusion", "ms": 1137}, "new": {"tag": "stain", "rule": "d8-fusion", "ms": 1187}}
+{"rid": "2618407122-0", "old": {"tag": "stain", "rule": "decided", "ms": 1078}, "new": {"tag": "stain", "rule": "decided", "ms": 3382}}
+{"rid": "262390527-0", "old": {"tag": "pond", "rule": "decided", "ms": 1374}, "new": {"tag": "pond", "rule": "decided", "ms": 1231}}
+{"rid": "2647818419-0", "old": {"tag": "peel", "rule": "decided", "ms": 2244}, "new": {"tag": "peel", "rule": "decided", "ms": 2432}}
+{"rid": "2668865734-0", "old": {"tag": "glass", "ms": 2429}, "new": {"tag": "glass", "ms": 2706}}
+{"rid": "266984036-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2294}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 2152}}
+{"rid": "26765447-0", "old": {"tag": "spall", "rule": "decided", "ms": 1309}, "new": {"tag": "spall", "rule": "decided", "ms": 1260}}
+{"rid": "2684542240-0", "old": {"tag": "spall", "rule": "decided", "ms": 1116}, "new": {"tag": "spall", "rule": "decided", "ms": 1286}}
+{"rid": "2691019276-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3219}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3460}}
+{"rid": "2706793277-0", "old": {"tag": "asphalt", "rule": "decided", "ms": 1148}, "new": {"tag": "asphalt", "rule": "decided", "ms": 1173}}
+{"rid": "2712281752-0", "old": {"tag": "peel", "rule": "area-held", "ms": 2327}, "new": {"tag": "peel", "rule": "area-held", "ms": 2248}}
+{"rid": "2723649151-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2319}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2014}}
+{"rid": "2723671238-0", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 1153}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1252}}
+{"rid": "2726799382-0", "old": {"tag": "corrosion", "ms": 1152}, "new": {"tag": "corrosion", "ms": 1293}}
+{"rid": "275327664-0", "old": {"tag": "crack", "rule": "decided", "ms": 3664}, "new": {"tag": "crack", "rule": "decided", "ms": 3547}}
+{"rid": "2767286041-0", "old": {"tag": "crack", "rule": "decided", "ms": 3412}, "new": {"tag": "crack", "rule": "decided", "ms": 3527}}
+{"rid": "2769577684-0", "old": {"tag": "glass", "ms": 2449}, "new": {"tag": "glass", "ms": 2460}}
+{"rid": "2777108599-0", "old": {"tag": "peel", "rule": "decided", "ms": 3477}, "new": {"tag": "peel", "rule": "decided", "ms": 3716}}
+{"rid": "2780523694-0", "old": {"tag": "spall", "rule": "local-confirmation", "ms": 1218}, "new": {"tag": "spall", "rule": "local-confirmation", "ms": 1061}}
+{"rid": "280851061-0", "old": {"tag": "unsure", "ms": 1180}, "new": {"tag": "unsure", "ms": 1090}}
+{"rid": "2819488116-0", "old": {"tag": "spall", "rule": "d9-vote", "ms": 1177}, "new": {"tag": "spall", "rule": "d9-vote", "ms": 1137}}
+{"rid": "2828439814-0", "old": {"tag": "crack", "rule": "d8-fusion", "ms": 2412}, "new": {"tag": "crack", "rule": "d8-fusion", "ms": 2379}}
+{"rid": "2830316249-0", "old": {"tag": "pond", "rule": "decided", "ms": 1183}, "new": {"tag": "pond", "rule": "decided", "ms": 1223}}
+{"rid": "2833294675-0", "old": {"tag": "honeycomb", "rule": "d9-vote", "ms": 2512}, "new": {"tag": "honeycomb", "rule": "d9-vote", "ms": 2220}}
+{"rid": "28390265-0", "old": {"tag": "spall", "rule": "decided", "ms": 1113}, "new": {"tag": "spall", "rule": "decided", "ms": 1251}}
+{"rid": "2850337247-0", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1461}, "new": {"tag": "brokenTile", "rule": "decided", "ms": 1384}}
+{"rid": "2873490574-0", "old": {"tag": "honeycomb", "rule": "d9-vote", "ms": 1358}, "new": {"tag": "honeycomb", "rule": "d9-vote", "ms": 1039}}
+{"rid": "2903574130-0", "old": {"tag": "unsure", "ms": 1172}, "new": {"tag": "unsure", "ms": 1075}}
+{"rid": "292141088-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3299}, "new": {"tag": "unsure", "rule": "hold", "ms": 1135}}
+{"rid": "2934691510-0", "old": {"tag": "ceiling", "rule": "d8-fusion", "ms": 1166}, "new": {"tag": "ceiling", "rule": "d8-fusion", "ms": 1043}}
+{"rid": "2949937399-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3505}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3506}}
+{"rid": "2992029539-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1052}, "new": {"tag": "peel", "rule": "d10-field", "ms": 989}}
+{"rid": "2996506210-0", "old": {"tag": "unsure", "ms": 2467}, "new": {"tag": "unsure", "ms": 2587}}
+{"rid": "3033561852-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 1156}, "new": {"tag": "ceiling", "rule": "decided", "ms": 999}}
+{"rid": "307399013-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 995}, "new": {"tag": "peel", "rule": "d10-field", "ms": 1045}}
+{"rid": "308039901-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3494}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 1070}}
+{"rid": "313851622-0", "old": {"tag": "peel", "rule": "decided", "ms": 2368}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2572}}
+{"rid": "317359427-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3253}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 3427}}
+{"rid": "3182631006-0", "old": {"tag": "peel", "rule": "decided", "ms": 2530}, "new": {"tag": "peel", "rule": "decided", "ms": 2557}}
+{"rid": "3193783254-0", "old": {"tag": "glass", "ms": 2389}, "new": {"tag": "glass", "ms": 2685}}
+{"rid": "3230049482-0", "old": {"tag": "glass", "ms": 2399}, "new": {"tag": "glass", "ms": 2489}}
+{"rid": "323007900-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2354}, "new": {"tag": "unsure", "rule": "hold", "ms": 2405}}
+{"rid": "3230533403-0", "old": {"tag": "glass", "ms": 2391}, "new": {"tag": "glass", "ms": 2471}}
+{"rid": "3237214972-0", "old": {"tag": "pond", "rule": "decided", "ms": 1053}, "new": {"tag": "pond", "rule": "decided", "ms": 1060}}
+{"rid": "3260432052-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3207}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3328}}
+{"rid": "3271630687-0", "old": {"tag": "peel", "rule": "decided", "ms": 3292}, "new": {"tag": "peel", "rule": "decided", "ms": 3317}}
+{"rid": "3282296812-0", "old": {"tag": "glass", "ms": 2447}, "new": {"tag": "glass", "ms": 2454}}
+{"rid": "3299132230-0", "old": {"tag": "peel", "rule": "decided", "ms": 3427}, "new": {"tag": "peel", "rule": "decided", "ms": 3341}}
+{"rid": "3299824096-0", "old": {"tag": "crack", "ms": 1287}, "new": {"tag": "crack", "ms": 1090}}
+{"rid": "3319247226-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2338}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2248}}
+{"rid": "3337681729-0", "old": {"tag": "peel", "rule": "decided", "ms": 2439}, "new": {"tag": "peel", "rule": "decided", "ms": 2554}}
+{"rid": "3342227038-0", "old": {"tag": "glass", "ms": 2564}, "new": {"tag": "glass", "ms": 2312}}
+{"rid": "3411860341-0", "old": {"tag": "peel", "rule": "d91-surface", "ms": 797}, "new": {"tag": "peel", "rule": "d91-surface", "ms": 1153}}
+{"rid": "3412167243-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2262}, "new": {"tag": "unsure", "rule": "hold", "ms": 2278}}
+{"rid": "3416396273-0", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 3410}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 3237}}
+{"rid": "3432080705-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3155}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 3051}}
+{"rid": "3482499595-0", "old": {"tag": "peel", "rule": "decided", "ms": 2119}, "new": {"tag": "peel", "rule": "decided", "ms": 2034}}
+{"rid": "3494882459-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3383}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3143}}
+{"rid": "3494892773-0", "old": {"tag": "crack", "rule": "decided", "ms": 2258}, "new": {"tag": "crack", "rule": "decided", "ms": 1961}}
+{"rid": "3502672802-0", "old": {"tag": "corrosion", "ms": 1116}, "new": {"tag": "corrosion", "ms": 1082}}
+{"rid": "3503878686-0", "old": {"tag": "corrosion", "ms": 1132}, "new": {"tag": "corrosion", "ms": 947}}
+{"rid": "3520650635-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3335}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3148}}
+{"rid": "3521516946-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3546}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3263}}
+{"rid": "3537330212-0", "old": {"tag": "unsure", "ms": 1076}, "new": {"tag": "unsure", "ms": 1098}}
+{"rid": "3540590901-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 2195}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2266}}
+{"rid": "3542323904-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3287}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3278}}
+{"rid": "3574735663-0", "old": {"tag": "unsure", "ms": 2320}, "new": {"tag": "unsure", "ms": 2446}}
+{"rid": "357776598-0", "old": {"tag": "burn", "ms": 2480}, "new": {"tag": "burn", "ms": 2362}}
+{"rid": "3580301686-0", "old": {"tag": "peel", "rule": "decided", "ms": 3234}, "new": {"tag": "peel", "rule": "decided", "ms": 3418}}
+{"rid": "358145546-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 995}, "new": {"tag": "ceiling", "rule": "decided", "ms": 923}}
+{"rid": "3588789194-0", "old": {"tag": "pond", "ms": 1051}, "new": {"tag": "pond", "ms": 964}}
+{"rid": "3618853576-0", "old": {"tag": "other", "rule": "decided", "ms": 1104}, "new": {"tag": "other", "rule": "decided", "ms": 1047}}
+{"rid": "365661750-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1012}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 1000}}
+{"rid": "3662371134-0", "old": {"tag": "peel", "ms": 1140}, "new": {"tag": "peel", "ms": 1125}}
+{"rid": "3663665547-0", "old": {"tag": "spall", "rule": "decided", "ms": 888}, "new": {"tag": "spall", "rule": "decided", "ms": 1104}}
+{"rid": "3699511470-0", "old": {"tag": "glass", "ms": 2406}, "new": {"tag": "glass", "ms": 2492}}
+{"rid": "3720593722-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3208}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3631}}
+{"rid": "3725433045-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3202}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3442}}
+{"rid": "3739385948-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2292}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2318}}
+{"rid": "37399763-0", "old": {"tag": "glass", "ms": 2495}, "new": {"tag": "glass", "ms": 2342}}
+{"rid": "3765471239-0", "old": {"tag": "pond", "rule": "decided", "ms": 1151}, "new": {"tag": "pond", "rule": "decided", "ms": 1195}}
+{"rid": "3777226011-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 2196}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 2098}}
+{"rid": "3778028778-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 2070}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 2145}}
+{"rid": "3781087292-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 1087}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1178}}
+{"rid": "379239224-0", "old": {"tag": "rebar", "rule": "decided", "ms": 1094}, "new": {"tag": "rebar", "rule": "decided", "ms": 1122}}
+{"rid": "3815590267-0", "old": {"tag": "crack", "rule": "decided", "ms": 3352}, "new": {"tag": "crack", "rule": "decided", "ms": 3338}}
+{"rid": "3826070964-0", "old": {"tag": "glass", "ms": 2244}, "new": {"tag": "glass", "ms": 2395}}
+{"rid": "3838797420-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3250}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3261}}
+{"rid": "3841862362-0", "old": {"tag": "peel", "rule": "decided", "ms": 2215}, "new": {"tag": "peel", "rule": "decided", "ms": 2211}}
+{"rid": "384607531-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2182}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2296}}
+{"rid": "3915380446-0", "old": {"tag": "roof", "rule": "decided", "ms": 1119}, "new": {"tag": "roof", "rule": "decided", "ms": 1166}}
+{"rid": "3919923258-0", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 3391}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 3343}}
+{"rid": "3924753228-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3284}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3392}}
+{"rid": "3944678102-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 3346}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3290}}
+{"rid": "3951746785-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3323}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3301}}
+{"rid": "3951753840-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2266}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2173}}
+{"rid": "3976152697-0", "old": {"tag": "peel", "rule": "decided", "ms": 1958}, "new": {"tag": "peel", "rule": "decided", "ms": 2190}}
+{"rid": "3976919316-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1161}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2401}}
+{"rid": "4002259452-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 2262}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1124}}
+{"rid": "401631004-0", "old": {"tag": "crack", "rule": "decided", "ms": 3520}, "new": {"tag": "crack", "rule": "decided", "ms": 3580}}
+{"rid": "4018613188-0", "old": {"tag": "unsure", "ms": 1089}, "new": {"tag": "unsure", "ms": 1349}}
+{"rid": "4032647221-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2039}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2341}}
+{"rid": "4048436987-0", "old": {"tag": "unsure", "ms": 3416}, "new": {"tag": "unsure", "ms": 1083}}
+{"rid": "4065482790-0", "old": {"tag": "roof", "rule": "decided", "ms": 997}, "new": {"tag": "roof", "rule": "decided", "ms": 1174}}
+{"rid": "4075914504-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1121}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 996}}
+{"rid": "4101742946-0", "old": {"tag": "stain", "ms": 1121}, "new": {"tag": "stain", "ms": 1166}}
+{"rid": "4131372530-0", "old": {"tag": "corrosion", "ms": 1123}, "new": {"tag": "corrosion", "ms": 1066}}
+{"rid": "4142094316-0", "old": {"tag": "unsure", "ms": 1078}, "new": {"tag": "unsure", "ms": 1185}}
+{"rid": "4144321858-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2922}, "new": {"tag": "unsure", "rule": "hold", "ms": 1321}}
+{"rid": "41515205-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2424}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2079}}
+{"rid": "4181362349-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 1044}, "new": {"tag": "ceiling", "rule": "decided", "ms": 1017}}
+{"rid": "4200773202-0", "old": {"tag": "asphalt", "rule": "decided", "ms": 1071}, "new": {"tag": "asphalt", "rule": "decided", "ms": 1132}}
+{"rid": "4202192946-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2582}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2657}}
+{"rid": "4207877314-0", "old": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 3755}, "new": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 1148}}
+{"rid": "4233213249-0", "old": {"tag": "peel", "rule": "decided", "ms": 2408}, "new": {"tag": "peel", "rule": "decided", "ms": 2139}}
+{"rid": "4235629333-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 2491}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2629}}
+{"rid": "4260038731-0", "old": {"tag": "glass", "ms": 2439}, "new": {"tag": "glass", "ms": 2318}}
+{"rid": "4285017474-0", "old": {"tag": "peel", "rule": "decided", "ms": 1959}, "new": {"tag": "peel", "rule": "decided", "ms": 2272}}
+{"rid": "4324046079-0", "old": {"tag": "crack", "rule": "d91-surface", "ms": 1108}, "new": {"tag": "crack", "rule": "d91-surface", "ms": 1101}}
+{"rid": "4324158509-0", "old": {"tag": "peel", "rule": "area-held", "ms": 1058}, "new": {"tag": "peel", "rule": "area-held", "ms": 1078}}
+{"rid": "4324878518-0", "old": {"tag": "crack", "rule": "d10-field", "ms": 1181}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 1120}}
+{"rid": "433839994-0", "old": {"tag": "peel", "rule": "decided", "ms": 3262}, "new": {"tag": "peel", "rule": "decided", "ms": 3223}}
+{"rid": "438213366-0", "old": {"tag": "crack", "rule": "area-and-whole", "ms": 3277}, "new": {"tag": "crack", "rule": "area-and-whole", "ms": 3231}}
+{"rid": "4385856969-0", "old": {"tag": "stain", "rule": "d9-vote", "ms": 1079}, "new": {"tag": "stain", "rule": "d9-vote", "ms": 2262}}
+{"rid": "4385857721-0", "old": {"tag": "stain", "rule": "decided", "ms": 1175}, "new": {"tag": "stain", "rule": "decided", "ms": 3459}}
+{"rid": "4392076079-0", "old": {"tag": "mold", "rule": "d9-vote", "ms": 2201}, "new": {"tag": "mold", "rule": "d9-vote", "ms": 2219}}
+{"rid": "440076329-0", "old": {"tag": "peel", "rule": "decided", "ms": 3422}, "new": {"tag": "peel", "rule": "decided", "ms": 3364}}
+{"rid": "4404572733-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2120}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2245}}
+{"rid": "4437772823-0", "old": {"tag": "other", "rule": "decided", "ms": 1047}, "new": {"tag": "other", "rule": "decided", "ms": 1062}}
+{"rid": "4505719671-0", "old": {"tag": "peel", "rule": "decided", "ms": 3301}, "new": {"tag": "peel", "rule": "decided", "ms": 3271}}
+{"rid": "4510129346-0", "old": {"tag": "unsure", "ms": 1902}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2188}}
+{"rid": "4518369138-0", "old": {"tag": "peel", "rule": "decided", "ms": 3288}, "new": {"tag": "peel", "rule": "decided", "ms": 2773}}
+{"rid": "4519557665-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 2965}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3349}}
+{"rid": "4526644476-0", "old": {"tag": "peel", "rule": "decided", "ms": 1765}, "new": {"tag": "peel", "rule": "decided", "ms": 2213}}
+{"rid": "4534855692-0", "old": {"tag": "spall", "rule": "decided", "ms": 1098}, "new": {"tag": "spall", "rule": "decided", "ms": 1185}}
+{"rid": "4550507669-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2240}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2087}}
+{"rid": "4555807393-0", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 2119}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 2295}}
+{"rid": "4557704253-0", "old": {"tag": "stain", "rule": "decided", "ms": 1079}, "new": {"tag": "stain", "rule": "decided", "ms": 1162}}
+{"rid": "4568609787-0", "old": {"tag": "peel", "rule": "decided", "ms": 3366}, "new": {"tag": "peel", "rule": "decided", "ms": 2926}}
+{"rid": "4569819073-0", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 1104}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 1227}}
+{"rid": "4608963087-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3368}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3284}}
+{"rid": "4616124485-0", "old": {"tag": "peel", "rule": "decided", "ms": 2242}, "new": {"tag": "peel", "rule": "decided", "ms": 2162}}
+{"rid": "4643329573-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3295}, "new": {"tag": "unsure", "rule": "hold", "ms": 3378}}
+{"rid": "4644181164-0", "old": {"tag": "crack", "rule": "decided", "ms": 2227}, "new": {"tag": "crack", "rule": "decided", "ms": 2161}}
+{"rid": "4661754751-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3280}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3039}}
+{"rid": "4689517250-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2215}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2243}}
+{"rid": "4699557097-0", "old": {"tag": "stain", "rule": "decided", "ms": 1084}, "new": {"tag": "stain", "rule": "decided", "ms": 1113}}
+{"rid": "4717122038-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3355}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3372}}
+{"rid": "4722201787-0", "old": {"tag": "corrosion", "ms": 1137}, "new": {"tag": "corrosion", "ms": 979}}
+{"rid": "47231594-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3202}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3350}}
+{"rid": "4732399104-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2074}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2241}}
+{"rid": "4734539425-0", "old": {"tag": "spall", "rule": "decided", "ms": 1133}, "new": {"tag": "spall", "rule": "decided", "ms": 1101}}
+{"rid": "476985876-0", "old": {"tag": "spall", "rule": "decided", "ms": 1082}, "new": {"tag": "spall", "rule": "decided", "ms": 1101}}
+{"rid": "4817094288-0", "old": {"tag": "peel", "rule": "decided", "ms": 3570}, "new": {"tag": "peel", "rule": "decided", "ms": 3363}}
+{"rid": "4824567115-0", "old": {"tag": "unsure", "ms": 991}, "new": {"tag": "unsure", "ms": 1088}}
+{"rid": "4824770681-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3462}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3013}}
+{"rid": "4830186157-0", "old": {"tag": "unsure", "ms": 1062}, "new": {"tag": "unsure", "ms": 1096}}
+{"rid": "4836519737-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3183}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3357}}
+{"rid": "4838137681-0", "old": {"tag": "unsure", "ms": 2408}, "new": {"tag": "unsure", "ms": 2050}}
+{"rid": "4849988433-0", "old": {"tag": "spall", "rule": "d9-vote", "ms": 1371}, "new": {"tag": "spall", "rule": "d9-vote", "ms": 1456}}
+{"rid": "4851153714-0", "old": {"tag": "asphalt", "rule": "decided", "ms": 1022}, "new": {"tag": "asphalt", "rule": "decided", "ms": 1056}}
+{"rid": "4855327772-0", "old": {"tag": "corrosion", "ms": 1143}, "new": {"tag": "corrosion", "ms": 1132}}
+{"rid": "4866332540-0", "old": {"tag": "peel", "rule": "decided", "ms": 3587}, "new": {"tag": "peel", "rule": "decided", "ms": 3034}}
+{"rid": "4873683431-0", "old": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1235}, "new": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1091}}
+{"rid": "4898374537-0", "old": {"tag": "mold", "ms": 1120}, "new": {"tag": "mold", "ms": 1083}}
+{"rid": "4909679525-0", "old": {"tag": "crack", "rule": "decided", "ms": 2260}, "new": {"tag": "crack", "rule": "decided", "ms": 2556}}
+{"rid": "4912097415-0", "old": {"tag": "spall", "rule": "decided", "ms": 1176}, "new": {"tag": "spall", "rule": "decided", "ms": 1378}}
+{"rid": "4912100149-0", "old": {"tag": "peel", "rule": "decided", "ms": 2625}, "new": {"tag": "peel", "rule": "decided", "ms": 1831}}
+{"rid": "493180107-0", "old": {"tag": "unsure", "rule": "hold", "ms": 1263}, "new": {"tag": "unsure", "rule": "hold", "ms": 1468}}
+{"rid": "4932168614-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 2453}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 2312}}
+{"rid": "495256969-0", "old": {"tag": "efflorescence", "ms": 1376}, "new": {"tag": "efflorescence", "ms": 1281}}
+{"rid": "495930223-0", "old": {"tag": "unsure", "ms": 1002}, "new": {"tag": "unsure", "ms": 956}}
+{"rid": "5000295354-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3355}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3355}}
+{"rid": "5015473211-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3172}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3530}}
+{"rid": "5016745046-0", "old": {"tag": "crack", "rule": "d12-line", "ms": 3200}, "new": {"tag": "crack", "rule": "d12-line", "ms": 3367}}
+{"rid": "502060224-0", "old": {"tag": "unsure", "ms": 1082}, "new": {"tag": "unsure", "ms": 1098}}
+{"rid": "5036380590-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 1154}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1116}}
+{"rid": "5050794724-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3333}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 3147}}
+{"rid": "5064241732-0", "old": {"tag": "peel", "rule": "d91-surface", "ms": 2467}, "new": {"tag": "peel", "rule": "d91-surface", "ms": 2372}}
+{"rid": "5073294467-0", "old": {"tag": "other", "rule": "decided", "ms": 2208}, "new": {"tag": "other", "rule": "decided", "ms": 1260}}
+{"rid": "5080259854-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3519}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 3559}}
+{"rid": "5080295878-0", "old": {"tag": "peel", "rule": "decided", "ms": 3186}, "new": {"tag": "peel", "rule": "decided", "ms": 3470}}
+{"rid": "5106753115-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1120}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1151}}
+{"rid": "5106756657-0", "old": {"tag": "peel", "rule": "decided", "ms": 1144}, "new": {"tag": "peel", "rule": "decided", "ms": 1284}}
+{"rid": "5106833813-0", "old": {"tag": "peel", "rule": "decided", "ms": 3319}, "new": {"tag": "peel", "rule": "decided", "ms": 3134}}
+{"rid": "514553997-0", "old": {"tag": "unsure", "ms": 3349}, "new": {"tag": "unsure", "ms": 3443}}
+{"rid": "5148375946-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2286}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2136}}
+{"rid": "5178496474-0", "old": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 2222}, "new": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 2351}}
+{"rid": "5208201507-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2358}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2440}}
+{"rid": "5216790263-0", "old": {"tag": "unsure", "ms": 1106}, "new": {"tag": "unsure", "ms": 1001}}
+{"rid": "521878057-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 1291}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 1073}}
+{"rid": "528103794-0", "old": {"tag": "crack", "rule": "decided", "ms": 3504}, "new": {"tag": "crack", "rule": "decided", "ms": 3209}}
+{"rid": "5284325565-0", "old": {"tag": "unsure", "ms": 1002, "incomplete": true}, "new": {"tag": "unsure", "ms": 1131, "incomplete": true}}
+{"rid": "5284329423-0", "old": {"tag": "crack", "rule": "d91-surface", "ms": 1245}, "new": {"tag": "spall", "rule": "d10-field", "ms": 1139}}
+{"rid": "5284927176-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 1055}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1127}}
+{"rid": "5289659385-0", "old": {"tag": "ceiling", "rule": "decided", "ms": 1109}, "new": {"tag": "ceiling", "rule": "decided", "ms": 1044}}
+{"rid": "5298798655-0", "old": {"tag": "other", "rule": "decided", "ms": 3305}, "new": {"tag": "other", "rule": "decided", "ms": 1287}}
+{"rid": "5308943009-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3718}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3380}}
+{"rid": "5378304475-0", "old": {"tag": "crack", "ms": 1370}, "new": {"tag": "crack", "ms": 1006}}
+{"rid": "537835597-0", "old": {"tag": "unsure", "ms": 1033}, "new": {"tag": "unsure", "ms": 1158}}
+{"rid": "5402808216-0", "old": {"tag": "peel", "rule": "decided", "ms": 3681}, "new": {"tag": "peel", "rule": "decided", "ms": 3648}}
+{"rid": "5402809122-0", "old": {"tag": "peel", "rule": "d91-surface", "ms": 3626}, "new": {"tag": "peel", "rule": "d91-surface", "ms": 3737}}
+{"rid": "5428810186-0", "old": {"tag": "unsure", "ms": 1048}, "new": {"tag": "unsure", "ms": 1300}}
+{"rid": "5446847582-0", "old": {"tag": "peel", "rule": "decided", "ms": 3482}, "new": {"tag": "peel", "rule": "decided", "ms": 3350}}
+{"rid": "5457921748-0", "old": {"tag": "peel", "rule": "decided", "ms": 3440}, "new": {"tag": "peel", "rule": "decided", "ms": 3318}}
+{"rid": "545912828-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1136}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3362}}
+{"rid": "55296529-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2194}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2204}}
+{"rid": "5531348629-0", "old": {"tag": "peel", "rule": "decided", "ms": 3315}, "new": {"tag": "peel", "rule": "decided", "ms": 3167}}
+{"rid": "5546523434-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3407}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3277}}
+{"rid": "5551522243-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3105}, "new": {"tag": "unsure", "rule": "hold", "ms": 3228}}
+{"rid": "5556734714-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 1813}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 994}}
+{"rid": "5593072983-0", "old": {"tag": "unsure", "ms": 892}, "new": {"tag": "unsure", "ms": 982}}
+{"rid": "5607465545-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2048}, "new": {"tag": "spall", "rule": "d10-field", "ms": 2226}}
+{"rid": "5619807359-0", "old": {"tag": "peel", "rule": "decided", "ms": 2063}, "new": {"tag": "peel", "rule": "decided", "ms": 2057}}
+{"rid": "5620814880-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3116}, "new": {"tag": "crack", "rule": "d10-field", "ms": 3124}}
+{"rid": "5624212384-0", "old": {"tag": "pond", "rule": "d8-fusion", "ms": 1115}, "new": {"tag": "pond", "rule": "d8-fusion", "ms": 1147}}
+{"rid": "5638046952-0", "old": {"tag": "peel", "rule": "decided", "ms": 2286}, "new": {"tag": "peel", "rule": "decided", "ms": 2265}}
+{"rid": "5644885209-0", "old": {"tag": "peel", "rule": "d91-surface", "ms": 3013}, "new": {"tag": "peel", "rule": "d91-surface", "ms": 3448}}
+{"rid": "5653150398-0", "old": {"tag": "crack", "rule": "decided", "ms": 2030}, "new": {"tag": "peel", "rule": "d10-field", "ms": 1903}}
+{"rid": "5664531483-0", "old": {"tag": "peel", "rule": "decided", "ms": 3193}, "new": {"tag": "peel", "rule": "decided", "ms": 3317}}
+{"rid": "569336642-0", "old": {"tag": "crack", "rule": "d10-field", "ms": 2568}, "new": {"tag": "crack", "rule": "d10-field", "ms": 2314}}
+{"rid": "5696731595-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2226}, "new": {"tag": "peel", "rule": "d10-field", "ms": 1898}}
+{"rid": "5707924426-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2030}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2310}}
+{"rid": "5730763566-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3423}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 4406}}
+{"rid": "5761221631-0", "old": {"tag": "stain", "rule": "d8-fusion", "ms": 2314}, "new": {"tag": "crack", "rule": "d10-field", "ms": 2358}}
+{"rid": "5820299744-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2212}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 2405}}
+{"rid": "5843778826-0", "old": {"tag": "spall", "rule": "decided", "ms": 2240}, "new": {"tag": "spall", "rule": "decided", "ms": 1070}}
+{"rid": "5865868165-0", "old": {"tag": "peel", "rule": "decided", "ms": 3296}, "new": {"tag": "peel", "rule": "decided", "ms": 3558}}
+{"rid": "5885576266-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2309}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2090}}
+{"rid": "5896516313-0", "old": {"tag": "corrosion", "ms": 1253}, "new": {"tag": "corrosion", "ms": 1161}}
+{"rid": "5920579733-0", "old": {"tag": "glass", "ms": 2359}, "new": {"tag": "glass", "ms": 2507}}
+{"rid": "5948987523-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3313}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3228}}
+{"rid": "5965593098-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2275}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2344}}
+{"rid": "5973020981-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2282}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2319}}
+{"rid": "5973088157-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2326}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2036}}
+{"rid": "5981797578-0", "old": {"tag": "peel", "rule": "decided", "ms": 3197}, "new": {"tag": "peel", "rule": "decided", "ms": 3393}}
+{"rid": "5988431279-0", "old": {"tag": "unsure", "ms": 1077}, "new": {"tag": "unsure", "ms": 1026}}
+{"rid": "5996559041-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1132}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 1202}}
+{"rid": "5997117252-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1145}, "new": {"tag": "peel", "rule": "d10-field", "ms": 1101}}
+{"rid": "5997117252-1", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1105}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 1085}}
+{"rid": "6008044949-0", "old": {"tag": "honeycomb", "rule": "d9-vote", "ms": 3484}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3152}}
+{"rid": "6008092031-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1096}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1123}}
+{"rid": "6011847336-0", "old": {"tag": "unsure", "ms": 1103}, "new": {"tag": "unsure", "ms": 1151}}
+{"rid": "6019101247-0", "old": {"tag": "glass", "ms": 2496}, "new": {"tag": "glass", "ms": 2398}}
+{"rid": "6039327445-0", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1179}, "new": {"tag": "brokenTile", "rule": "decided", "ms": 1200}}
+{"rid": "6060182771-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2363}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2260}}
+{"rid": "6060737074-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3390}, "new": {"tag": "spall", "rule": "d10-field", "ms": 3630}}
+{"rid": "6064417155-0", "old": {"tag": "spall", "rule": "decided", "ms": 1264}, "new": {"tag": "spall", "rule": "decided", "ms": 1118}}
+{"rid": "6086665881-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3509}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3602}}
+{"rid": "6087209490-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3511}, "new": {"tag": "unsure", "rule": "hold", "ms": 3520}}
+{"rid": "6104912259-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2454}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2512}}
+{"rid": "6133842381-0", "old": {"tag": "crack", "rule": "decided", "ms": 2446}, "new": {"tag": "crack", "rule": "decided", "ms": 2237}}
+{"rid": "6153250513-0", "old": {"tag": "unsure", "ms": 2196}, "new": {"tag": "unsure", "ms": 979}}
+{"rid": "6168087398-0", "old": {"tag": "crack", "rule": "d12-line", "ms": 1061}, "new": {"tag": "crack", "rule": "d12-line", "ms": 1231}}
+{"rid": "6182988723-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3431}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2901}}
+{"rid": "6182993067-0", "old": {"tag": "glass", "ms": 2407}, "new": {"tag": "glass", "ms": 2371}}
+{"rid": "6197542288-0", "old": {"tag": "peel", "rule": "decided", "ms": 2743}, "new": {"tag": "peel", "rule": "decided", "ms": 3158}}
+{"rid": "6227121906-0", "old": {"tag": "glass", "ms": 2235}, "new": {"tag": "glass", "ms": 2150}}
+{"rid": "625475036-0", "old": {"tag": "spall", "rule": "decided", "ms": 1105}, "new": {"tag": "spall", "rule": "decided", "ms": 999}}
+{"rid": "6321327754-0", "old": {"tag": "peel", "rule": "decided", "ms": 3141}, "new": {"tag": "peel", "rule": "decided", "ms": 2882}}
+{"rid": "6325011413-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 3282}, "new": {"tag": "unsure", "rule": "hold", "ms": 3092}}
+{"rid": "6326566269-0", "old": {"tag": "pond", "rule": "d8-fusion", "ms": 1104}, "new": {"tag": "pond", "rule": "d8-fusion", "ms": 1076}}
+{"rid": "6342970182-0", "old": {"tag": "peel", "rule": "decided", "ms": 3258}, "new": {"tag": "peel", "rule": "decided", "ms": 2622}}
+{"rid": "6347195035-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2261}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1923}}
+{"rid": "6353854535-0", "old": {"tag": "peel", "rule": "decided", "ms": 3194}, "new": {"tag": "peel", "rule": "decided", "ms": 3091}}
+{"rid": "6472336989-0", "old": {"tag": "spall", "rule": "decided", "ms": 1190}, "new": {"tag": "spall", "rule": "decided", "ms": 877}}
+{"rid": "6537538123-0", "old": {"tag": "corrosion", "ms": 1016}, "new": {"tag": "corrosion", "ms": 1053}}
+{"rid": "6551488997-0", "old": {"tag": "unsure", "ms": 1083}, "new": {"tag": "unsure", "ms": 1027}}
+{"rid": "6579386695-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3247}, "new": {"tag": "peel", "rule": "d10-field", "ms": 3396}}
+{"rid": "6606590269-0", "old": {"tag": "asphalt", "rule": "d8-fusion", "ms": 1182}, "new": {"tag": "asphalt", "rule": "d8-fusion", "ms": 1241}}
+{"rid": "6639128225-0", "old": {"tag": "unsure", "ms": 3420}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3404}}
+{"rid": "6774037074-0", "old": {"tag": "glass", "ms": 2339}, "new": {"tag": "glass", "ms": 2405}}
+{"rid": "6777331288-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2373}, "new": {"tag": "unsure", "rule": "hold", "ms": 2051}}
+{"rid": "6820099949-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2981}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3302}}
+{"rid": "6824515972-0", "old": {"tag": "unsure", "ms": 1133}, "new": {"tag": "unsure", "ms": 953}}
+{"rid": "6829801799-0", "old": {"tag": "peel", "rule": "decided", "ms": 1178}, "new": {"tag": "peel", "rule": "decided", "ms": 1016}}
+{"rid": "6864191146-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3369}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3383}}
+{"rid": "6864745803-0", "old": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 1775}, "new": {"tag": "efflorescence", "rule": "d8-fusion", "ms": 1738}}
+{"rid": "6946377844-0", "old": {"tag": "peel", "rule": "decided", "ms": 2212}, "new": {"tag": "peel", "rule": "decided", "ms": 2044}}
+{"rid": "6951025223-0", "old": {"tag": "crack", "rule": "decided", "ms": 2181}, "new": {"tag": "crack", "rule": "decided", "ms": 2295}}
+{"rid": "6963362742-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 1830}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 2305}}
+{"rid": "7002888250-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 2255}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 2171}}
+{"rid": "7014637771-0", "old": {"tag": "peel", "rule": "decided", "ms": 2257}, "new": {"tag": "peel", "rule": "decided", "ms": 1889}}
+{"rid": "7054699409-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2298}, "new": {"tag": "unsure", "rule": "hold", "ms": 1867}}
+{"rid": "7079585697-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 855}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1120}}
+{"rid": "7084088987-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1559}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2075}}
+{"rid": "7127070609-0", "old": {"tag": "peel", "rule": "decided", "ms": 3255}, "new": {"tag": "peel", "rule": "decided", "ms": 3231}}
+{"rid": "7138092919-0", "old": {"tag": "unsure", "ms": 1158}, "new": {"tag": "unsure", "ms": 1106}}
+{"rid": "7160264263-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3203}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1020}}
+{"rid": "7161758814-0", "old": {"tag": "unsure", "rule": "hold", "ms": 3257}, "new": {"tag": "unsure", "rule": "hold", "ms": 3271}}
+{"rid": "7163741916-0", "old": {"tag": "unsure", "ms": 912}, "new": {"tag": "unsure", "ms": 1019}}
+{"rid": "7208334054-0", "old": {"tag": "tile", "rule": "decided", "ms": 882}, "new": {"tag": "tile", "rule": "decided", "ms": 865}}
+{"rid": "7238538002-0", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 1814}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 2221}}
+{"rid": "7238875828-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3289}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3309}}
+{"rid": "7293418720-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2680}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2646}}
+{"rid": "7297759240-0", "old": {"tag": "peel", "rule": "decided", "ms": 2186}, "new": {"tag": "peel", "rule": "decided", "ms": 2215}}
+{"rid": "7358844762-0", "old": {"tag": "pond", "rule": "local-confirmation", "ms": 925}, "new": {"tag": "pond", "rule": "local-confirmation", "ms": 962}}
+{"rid": "7391537476-0", "old": {"tag": "glass", "ms": 2202}, "new": {"tag": "glass", "ms": 1907}}
+{"rid": "7393873874-0", "old": {"tag": "peel", "rule": "decided", "ms": 2206}, "new": {"tag": "peel", "rule": "decided", "ms": 1812}}
+{"rid": "7428907994-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3338}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 3093}}
+{"rid": "7504454294-0", "old": {"tag": "unsure", "rule": "hold", "ms": 909}, "new": {"tag": "unsure", "rule": "hold", "ms": 999}}
+{"rid": "7523753302-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 701}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1080}}
+{"rid": "7531029726-0", "old": {"tag": "stain", "rule": "d8-fusion", "ms": 1106}, "new": {"tag": "stain", "rule": "d8-fusion", "ms": 2873}}
+{"rid": "7531164114-0", "old": {"tag": "stain", "rule": "decided", "ms": 1107}, "new": {"tag": "stain", "rule": "decided", "ms": 1101}}
+{"rid": "7585145848-0", "old": {"tag": "burn", "ms": 1923}, "new": {"tag": "burn", "ms": 2355}}
+{"rid": "7601177340-0", "old": {"tag": "glass", "ms": 2159}, "new": {"tag": "glass", "ms": 2433}}
+{"rid": "7619646754-0", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1085}, "new": {"tag": "brokenTile", "rule": "decided", "ms": 1221}}
+{"rid": "7636628126-0", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2271}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2009}}
+{"rid": "78174380-0", "old": {"tag": "stain", "rule": "decided", "ms": 1080}, "new": {"tag": "stain", "rule": "decided", "ms": 861}}
+{"rid": "7819160884-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2338}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2216}}
+{"rid": "7933998660-0", "old": {"tag": "peel", "rule": "decided", "ms": 3065}, "new": {"tag": "peel", "rule": "decided", "ms": 3409}}
+{"rid": "8048003402-0", "old": {"tag": "mold", "rule": "d9-vote", "ms": 2099}, "new": {"tag": "mold", "rule": "d9-vote", "ms": 2240}}
+{"rid": "8051971645-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 1112}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 958}}
+{"rid": "8061737429-0", "old": {"tag": "window", "ms": 2312}, "new": {"tag": "window", "ms": 2392}}
+{"rid": "8093173253-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3187}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1002}}
+{"rid": "8117085728-0", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 1110}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 1124}}
+{"rid": "8178279637-0", "old": {"tag": "unsure", "rule": "hold", "ms": 2178}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 2187}}
+{"rid": "8191198882-0", "old": {"tag": "crack", "rule": "decided", "ms": 2163}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1067}}
+{"rid": "8195162531-0", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3120}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3217}}
+{"rid": "8207305641-0", "old": {"tag": "unsure", "ms": 1030}, "new": {"tag": "unsure", "ms": 1080}}
+{"rid": "822343039-0", "old": {"tag": "peel", "rule": "decided", "ms": 2366}, "new": {"tag": "peel", "rule": "decided", "ms": 2057}}
+{"rid": "8231552791-0", "old": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1079}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1088}}
+{"rid": "8248110207-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 1157}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 1073}}
+{"rid": "8348219779-0", "old": {"tag": "crack", "rule": "d91-surface", "ms": 1109}, "new": {"tag": "spall", "rule": "d10-field", "ms": 988}}
+{"rid": "8348326947-0", "old": {"tag": "spall", "rule": "decided", "ms": 954}, "new": {"tag": "spall", "rule": "decided", "ms": 1075}}
+{"rid": "8348343571-0", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 1053}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 957}}
+{"rid": "8348383165-0", "old": {"tag": "peel", "rule": "decided", "ms": 1117}, "new": {"tag": "peel", "rule": "decided", "ms": 950}}
+{"rid": "8348394841-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 856}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 911}}
+{"rid": "8348491825-0", "old": {"tag": "mold", "rule": "d8-fusion", "ms": 1020}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 1170}}
+{"rid": "8349306862-0", "old": {"tag": "crack", "rule": "d10-field", "ms": 996}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 1055}}
+{"rid": "8349320064-0", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 1114}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 922}}
+{"rid": "8349342004-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 2086}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 1634}}
+{"rid": "8349354606-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 996}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1119}}
+{"rid": "8349361114-0", "old": {"tag": "crack", "rule": "d9-vote", "ms": 1125}, "new": {"tag": "crack", "rule": "d9-vote", "ms": 979}}
+{"rid": "8349375878-0", "old": {"tag": "crack", "rule": "decided", "ms": 2135}, "new": {"tag": "crack", "rule": "decided", "ms": 2252}}
+{"rid": "8349434814-0", "old": {"tag": "crack", "rule": "decided", "ms": 1120}, "new": {"tag": "spall", "rule": "d10-field", "ms": 985}}
+{"rid": "8349491148-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 1074}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1061}}
+{"rid": "835618341-0", "old": {"tag": "crack", "rule": "d8-fusion", "ms": 2176}, "new": {"tag": "crack", "rule": "d8-fusion", "ms": 1961}}
+{"rid": "8385573145-0", "old": {"tag": "peel", "rule": "decided", "ms": 3249}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3119}}
+{"rid": "8386710912-0", "old": {"tag": "mold", "rule": "d9-vote", "ms": 3369}, "new": {"tag": "efflorescence", "rule": "d10-field", "ms": 3302}}
+{"rid": "8387819-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 2184}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2153}}
+{"rid": "8422170748-0", "old": {"tag": "crack", "rule": "decided", "ms": 3621}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3227}}
+{"rid": "8435408564-0", "old": {"tag": "pond", "rule": "decided", "ms": 1073}, "new": {"tag": "pond", "rule": "decided", "ms": 1091}}
+{"rid": "846337536-0", "old": {"tag": "crack", "rule": "d12-line", "ms": 2302}, "new": {"tag": "crack", "rule": "d12-line", "ms": 1104}}
+{"rid": "8466809014-0", "old": {"tag": "pond", "rule": "decided", "ms": 1378}, "new": {"tag": "pond", "rule": "decided", "ms": 1110}}
+{"rid": "8526335697-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 3662}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3294}}
+{"rid": "856545354-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 2312}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 2098}}
+{"rid": "8595435056-0", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3675}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1081}}
+{"rid": "8687813540-0", "old": {"tag": "asphalt", "rule": "decided", "ms": 1197}, "new": {"tag": "asphalt", "rule": "decided", "ms": 1089}}
+{"rid": "8729797520-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 1129}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 1099}}
+{"rid": "8730346330-0", "old": {"tag": "unsure", "ms": 1065}, "new": {"tag": "unsure", "ms": 1036}}
+{"rid": "8730392942-0", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1239}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1469}}
+{"rid": "8731729827-0", "old": {"tag": "glass", "ms": 2697}, "new": {"tag": "glass", "ms": 2548}}
+{"rid": "8731773429-0", "old": {"tag": "honeycomb", "rule": "decided", "ms": 985}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1105}}
+{"rid": "8744661678-0", "old": {"tag": "peel", "rule": "decided", "ms": 3367}, "new": {"tag": "peel", "rule": "decided", "ms": 3146}}
+{"rid": "8756285068-0", "old": {"tag": "stain", "rule": "d9-vote", "ms": 1908}, "new": {"tag": "crack", "rule": "d10-field", "ms": 2128}}
+{"rid": "9018091574-0", "old": {"tag": "peel", "rule": "decided", "ms": 2120}, "new": {"tag": "crack", "rule": "d10-field", "ms": 2235}}
+{"rid": "9079129333-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 2098}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2151}}
+{"rid": "9094794515-0", "old": {"tag": "peel", "rule": "d10-field", "ms": 3314}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3653}}
+{"rid": "9124507852-0", "old": {"tag": "pond", "rule": "decided", "ms": 1071}, "new": {"tag": "pond", "rule": "decided", "ms": 1399}}
+{"rid": "9132514161-0", "old": {"tag": "peel", "rule": "decided", "ms": 2372}, "new": {"tag": "peel", "rule": "decided", "ms": 3558}}
+{"rid": "9300843663-0", "old": {"tag": "crack", "rule": "decided", "ms": 1950}, "new": {"tag": "crack", "rule": "decided", "ms": 2274}}
+{"rid": "9389132740-0", "old": {"tag": "asphalt", "rule": "decided", "ms": 972}, "new": {"tag": "asphalt", "rule": "decided", "ms": 1165}}
+{"rid": "9447724110-0", "old": {"tag": "corrosion", "rule": "decided", "ms": 677}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1218}}
+{"rid": "970367733-0", "old": {"tag": "socket", "ms": 1235}, "new": {"tag": "socket", "ms": 1855}}
+{"rid": "97524722-0", "old": {"tag": "spall", "rule": "decided", "ms": 644}, "new": {"tag": "spall", "rule": "decided", "ms": 1078}}
+{"rid": "9780095711-0", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 1094}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 1969}}
+{"rid": "9825715714-0", "old": {"tag": "peel", "rule": "d9-vote", "ms": 1599}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 2318}}

@@ -1,0 +1,37 @@
+{
+ "written": "before the first training run, together with split.json",
+ "what_is_trained": "field10.json (D10) only: W = W0 + D on frozen DINOv2-small and CLIP ViT-B/32 features read by the app's own worker. The honeycomb row and the rows of the guard classes stay byte-equal, because no licensed honeycomb photo exists in this set and the guard classes are only there to catch a loss.",
+ "tuning": {
+  "data": "train side only, 5 folds, whole groups per fold",
+  "judge": "the final answer of the whole app chain (Expert.verdict to Field10.doubt), not the head alone",
+  "grid": {"form": ["multinomial", "ridge"], "lambda": "a short geometric list per form", "views": 8},
+  "score": "mean over peel, crack, damp and spall of strict hits / regions, minus the share of sound regions that get a defect name",
+  "limit": "a setting that loses a strict hit in the guard classes together, or adds a false alarm on sound, is not eligible",
+  "tie": "the stronger regularisation wins"
+ },
+ "test": {
+  "times": 1,
+  "how": "every test region once with the old weights and once with the frozen candidate, in Chromium, through Vision.inspect of the app",
+  "strict_hit": {"peel": ["peel"], "crack": ["crack"], "damp": ["stain", "efflorescence", "mold"], "spall": ["spall"], "corrosion": ["corrosion"], "asphalt": ["asphalt"], "brokenTile": ["brokenTile"], "burn": ["burn"], "ceiling": ["ceiling"], "glass": ["glass"], "pond": ["pond"]},
+  "sound": "a false alarm is any defect name. No defect name (material, fixture or unsure) is right. It is never a statement that a building is safe.",
+  "abstain": ["unsure", "conflict", "retake"],
+  "lenient": "peel accepted for spall and spall for peel; shown in its own table, never used for a decision",
+  "constant_answer": "every constant answer is scored with the same strict table, to show what a blind guess would get"
+ },
+ "accuracy_percentage_only_if": {"regions": 20, "independent_groups": 8},
+ "candidate_passes_if_all": [
+  "peel: more strict hits than before and an exact two-sided McNemar test below 0.05",
+  "no class has fewer strict hits than before",
+  "no country (all classes together) has fewer right answers than before",
+  "false alarms on sound regions do not rise, in total and in the Gulf",
+  "wrong defect names in total do not rise",
+  "median time per photo rises by less than 5 percent and the download by less than 1 percent"
+ ],
+ "app_weights_change_only_if_all": [
+  "the candidate passes",
+  "peeling paint from the Gulf has at least 20 locked test regions from at least 8 independent groups",
+  "honeycombing has at least 20 locked test regions from at least 8 independent groups, or its rows and every rule about it stay unchanged and the owner accepts that it is not evaluated",
+  "Dot has agreed to the change of the file name in sw.js and recognise.js"
+ ],
+ "known_before_training": "the locked test holds 1 Gulf peeling region from 1 group and 0 honeycombing regions. So run 1 cannot change the app's weights by itself, whatever its result is."
+}

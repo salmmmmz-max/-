@@ -1,0 +1,1611 @@
+{
+ "frozen_utc": "2026-12-22T14:05:02+00:00",
+ "seed": 6818,
+ "unit": "village",
+ "test_villages": [
+  "ae-almadam",
+  "ae-sharjah-heritage",
+  "ae-shindagha",
+  "bh-muharraq",
+  "kw-failaka",
+  "kw-salmiya",
+  "om-ibra",
+  "om-ibri",
+  "om-sur",
+  "qa-doha-mia",
+  "qa-doha-religiouscomplex",
+  "qa-doha-souqwaqif-area",
+  "qa-doha-westbay",
+  "qa-educationcity",
+  "qa-jumail",
+  "qa-katara",
+  "qa-khasooma",
+  "qa-traina"
+ ],
+ "train_villages": [
+  "ae-fahidi",
+  "ae-jazira",
+  "ae-sharjah-city",
+  "bh-olddoor",
+  "kw-house-door",
+  "om-alkamil",
+  "om-salalah",
+  "qa-ainmohammed",
+  "qa-asmakh",
+  "qa-doha-birla",
+  "qa-ghariyah",
+  "qa-jemailiya",
+  "qa-oldghanim",
+  "qa-simaisma-khor",
+  "qa-suwaihliya",
+  "qa-ummsalal",
+  "qa-wakrah",
+  "qa-zubarah",
+  "sa-jeddah-balad",
+  "sa-riyadh-garage"
+ ],
+ "regions": [
+  {
+   "key": "1.0",
+   "label": "spall",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-ghostvilla-wall5",
+   "box": [
+    0.468,
+    0.172,
+    0.751,
+    0.787
+   ],
+   "split": "test"
+  },
+  {
+   "key": "1.1",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-ghostvilla-wall5",
+   "box": [
+    0.755,
+    0.418,
+    0.997,
+    0.75
+   ],
+   "split": "test"
+  },
+  {
+   "key": "1.2",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-ghostvilla-wall5",
+   "box": [
+    0.108,
+    0.541,
+    0.585,
+    0.738
+   ],
+   "split": "test"
+  },
+  {
+   "key": "2.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-ghostvilla-wall1",
+   "box": [
+    0.002,
+    0.627,
+    0.276,
+    0.996
+   ],
+   "split": "test"
+  },
+  {
+   "key": "2.2",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-ghostvilla-wall1",
+   "box": [
+    0.418,
+    0.578,
+    0.52,
+    0.996
+   ],
+   "split": "test"
+  },
+  {
+   "key": "3.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-khasooma",
+   "site": "qa-khasooma-villa",
+   "box": [
+    0.667,
+    0.101,
+    0.792,
+    0.455
+   ],
+   "split": "test"
+  },
+  {
+   "key": "3.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-khasooma",
+   "site": "qa-khasooma-villa",
+   "box": [
+    0.357,
+    0.105,
+    0.647,
+    0.449
+   ],
+   "split": "test"
+  },
+  {
+   "key": "4.0",
+   "label": "spall",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-jumail-stonehouse",
+   "box": [
+    0.578,
+    0.209,
+    0.913,
+    0.566
+   ],
+   "split": "test"
+  },
+  {
+   "key": "5.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-jumail-doorway",
+   "box": [
+    0.751,
+    0.283,
+    0.998,
+    0.726
+   ],
+   "split": "test"
+  },
+  {
+   "key": "6.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jemailiya",
+   "site": "qa-jemailiya-mosqueservice",
+   "box": [
+    0.099,
+    0.29,
+    0.236,
+    0.492
+   ],
+   "split": "train"
+  },
+  {
+   "key": "7.0",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-jemailiya",
+   "site": "qa-jemailiya-mosque",
+   "box": [
+    0.435,
+    0.351,
+    0.565,
+    0.517
+   ],
+   "split": "train"
+  },
+  {
+   "key": "7.1",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-jemailiya",
+   "site": "qa-jemailiya-mosque",
+   "box": [
+    0.836,
+    0.17,
+    0.967,
+    0.357
+   ],
+   "split": "train"
+  },
+  {
+   "key": "8.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-oldghanim",
+   "site": "qa-oldghanim-arcaded",
+   "box": [
+    0.484,
+    0.695,
+    0.742,
+    0.879
+   ],
+   "split": "train"
+  },
+  {
+   "key": "8.1",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-oldghanim",
+   "site": "qa-oldghanim-arcaded",
+   "box": [
+    0.365,
+    0.689,
+    0.477,
+    0.879
+   ],
+   "split": "train"
+  },
+  {
+   "key": "8.2",
+   "label": "spall",
+   "country": "Qatar",
+   "village": "qa-oldghanim",
+   "site": "qa-oldghanim-arcaded",
+   "box": [
+    0.425,
+    0.074,
+    0.553,
+    0.474
+   ],
+   "split": "train"
+  },
+  {
+   "key": "9.0",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-ghariyah",
+   "site": "qa-ghariyah-ruin",
+   "box": [
+    0.324,
+    0.406,
+    0.475,
+    0.578
+   ],
+   "split": "train"
+  },
+  {
+   "key": "9.1",
+   "label": "spall",
+   "country": "Qatar",
+   "village": "qa-ghariyah",
+   "site": "qa-ghariyah-ruin",
+   "box": [
+    0.57,
+    0.369,
+    0.692,
+    0.578
+   ],
+   "split": "train"
+  },
+  {
+   "key": "10.0",
+   "label": "spall",
+   "country": "Qatar",
+   "village": "qa-ainmohammed",
+   "site": "qa-ainmohammed-house",
+   "box": [
+    0.795,
+    0.178,
+    0.913,
+    0.443
+   ],
+   "split": "train"
+  },
+  {
+   "key": "10.1",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-ainmohammed",
+   "site": "qa-ainmohammed-house",
+   "box": [
+    0.643,
+    0.492,
+    0.819,
+    0.609
+   ],
+   "split": "train"
+  },
+  {
+   "key": "11.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-doha-souqwaqif-area",
+   "site": "qa-alimamhouse",
+   "box": [
+    0.666,
+    0.185,
+    0.793,
+    0.474
+   ],
+   "split": "test"
+  },
+  {
+   "key": "13.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-zubarah",
+   "site": "qa-zubarah-fort",
+   "box": [
+    0.597,
+    0.322,
+    0.824,
+    0.517
+   ],
+   "split": "train"
+  },
+  {
+   "key": "13.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-zubarah",
+   "site": "qa-zubarah-fort",
+   "box": [
+    0.435,
+    0.486,
+    0.743,
+    0.738
+   ],
+   "split": "train"
+  },
+  {
+   "key": "14.0",
+   "label": "damp",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan",
+   "box": [
+    0.001,
+    0.793,
+    0.241,
+    0.999
+   ],
+   "split": "train"
+  },
+  {
+   "key": "15.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-wakrah",
+   "site": "qa-wakrah-souq-corner",
+   "box": [
+    0.004,
+    0.582,
+    0.207,
+    0.819
+   ],
+   "split": "train"
+  },
+  {
+   "key": "17.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-katara",
+   "site": "qa-katara-mph",
+   "box": [
+    0.105,
+    0.147,
+    0.259,
+    0.402
+   ],
+   "split": "test"
+  },
+  {
+   "key": "18.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-doha-birla",
+   "site": "qa-birla",
+   "box": [
+    0.003,
+    0.731,
+    0.134,
+    0.931
+   ],
+   "split": "train"
+  },
+  {
+   "key": "19.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-doha-religiouscomplex",
+   "site": "qa-rosary-church",
+   "box": [
+    0.644,
+    0.424,
+    0.828,
+    0.566
+   ],
+   "split": "test"
+  },
+  {
+   "key": "21.0",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-almadam",
+   "site": "ae-almadam-room1",
+   "box": [
+    0.545,
+    0.123,
+    0.968,
+    0.578
+   ],
+   "split": "test"
+  },
+  {
+   "key": "21.1",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-almadam",
+   "site": "ae-almadam-room1",
+   "box": [
+    0.004,
+    0.148,
+    0.262,
+    0.689
+   ],
+   "split": "test"
+  },
+  {
+   "key": "22.0",
+   "label": "peel",
+   "country": "United Arab Emirates",
+   "village": "ae-jazira",
+   "site": "ae-jazira-pano4",
+   "box": [
+    0.002,
+    0.234,
+    0.161,
+    0.428
+   ],
+   "split": "train"
+  },
+  {
+   "key": "23.0",
+   "label": "peel",
+   "country": "United Arab Emirates",
+   "village": "ae-jazira",
+   "site": "ae-jazira-pano2",
+   "box": [
+    0.429,
+    0.344,
+    0.694,
+    0.541
+   ],
+   "split": "train"
+  },
+  {
+   "key": "24.0",
+   "label": "sound",
+   "country": "Bahrain",
+   "village": "bh-olddoor",
+   "site": "bh-olddoor-interior",
+   "box": [
+    0.033,
+    0.007,
+    0.255,
+    0.464
+   ],
+   "split": "train"
+  },
+  {
+   "key": "25.0",
+   "label": "damp",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-traditionaldoor",
+   "box": [
+    0.077,
+    0.621,
+    0.441,
+    0.925
+   ],
+   "split": "test"
+  },
+  {
+   "key": "27.0",
+   "label": "sound",
+   "country": "Kuwait",
+   "village": "kw-house-door",
+   "site": "kw-house-door",
+   "box": [
+    0.008,
+    0.289,
+    0.395,
+    0.486
+   ],
+   "split": "train"
+  },
+  {
+   "key": "29.0",
+   "label": "sound",
+   "country": "Saudi Arabia",
+   "village": "sa-riyadh-garage",
+   "site": "sa-riyadh-garage",
+   "box": [
+    0.867,
+    0,
+    1,
+    0.129
+   ],
+   "split": "train"
+  },
+  {
+   "key": "29.1",
+   "label": "sound",
+   "country": "Saudi Arabia",
+   "village": "sa-riyadh-garage",
+   "site": "sa-riyadh-garage",
+   "box": [
+    0.231,
+    0,
+    0.327,
+    0.203
+   ],
+   "split": "train"
+  },
+  {
+   "key": "29.2",
+   "label": "sound",
+   "country": "Saudi Arabia",
+   "village": "sa-riyadh-garage",
+   "site": "sa-riyadh-garage",
+   "box": [
+    0.122,
+    0.474,
+    0.216,
+    0.806
+   ],
+   "split": "train"
+  },
+  {
+   "key": "32.0",
+   "label": "spall",
+   "country": "Oman",
+   "village": "om-ibra",
+   "site": "om-olddoor-39817696730",
+   "box": [
+    0.241,
+    0.806,
+    0.799,
+    0.935
+   ],
+   "split": "test"
+  },
+  {
+   "key": "32.1",
+   "label": "peel",
+   "country": "Oman",
+   "village": "om-ibra",
+   "site": "om-olddoor-39817696730",
+   "box": [
+    0.856,
+    0.689,
+    0.999,
+    0.886
+   ],
+   "split": "test"
+  },
+  {
+   "key": "32.2",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-ibra",
+   "site": "om-olddoor-39817696730",
+   "box": [
+    0.217,
+    0.105,
+    0.613,
+    0.24
+   ],
+   "split": "test"
+  },
+  {
+   "key": "33.0",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-sur",
+   "site": "om-sur-10",
+   "box": [
+    0.113,
+    0.006,
+    0.648,
+    0.138
+   ],
+   "split": "test"
+  },
+  {
+   "key": "34.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-jumail-mosque",
+   "box": [
+    0.365,
+    0.597,
+    0.504,
+    0.777
+   ],
+   "split": "test"
+  },
+  {
+   "key": "35.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-jemailiya",
+   "site": "qa-jemailiya-oldmosque2",
+   "box": [
+    0.114,
+    0.633,
+    0.279,
+    0.822
+   ],
+   "split": "train"
+  },
+  {
+   "key": "35.1",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-jemailiya",
+   "site": "qa-jemailiya-oldmosque2",
+   "box": [
+    0.394,
+    0.67,
+    0.516,
+    0.867
+   ],
+   "split": "train"
+  },
+  {
+   "key": "36.0",
+   "label": "damp",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan-mosque",
+   "box": [
+    0.448,
+    0.541,
+    0.659,
+    0.738
+   ],
+   "split": "train"
+  },
+  {
+   "key": "36.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan-mosque",
+   "box": [
+    0.325,
+    0.412,
+    0.496,
+    0.67
+   ],
+   "split": "train"
+  },
+  {
+   "key": "37.0",
+   "label": "peel",
+   "country": "Qatar",
+   "village": "qa-simaisma-khor",
+   "site": "qa-khor-oldmosque",
+   "box": [
+    0.156,
+    0.541,
+    0.602,
+    0.916
+   ],
+   "split": "train"
+  },
+  {
+   "key": "38.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-suwaihliya",
+   "site": "qa-suwaihliya-mosque",
+   "box": [
+    0.312,
+    0.338,
+    0.533,
+    0.627
+   ],
+   "split": "train"
+  },
+  {
+   "key": "39.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-educationcity",
+   "site": "qa-educationcity-mosque",
+   "box": [
+    0.375,
+    0.26,
+    0.613,
+    0.46
+   ],
+   "split": "test"
+  },
+  {
+   "key": "42.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-doha-westbay",
+   "site": "qa-westbay-mosque",
+   "box": [
+    0.362,
+    0.258,
+    0.643,
+    0.443
+   ],
+   "split": "test"
+  },
+  {
+   "key": "43.0",
+   "label": "damp",
+   "country": "Qatar",
+   "village": "qa-doha-mia",
+   "site": "qa-mia-accessway",
+   "box": [
+    0.006,
+    0.787,
+    0.26,
+    0.999
+   ],
+   "split": "test"
+  },
+  {
+   "key": "45.0",
+   "label": "peel",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-greenroom",
+   "box": [
+    0.484,
+    0.092,
+    0.762,
+    0.369
+   ],
+   "split": "test"
+  },
+  {
+   "key": "45.1",
+   "label": "peel",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-greenroom",
+   "box": [
+    0.106,
+    0.111,
+    0.303,
+    0.32
+   ],
+   "split": "test"
+  },
+  {
+   "key": "47.0",
+   "label": "crack",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-collapsedslab",
+   "box": [
+    0.004,
+    0.277,
+    0.172,
+    0.424
+   ],
+   "split": "test"
+  },
+  {
+   "key": "47.1",
+   "label": "crack",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-collapsedslab",
+   "box": [
+    0.189,
+    0.289,
+    0.418,
+    0.418
+   ],
+   "split": "test"
+  },
+  {
+   "key": "47.2",
+   "label": "peel",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-collapsedslab",
+   "box": [
+    0.623,
+    0.308,
+    0.779,
+    0.384
+   ],
+   "split": "test"
+  },
+  {
+   "key": "48.0",
+   "label": "peel",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-interior22",
+   "box": [
+    0.62,
+    0.67,
+    1.0,
+    0.855
+   ],
+   "split": "test"
+  },
+  {
+   "key": "48.1",
+   "label": "peel",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-interior22",
+   "box": [
+    0.002,
+    0.603,
+    0.38,
+    0.763
+   ],
+   "split": "test"
+  },
+  {
+   "key": "48.2",
+   "label": "crack",
+   "country": "Kuwait",
+   "village": "kw-failaka",
+   "site": "kw-failaka-interior22",
+   "box": [
+    0.601,
+    0.031,
+    0.813,
+    0.215
+   ],
+   "split": "test"
+  },
+  {
+   "key": "50.0",
+   "label": "peel",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-siyadi-mosque",
+   "box": [
+    0.824,
+    0.646,
+    1,
+    0.908
+   ],
+   "split": "test"
+  },
+  {
+   "key": "50.1",
+   "label": "peel",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-siyadi-mosque",
+   "box": [
+    0.066,
+    0.707,
+    0.27,
+    0.984
+   ],
+   "split": "test"
+  },
+  {
+   "key": "50.2",
+   "label": "sound",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-siyadi-mosque",
+   "box": [
+    0.254,
+    0.24,
+    0.357,
+    0.541
+   ],
+   "split": "test"
+  },
+  {
+   "key": "51.0",
+   "label": "spall",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-muharraq-15",
+   "box": [
+    0.352,
+    0.541,
+    0.565,
+    0.775
+   ],
+   "split": "test"
+  },
+  {
+   "key": "52.0",
+   "label": "peel",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-isabinali",
+   "box": [
+    0.31,
+    0.75,
+    0.541,
+    0.984
+   ],
+   "split": "test"
+  },
+  {
+   "key": "52.1",
+   "label": "damp",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-isabinali",
+   "box": [
+    0.604,
+    0.8,
+    0.834,
+    0.984
+   ],
+   "split": "test"
+  },
+  {
+   "key": "53.1",
+   "label": "sound",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-siyadi-house",
+   "box": [
+    0.216,
+    0.394,
+    0.299,
+    0.59
+   ],
+   "split": "test"
+  },
+  {
+   "key": "53.2",
+   "label": "damp",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-siyadi-house",
+   "box": [
+    0.339,
+    0.836,
+    0.587,
+    0.996
+   ],
+   "split": "test"
+  },
+  {
+   "key": "54.0",
+   "label": "sound",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-isabinali-entrance",
+   "box": [
+    0.316,
+    0.519,
+    0.704,
+    0.812
+   ],
+   "split": "test"
+  },
+  {
+   "key": "54.1",
+   "label": "sound",
+   "country": "Bahrain",
+   "village": "bh-muharraq",
+   "site": "bh-isabinali-entrance",
+   "box": [
+    0.346,
+    0.135,
+    1,
+    0.338
+   ],
+   "split": "test"
+  },
+  {
+   "key": "56.0",
+   "label": "damp",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan-mosque",
+   "box": [
+    0.381,
+    0.693,
+    0.691,
+    0.845
+   ],
+   "split": "train"
+  },
+  {
+   "key": "56.1",
+   "label": "damp",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan-mosque",
+   "box": [
+    0.391,
+    0.44,
+    0.684,
+    0.556
+   ],
+   "split": "train"
+  },
+  {
+   "key": "56.2",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-ummsalal",
+   "site": "qa-barzan-mosque",
+   "box": [
+    0.453,
+    0.563,
+    0.688,
+    0.686
+   ],
+   "split": "train"
+  },
+  {
+   "key": "57.0",
+   "label": "crack",
+   "country": "United Arab Emirates",
+   "village": "ae-fahidi",
+   "site": "ae-fahidi-bench",
+   "box": [
+    0.205,
+    0.56,
+    0.583,
+    0.753
+   ],
+   "split": "train"
+  },
+  {
+   "key": "57.1",
+   "label": "crack",
+   "country": "United Arab Emirates",
+   "village": "ae-fahidi",
+   "site": "ae-fahidi-bench",
+   "box": [
+    0.26,
+    0.326,
+    0.445,
+    0.449
+   ],
+   "split": "train"
+  },
+  {
+   "key": "57.2",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-fahidi",
+   "site": "ae-fahidi-bench",
+   "box": [
+    0.463,
+    0.369,
+    0.841,
+    0.56
+   ],
+   "split": "train"
+  },
+  {
+   "key": "58.0",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-shindagha",
+   "site": "ae-shindagha",
+   "box": [
+    0.008,
+    0.394,
+    0.267,
+    0.689
+   ],
+   "split": "test"
+  },
+  {
+   "key": "59.0",
+   "label": "spall",
+   "country": "Saudi Arabia",
+   "village": "sa-jeddah-balad",
+   "site": "sa-jeddah-bashandi",
+   "box": [
+    0.525,
+    0.264,
+    0.771,
+    0.424
+   ],
+   "split": "train"
+  },
+  {
+   "key": "59.1",
+   "label": "peel",
+   "country": "Saudi Arabia",
+   "village": "sa-jeddah-balad",
+   "site": "sa-jeddah-bashandi",
+   "box": [
+    0.664,
+    0.541,
+    0.999,
+    0.849
+   ],
+   "split": "train"
+  },
+  {
+   "key": "60.0",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-gate",
+   "box": [
+    0.798,
+    0.357,
+    0.994,
+    0.873
+   ],
+   "split": "train"
+  },
+  {
+   "key": "60.1",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-gate",
+   "box": [
+    0.091,
+    0.566,
+    0.279,
+    0.763
+   ],
+   "split": "train"
+  },
+  {
+   "key": "61.0",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-ibra",
+   "site": "om-door-39817700170",
+   "box": [
+    0.006,
+    0.603,
+    0.248,
+    0.787
+   ],
+   "split": "test"
+  },
+  {
+   "key": "61.1",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-ibra",
+   "site": "om-door-39817700170",
+   "box": [
+    0.26,
+    0.074,
+    0.77,
+    0.191
+   ],
+   "split": "test"
+  },
+  {
+   "key": "63.0",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-jumail",
+   "site": "qa-jumail-freewall",
+   "box": [
+    0.484,
+    0.366,
+    0.625,
+    0.713
+   ],
+   "split": "test"
+  },
+  {
+   "key": "64.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-katara",
+   "site": "qa-katara-alley",
+   "box": [
+    0.025,
+    0.541,
+    0.214,
+    0.849
+   ],
+   "split": "test"
+  },
+  {
+   "key": "64.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-katara",
+   "site": "qa-katara-alley",
+   "box": [
+    0.657,
+    0.554,
+    0.744,
+    0.744
+   ],
+   "split": "test"
+  },
+  {
+   "key": "65.0",
+   "label": "sound",
+   "country": "Kuwait",
+   "village": "kw-salmiya",
+   "site": "kw-salmiya-house",
+   "box": [
+    0.181,
+    0.012,
+    0.414,
+    0.221
+   ],
+   "split": "test"
+  },
+  {
+   "key": "65.1",
+   "label": "sound",
+   "country": "Kuwait",
+   "village": "kw-salmiya",
+   "site": "kw-salmiya-house",
+   "box": [
+    0.435,
+    0.025,
+    0.598,
+    0.246
+   ],
+   "split": "test"
+  },
+  {
+   "key": "66.0",
+   "label": "crack",
+   "country": "Oman",
+   "village": "om-ibri",
+   "site": "om-bait-aloud",
+   "box": [
+    0.762,
+    0.289,
+    0.959,
+    0.787
+   ],
+   "split": "test"
+  },
+  {
+   "key": "67.0",
+   "label": "crack",
+   "country": "Qatar",
+   "village": "qa-asmakh",
+   "site": "qa-asmakh-maamoun",
+   "box": [
+    0.856,
+    0.185,
+    0.995,
+    0.59
+   ],
+   "split": "train"
+  },
+  {
+   "key": "68.0",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-wakrah",
+   "site": "qa-wakrah-souq-board",
+   "box": [
+    0.406,
+    0.6,
+    0.805,
+    0.788
+   ],
+   "split": "train"
+  },
+  {
+   "key": "70.0",
+   "label": "crack",
+   "country": "United Arab Emirates",
+   "village": "ae-jazira",
+   "site": "ae-jazira-gv04",
+   "box": [
+    0.043,
+    0.461,
+    0.205,
+    0.996
+   ],
+   "split": "train"
+  },
+  {
+   "key": "70.1",
+   "label": "peel",
+   "country": "United Arab Emirates",
+   "village": "ae-jazira",
+   "site": "ae-jazira-gv04",
+   "box": [
+    0.279,
+    0.467,
+    0.523,
+    0.999
+   ],
+   "split": "train"
+  },
+  {
+   "key": "71.0",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-alkamil",
+   "site": "om-alkamil-porta02",
+   "box": [
+    0.848,
+    0.16,
+    1,
+    0.713
+   ],
+   "split": "train"
+  },
+  {
+   "key": "72.0",
+   "label": "peel",
+   "country": "Saudi Arabia",
+   "village": "sa-jeddah-balad",
+   "site": "sa-jeddah-bajesr",
+   "box": [
+    0.713,
+    0.664,
+    0.999,
+    0.996
+   ],
+   "split": "train"
+  },
+  {
+   "key": "72.1",
+   "label": "peel",
+   "country": "Saudi Arabia",
+   "village": "sa-jeddah-balad",
+   "site": "sa-jeddah-bajesr",
+   "box": [
+    0.005,
+    0.523,
+    0.295,
+    0.812
+   ],
+   "split": "train"
+  },
+  {
+   "key": "74.1",
+   "label": "sound",
+   "country": "Qatar",
+   "village": "qa-traina",
+   "site": "qa-traina-mosque",
+   "box": [
+    0.654,
+    0.603,
+    0.808,
+    0.738
+   ],
+   "split": "test"
+  },
+  {
+   "key": "77.0",
+   "label": "spall",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-dahariz-abandoned",
+   "box": [
+    0.785,
+    0.264,
+    0.869,
+    0.738
+   ],
+   "split": "train"
+  },
+  {
+   "key": "77.1",
+   "label": "peel",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-dahariz-abandoned",
+   "box": [
+    0,
+    0.308,
+    0.13,
+    0.689
+   ],
+   "split": "train"
+  },
+  {
+   "key": "77.2",
+   "label": "peel",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-dahariz-abandoned",
+   "box": [
+    0.9,
+    0.16,
+    1,
+    0.517
+   ],
+   "split": "train"
+  },
+  {
+   "key": "77.3",
+   "label": "peel",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-dahariz-abandoned",
+   "box": [
+    0.275,
+    0.215,
+    0.404,
+    0.394
+   ],
+   "split": "train"
+  },
+  {
+   "key": "78.0",
+   "label": "sound",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-construction-2",
+   "box": [
+    0.704,
+    0.529,
+    0.838,
+    0.8
+   ],
+   "split": "train"
+  },
+  {
+   "key": "80.0",
+   "label": "peel",
+   "country": "Oman",
+   "village": "om-salalah",
+   "site": "om-salalah-dahariz-abandoned",
+   "box": [
+    0.484,
+    0.602,
+    0.738,
+    0.734
+   ],
+   "split": "train"
+  },
+  {
+   "key": "81.0",
+   "label": "crack",
+   "country": "United Arab Emirates",
+   "village": "ae-sharjah-heritage",
+   "site": "ae-sharjah-heritage-4323805737",
+   "box": [
+    0.697,
+    0.455,
+    0.861,
+    0.689
+   ],
+   "split": "test"
+  },
+  {
+   "key": "81.1",
+   "label": "crack",
+   "country": "United Arab Emirates",
+   "village": "ae-sharjah-heritage",
+   "site": "ae-sharjah-heritage-4323805737",
+   "box": [
+    0.004,
+    0.64,
+    0.18,
+    0.947
+   ],
+   "split": "test"
+  },
+  {
+   "key": "82.0",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-sharjah-city",
+   "site": "ae-sharjah-mosque-141516893",
+   "box": [
+    0.66,
+    0.468,
+    0.979,
+    0.861
+   ],
+   "split": "train"
+  },
+  {
+   "key": "82.1",
+   "label": "sound",
+   "country": "United Arab Emirates",
+   "village": "ae-sharjah-city",
+   "site": "ae-sharjah-mosque-141516893",
+   "box": [
+    0.299,
+    0.519,
+    0.576,
+    0.861
+   ],
+   "split": "train"
+  }
+ ],
+ "image_sha256": {
+  "1": "8a78c4a259eedf304a9cc2635dd508bc14a09db7dab00c68d2182c1bb56c31bd",
+  "2": "475c3be9156f625378ac027ea8999414987d5c8c7a241612e0b4de6770ca9665",
+  "3": "4130c581e322a77797dd67f246f990f15c94afdb9cfa709c232713eeaa77765f",
+  "4": "afd6fbaf233a14cb6babbe6d4ef4be023625ebb9c0bbc705644169dd4cb6fafd",
+  "5": "14db70e59d925197a34fc15a6e9b70ec3d5542f2d9104b28140ffc3ea29ae3bc",
+  "6": "fc6fa366c74588043c9a18a1a7e8fc5d11c0a55bc434c1a5104689188f6c85ec",
+  "7": "ab4045e19bdc0e07641de7c07cf6cb5e09eac69ad5cac5dbe8badea7737bb755",
+  "8": "98228f1ee9abbe0baee2508a2ef405eec71e86a7505dc35c40f09057a610d82f",
+  "9": "ec700d87eb650261dba2826e7f09e524fd969aa2b7cbbb4074562f23bb4894c5",
+  "10": "0c58c6375f9b26fe7f91289a4322090316e7a5d3b479a366b273ba9f053cf23b",
+  "11": "b581436fb9c4bde69795d9fe1f8252d9311850d5afcc9adf040a9dea4e0db9fb",
+  "13": "f0bce0dec91b0b4da618b178322400dc5929a442d53c39a4e87f23c2e889af1c",
+  "14": "c0298b87abdb404dd2cd28e06a10340acdf335a36d698d4fe75dd38bfa83a413",
+  "15": "41df0179e4f3b13a60693eb2c702b1ae86ba1cc0335167db43ae31a957f50534",
+  "16": "c3c00b562621820e03b4c9ab39e61683573a17c7c6a465009ea60b568933e5dd",
+  "17": "10aba08dedf94ce6c35ee0410cabc82d20e530ac3642011ccc7fb1d2de5b49e2",
+  "18": "d9328c79a6f3b6e9bb5465fcdd45624490843d4033eab1b8259413bfc6bde969",
+  "19": "cc57144868e69d0ab2bb398df44b614a9d3bf19937673dee9eba1d00f79fe992",
+  "20": "e0dd214ba6c1500710c7b2697b3cb091a51486e515aec1fb8aca661ecd272fb1",
+  "21": "b7a4210d9a83dca1c1e26f1eea4cbd3bef12df69d848f086933fbcc6db84ee90",
+  "22": "4c16757986e9c03b74632322d7d41595ce11f2bd0c1e4f39ced975157af7146f",
+  "23": "06fda280c82351c5e0159efb44ffbe726916abf96524574b30e93cbac39a3a5a",
+  "24": "ca8d0fc2c535c3c56c6fd66ad214676adb3b614acc34ffd7b7246f4758e81a98",
+  "25": "53ec66c33ae7a2b28f498282c381927eb23e1dceab3203ffd9747b61c418a12b",
+  "26": "23137ee4f86ced7ebc8c69fc025233358a73edc10b26a6715c3c58364b9c53f1",
+  "27": "30c8366aa71054123908397df33a79f5aef0fc9ba9a6da2cfe90b2eaa149ce7b",
+  "28": "1ae5a22ae37e9040132eb2c8061fa3640c685c5060f04d199a299319401a6bd2",
+  "29": "84372c91ce5315ce31c206651b6dd10a172605c260b05e361767508fb7743d05",
+  "30": "fd3841d7461d2ab1676c12f230e2d9ba05e9b9842ba3d47265e9fb3aad96b3a1",
+  "32": "5c37649539e60d80773b37ae7d699465d3ec618639d5091fe226ae3c3134d53a",
+  "33": "beea0ba7cc14d1f593c8b7bce89931ac60ba2c257fb04db88500e03322a82fe5",
+  "34": "22a564423b39c2951dd49d63cffb26dc75dd8f1263ae11e11a410bd3927d083e",
+  "35": "a158207c3cdc46cbf76a5b01576c71cee99c1a8fc1f9aedd71125ec0937453d3",
+  "36": "97eba5cd18159b4242503eab59b153e7cd30635df53724cf4e19a26c800d22f6",
+  "37": "4c489a9d4fde41f86371b6838eaaf3b0529ed80bfe51cfbfe6b9b727b3b5e012",
+  "38": "d1c6ce3f88429556eb612239fb38727d289ad4fd59f344078e699164b309c631",
+  "39": "8bb238f16d51dce8cbc193853b3efd53665258540cc3009698b45038fcec7633",
+  "41": "b8d069a3f7cbff1f163794004a612c66327d56f9078ed34a1b3d14fc6a476e07",
+  "42": "90703d9755391fc62aa9a88fed5b700cd928be532e46675c77f08a706bec170d",
+  "43": "594b99a7a391b58b77c5ef062243b90dc6dd6f34ad41027e71d555d700246402",
+  "44": "50d3aceb8419bc1b7b17e3d2f4730ff1982171003d9971e259ad3cb7ce94b10d",
+  "45": "8478e1b4a171ce2462543ea20285fcf1fb7743535eaa497c096be7e78e4887e8",
+  "46": "2f3718489832434caf87a8cdb50da60bef8b82c9b345801cd9a5620e7e8cd41e",
+  "47": "658e213a98f5b646632701c7b50ba2775d74aab46002fa54400a1a7593882ec7",
+  "48": "b9ba32b0f154ba032801b40708252e8b5a53795f76e1ecced2fbeae278a48079",
+  "49": "bb69749ec54a8ed2b6f835c1598bb5dc4df2d5e85a79f10fa57d747a8a511673",
+  "50": "319c47543e4dedb369866eedab9f4b360546a3d6f8719bdcf7ee5a34e9854790",
+  "51": "1e43bbfd40a28d4513ed3992c04160056d5034049c7f90c2ace21688dc555f9d",
+  "52": "92929f2f120e589b6f7f5949e8fffd78c5e9ce8b8f7c10fc188ca95b4f6e275f",
+  "53": "62a7553fc02c9249f4d020e54d124b9321225a272a8f59db111720b5f7f8da32",
+  "54": "9826df3cd37f09e68c2bd7e666c06951a40b71564ea3e7514724737a8bc1e087",
+  "56": "5191910b2ec6e7f7aa7de3eaaccb63e55c2514c52b5d62a4874240a2bf50c336",
+  "57": "7adae4ec871e1d121af3b30080606e02a81d890117694076e2409cbcdd937183",
+  "58": "c3ae8c431f713000b184f5a5c8c44bbb9cabf95fc9e262b3a2847148e727b5b7",
+  "59": "106cf8746062c469da7196f1ab508e253bef21b16be7bce0b37ed81092fb6ff9",
+  "60": "5e462a14cf78ab775a72dad391ce74745d5ff46cf3be08b8e7adf565fc7b9ed0",
+  "61": "0e4d388efa9a841e16e326169a67a7c9f636b144908ae7c39ef7a398525f5130",
+  "62": "e1d09e0f9f94ad5ca255dd7685c649c06996a5f0f82b5f691091e64a8d4230f9",
+  "63": "58189e156118d22d187f3258aad44ee5da85173dc8bd32138be923da5614c5f6",
+  "64": "e54e7fbf2ca34679e5dcb8038cc76ecdaa5cec34775e695363b81b9ddf310dd1",
+  "65": "b45edaf0a08492f07de0630643b0377b56dc9096c5c35c798cb90d19d98de31e",
+  "66": "3aa416f30755059330351ce7b190f92189c18a4be8d33ad179a5f4cc2c135ecb",
+  "67": "1ec3c10513887b18ab243295cbba8813f4172f0116aeb8b8e818811293dc52ae",
+  "68": "c68d532d88b650594ab5e6a5610527a68058b93921671648247aaaf4ae23a216",
+  "69": "4b3694e36c1bd39a10359a2737d5279724b4a55bfe330736408ba478520edbf4",
+  "70": "06929e18d92d2cdb6bd2081c6fc089baafe7306f335279af7c36029ffb14cf34",
+  "71": "71cf1f21533c08f678158801bc0f244aa64bbfd28d92979e77093100ebad6874",
+  "72": "ba9055c719d72700e110599388bea3299b2a561b36426abac78816560b578d0c",
+  "74": "47358dd7d603389c96da9ea64a49bc240035db0fbdfe0d98c7663860fc274774",
+  "75": "7e962564f951cf095329114474814a3230ba074bdf17bffe8cec7eebf199a8b6",
+  "76": "a2a27d281fa5205333992655b3e411c3fe1f3eabfb40c7fb5a6d3b967bc98e99",
+  "77": "4a94023a7ba848e9b7ed53cfd5048a97118ee7e4fb524f9f968432b6f02a9693",
+  "78": "4e6c9d93b4d4115d69c08adc813dba556d2f6c77ca726b1152476f685ea59bdd",
+  "80": "6fa034692ef82f9b0f1b5aeefa2847800cb3fed77bcf0916bb0c76d96b504c4b",
+  "81": "69b19f51f7fc25a0ff540f79769c26ef6d116da751ebfe1cdaad3b69fc257aa8",
+  "82": "8664ae26c1179b41fc342d9042290e1bcec618c03cb6aa0c745987358457e584"
+ }
+}
