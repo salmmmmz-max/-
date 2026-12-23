@@ -77,7 +77,7 @@ Families: `peel`, `crack`, `damp` (stain, mould, salt), `spall`, `sound`. "Sound
 - **Honeycombing: 0 licensed real photos.** 18,749 Gulf photos and 28,493 photos tagged concrete, wall or construction were searched. No candidate was a casting defect. The honeycomb row of the head is therefore not trained and not evaluated.
 - **Gulf peeling paint: 2 agreed regions from 2 places** (1 train, 1 test). That is not a sample.
 - Gulf cracks: 9 regions from 3 places. Gulf spalling: 8 from 4. Gulf damp: 8 from 6.
-- Later runs looked further. The newest count is in `../README.md`: one licensed honeycombing photo, and 34 Gulf peeling regions that have all been read.
+- Later runs looked further. The newest count is in `../README.md`: one licensed honeycombing photo, 34 Gulf peeling regions that have been read, and 31 of the first list that cannot be opened here.
 - The 63 Wikimedia Commons photos of the first split cannot be opened from this machine (`upload.wikimedia.org` is not allowed), so their locked test was not read here either.
 
 ## Run it again

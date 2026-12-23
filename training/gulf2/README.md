@@ -28,7 +28,9 @@ The files above are the first list. Its photos cannot be opened from the trainin
 | needed for a decision about the app | asked for | found |
 | --- | --- | --- |
 | honeycombing, real and licensed | 20 regions from 8 places | **1 photo**, from Melbourne (Flickr 64879117, CC BY-SA 2.0). None from the Gulf |
-| peeling paint from the Gulf that no weight file has answered on | 20 regions from 8 places | **0 left**. 34 were found, and all are read: 9 in runs 1 and 2, 25 in `walls/` |
+| peeling paint from the Gulf that no weight file has answered on | 20 regions from 8 places | **31 regions from 12 villages, but they cannot be opened here.** They are in the first list above. The 34 regions that could be opened are all read: 9 in runs 1 and 2, 25 in `walls/` |
+
+**The unread Gulf peeling.** The first list was marked and locked on 22 December, before any training: Qatar 12 regions, Kuwait 5, Oman 5, Bahrain 3, United Arab Emirates 3, Saudi Arabia 3. Its photos are on `upload.wikimedia.org`, which the training machine may not open, and the owner ruled out wider permissions for this batch. Runs 1 to 4 trained on other photos of Al Jazirah Al Hamra and old Jeddah. Without those two places 25 regions from 10 villages stay, 12 of them in Qatar, and none of their photographers is in the training of any run. That is enough for the rule. Before use, the whole list needs a fresh lock as a test, and a blind second reader, because one reader marked it twice.
 
 Where honeycombing was looked for, all with an open licence:
 
@@ -38,4 +40,4 @@ Where honeycombing was looked for, all with an open licence:
 
 What was found instead: lime blocks, exposed aggregate, shell holes, worn sea walls and broken concrete. None of them is a casting defect, so none was marked as one. The honeycomb row is untouched in every candidate. How often the app misses honeycombing cannot be said. How often it says it wrongly can: on 74 of 1,226 places that both readers gave another name (`run4/`).
 
-The shortest way to close both gaps is an engineer's own photos: `own/`.
+For honeycombing the shortest way is an engineer's own photos: `own/`. For Gulf peeling it is the first list, once its photos can be opened, or `own/`.
