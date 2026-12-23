@@ -250,6 +250,45 @@ def independent_stock(browser,reverse,issue=False):
         fresh.context.close()
     p.context.close()
 
+def prior_counts(browser,previous,reverse):
+    p=reader(browser,previous)
+    pair=snapshots(p,'count')
+    for f in pair:
+        f['book']['materials']['events'][-1]['qty']=-6
+        f['stockGuard']=p.evaluate('b=>DB.backupHeader(b).stockGuard',f['book'])
+    if reverse:pair.reverse()
+    for f in pair:restore(p,f,'بنضيف')
+    old=save(p)
+    assert status(p,'أ',9)==[None,False,21,True]
+    for upgrade in [True,False]:
+        q=upgrade_in_place(p) if upgrade else reader(browser,ROOT)
+        if not upgrade:
+            for _ in range(2):
+                restore(q,old,'بنضيف')
+                reopen(q)
+        assert status(q,'أ',9)==[None,False,None,False]
+        q.evaluate("Supply11.stock(all(),'أ')")
+        q.locator('[name=s11review0]').select_option(value='أ')
+        q.once('dialog',lambda d:d.accept())
+        click(q,'s11identify')
+        q.wait_for_function('book().materials.events.filter(e=>e.countBasis).length===2')
+        reopen(q)
+        assert status(q,'أ',9)==[None,False,21,True]
+        q.evaluate("Supply11.stock(all(),'أ')")
+        click(q,'s11adjust')
+        q.locator('[name=s11qty]').fill('4')
+        q.locator('[name=s11note]').fill('جرد بعد مراجعة الأصلين')
+        submit(q)
+        q.wait_for_function('book().materials.events.length===5')
+        reopen(q)
+        for _ in range(2):
+            restore(q,old,'بنضيف')
+            reopen(q)
+            print('59 held counts',reverse,upgrade,status(q,'أ',9),flush=True)
+            assert status(q,'أ',9)==[4,False,21,True]
+            assert len(save(q)['book']['materials']['events'])==5
+        q.context.close()
+
 def local_counts(browser,base):
     for legacy in [True,False]:
         p=reader(browser,base if legacy else ROOT)
@@ -361,6 +400,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     for reverse in [False,True]:parallel_issues(browser,reverse)
     for reverse in [False,True]:
         for issue in [False,True]:independent_stock(browser,reverse,issue)
+    v59=tree_at(tmp,'aadfe7d483341b5bf39e77a4c4b9aac8178480de')
+    for reverse in [False,True]:prior_counts(browser,v59,reverse)
     base=tree_at(tmp,BASE)
     local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)

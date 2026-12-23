@@ -241,7 +241,9 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
-  const uncertain=state.events.filter(e=>(e.reviewSites?.length>1||e.shelfProof==='review')&&(e.site===siteName||e.reviewSites.includes(siteName)));
+  const oldCount=e=>e.type==='adjust'&&e.reviewSites&&e.countHold&&
+   state.events.find(x=>x.type==='receive'&&x.site===e.site&&x.key===e.key&&!l.held.includes(x.id));
+  const uncertain=state.events.filter(e=>(oldCount(e)||e.reviewSites?.length>1||e.shelfProof==='review')&&(e.site===siteName||e.reviewSites.includes(siteName)));
   const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount||x.siteConflict)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
@@ -249,7 +251,7 @@
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${notice()}${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
    ${uncertain.map((e,i)=>`<section class="alert"><b>مراجعة موقع الحركة</b><p>${e.shelfProof==='review'?'عجز تراكمي في الصرف':E(Materials.types[e.type])+' '+E(format(e.qty))} · ${E(Materials.parseKey(e.key).name)} في ${E(e.site)} دون رابط كافٍ. تبقى المادة معلّقة في كل الاحتمالات حتى تتحقق من الأصلين.</p>
-    ${select('s11review'+i,'الموقع الآخر محل التعارض',Object.fromEntries([['','اترك الرصيد معلّقًا'],...(e.shelfProof==='review'?[[e.site,'نفس المخزن بعد التحقق · '+e.site+' · يلزم جرد']]:[]),...e.reviewSites.map(s=>[s,s])]),'')}
+    ${select('s11review'+i,'الموقع الآخر محل التعارض',Object.fromEntries([['','اترك الرصيد معلّقًا'],...(oldCount(e)||e.shelfProof==='review'?[[e.site,'نفس المخزن بعد التحقق · '+e.site+' · يلزم جرد']]:[]),...e.reviewSites.map(s=>[s,s])]),'')}
     ${btn('s11identify','تأكيد الموقع بعد المراجعة','check','pale full',i)}</section>`).join('')}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
     ${held.map((e,i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small><div class="row wrapline">${e.type==='receive'?btn('s11count','وصلت فعلًا، احسبها','check','pale small',i):''}${btn('s11skip','لا تحسبها','x','quiet small',i)}</div></div>`).join('')}</section>`:''}
@@ -268,11 +270,17 @@
     if(a==='s11back')return open(list,siteName);
     if(a==='s11identify'&&uncertain[v]){
      const e=uncertain[v],other=field('s11review'+v).value;
-     const parallel=e.shelfProof==='review'&&other===e.site;
+     const receipt=other===e.site&&oldCount(e);
+     const parallel=(receipt||e.shelfProof==='review')&&other===e.site;
      if(!parallel&&!e.reviewSites.includes(other))return warn('حدّد الموقع الآخر بعد التحقق من الأصلين.');
-     if(!confirm(parallel?'تحققت من الأصلين أن الصرف كله من المخزن نفسه؟ سيبقى الرصيد معلّقًا لحين الجرد.':'تحقّقت أن التعارض بين «'+e.site+'» و«'+other+'» فقط وأن باقي المخازن مستقلة؟ لن ننقل الصرف أو نغيّر الكميات.'))return;
+     if(!confirm(parallel?'تحققت من الأصلين أن الحركات كلها تخص المخزن نفسه وأن المخازن الأخرى مستقلة؟ سيبقى الرصيد معلّقًا لحين الجرد.':'تحقّقت أن التعارض بين «'+e.site+'» و«'+other+'» فقط وأن باقي المخازن مستقلة؟ لن ننقل الصرف أو نغيّر الكميات.'))return;
      if(saved()!==state&&JSON.stringify(saved())!==JSON.stringify(state))return warn('تغيّر المخزن. افتحه من جديد.');
      const events=state.events.map(x=>{
+      if(receipt){
+       if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
+       const {reviewSites,...rest}=x;
+       return {...rest,countBasis:receipt.id};
+      }
       if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
        const {reviewSites,...rest}=x;
        return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel'};

@@ -541,7 +541,16 @@ const DB=(()=>{
     // separated from its receipt. Reconstruct the old running balance
     // for diagnosis only, never to reapply suspended adjustments.
     const deductions=group.filter(e=>e.type==='adjust'&&e.qty<0||e.type==='return-supplier');
-    if(deductions.length&&Materials.deductionDeficit(group)){
+    // A verified reading can be replayed from the older copy without
+    // losing its decision. Never carry a decision across changed events.
+    const history=deductions.length&&group.map(e=>{
+     const old=prior.get(e.id);
+     if(!old?.countBasis||!e.countHold||e.countBasis)return e;
+     const {countBasis,...record}=old;
+     const receipt=prior.get(countBasis);
+     return equal(e,record)&&receipt&&group.some(x=>x.id===countBasis&&equal(x,receipt))?old:e;
+    });
+    if(history&&Materials.deductionDeficit(history)){
       const candidates=[...sites.get(key)].filter(s=>s!==site);
       const anchor=deductions.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)[0];
       const old=prior.get(anchor.id);

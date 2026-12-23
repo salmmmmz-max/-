@@ -94,7 +94,7 @@ def parallel_delivery(browser,device,reverse):
       const fork=qty=>[base,{...base,id:'c'+qty,type:'adjust',qty:qty-10,note:'جرد',at:2}];
       const events=Materials.mergeEvents(fork(8),fork(12)).events;
       events.push({...base,id:'siteB',site:'ب',qty:21});
-      const file=events=>({format:'daftar-field-1',book:{entries:[item],sites:['أ','ب'],materials:{events,docs:[]}}});
+      const file=events=>{const book={entries:[item],sites:['أ','ب'],materials:{events,docs:[]}};return {...DB.backupHeader(book),book}};
       return [file(Materials.recount(events,{...base,id:'count',qty:12,note:'فعلي',at:180003}).events),
         file([...events,{...base,id:'shipment',qty:2,at:3}])];
     }""")
