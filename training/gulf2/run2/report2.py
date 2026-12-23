@@ -8,11 +8,13 @@ sys.dont_write_bytecode = True
 import lock2 as L, report as R
 R.HERE = L.HERE; R.FOUND = {**R.FOUND, 'author': 'all Gulf photos of one author, no model'}
 SHIPPED = '2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70'       # field10.json in public/vision when run 2 was locked
+CANDIDATE = 'a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82'     # field10-run2.json as pushed in f6ea731, before the test was read. The file may be absent from a merge, the fingerprint may not
 _build, _markdown, _store = R.build, R.markdown, R.store
 
 def frozen(weights):
-    want = {'old': SHIPPED, 'new': L.sha(os.path.join(L.HERE, 'field10-run2.json'))}
-    if {n: w['sha256'] for n, w in weights.items()} != want: raise ValueError('the answers were not made with the shipped weights and the frozen candidate')
+    f = os.path.join(L.HERE, 'field10-run2.json')
+    if os.path.lexists(f) and L.sha(f) != CANDIDATE: raise ValueError('field10-run2.json is not the candidate that was frozen before the test')
+    if {n: w['sha256'] for n, w in weights.items()} != {'old': SHIPPED, 'new': CANDIDATE}: raise ValueError('the answers were not made with the shipped weights and the frozen candidate')
 def build():
     lock = R.lock_file()
     if lock['files'] != L.files() or L.digest({k: lock[k] for k in ('version', 'unit', 'groups', 'regions', 'files')}) != lock['sha256']: raise ValueError('a locked file has changed')
