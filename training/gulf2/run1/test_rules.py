@@ -42,6 +42,11 @@ class Report(unittest.TestCase):
         D = json.loads(json.dumps(report.build())); self.assertEqual(json.load(open(os.path.join(report.HERE, 'test.json'))), D); self.assertEqual(open(os.path.join(report.HERE, 'TEST.md'), encoding='utf-8').read(), report.page(D))
         self.assertEqual((D['class']['sound']['old']['right'], D['class']['sound']['new']['right'], D['gulf']['old']['right'], D['gulf']['new']['right']), (46, 62, 21, 31)); self.assertFalse(D['gate']['candidate passes'])
 
+    def test_timings_are_counted_by_region_and_photos_only_once(self):
+        """QA's case: two regions of one photo are two timings but one photo."""
+        rows, lock, A, W = world(('sound', 'Qatar', 'unsure', 'unsure'), ('peel', 'Qatar', 'peel', 'peel'), ('crack', None, 'crack', 'crack')); rows['r1']['photo'] = 'p0'; lock['groups'] = {'g0': {'photos': ['p0']}, 'g2': {'photos': ['p2']}}
+        A['r2']['new'].update(reason='too small'); D = report.score(rows, lock, A, W); self.assertEqual([(D['time_ms'][n]['regions'], D['time_ms'][n]['photos']) for n in report.RUNS], [(3, 2), (2, 1)]); self.assertIn('| 3 / 2 |', report.markdown(D)); self.assertIn('| 2 / 1 |', report.markdown(D))
+        D = report.build(); self.assertEqual([(D['time_ms'][n]['regions'], D['time_ms'][n]['photos']) for n in report.RUNS], [(284, 283)] * 2)
     def test_time_and_size_limits_are_strict_and_must_be_measured(self):
         """The rule says "less than 5 percent" and "less than 1 percent". The limit itself does not pass, and a missing measure does not pass."""
         def passes(ms, size, change=lambda A, W: None):

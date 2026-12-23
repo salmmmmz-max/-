@@ -1233,12 +1233,14 @@
 "old": {
 "median": 1145.5,
 "p90": 2102,
-"photos": 284
+"regions": 284,
+"photos": 283
 },
 "new": {
 "median": 884.5,
 "p90": 2087,
-"photos": 284
+"regions": 284,
+"photos": 283
 }
 },
 "reduced_or_incomplete": {

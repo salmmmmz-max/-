@@ -5,3 +5,4 @@ Both were read at the same time in Chromium through `Vision.inspect` of the app.
 Percentages appear only for 20 or more regions from 8 or more independent groups.
 
 Corrected after QA's review of f222aec: the first version of this page did not count an abstention on a sound region as right, although `rule.json` does. No answer, label, split or weight changed. The candidate fails before and after the correction.
+Also corrected after QA's review: the time table counted regions and called them photos. It is one timing per region: 284 regions of 283 photos.

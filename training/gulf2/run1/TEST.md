@@ -5,6 +5,7 @@ Both were read at the same time in Chromium through `Vision.inspect` of the app.
 Percentages appear only for 20 or more regions from 8 or more independent groups.
 
 Corrected after QA's review of f222aec: the first version of this page did not count an abstention on a sound region as right, although `rule.json` does. No answer, label, split or weight changed. The candidate fails before and after the correction.
+Also corrected after QA's review: the time table counted regions and called them photos. It is one timing per region: 284 regions of 283 photos.
 
 **Strict, by class**
 
@@ -130,10 +131,10 @@ The app uses CLIP features. Photos that a CLIP search ranked are easier for both
 
 **Time and size**
 
-| | median ms | p90 ms | reduced or incomplete | retake | bytes | SHA-256 |
-| --- | --- | --- | --- | --- | --- | --- |
-| old | 1145.5 | 2102 | 1 | 0 | 320772 | `2faaae2071f7c1d3…` |
-| new | 884.5 | 2087 | 1 | 0 | 320467 | `ffa1b1f3c2c14221…` |
+| | median ms per region | p90 ms per region | timed regions / their photos | reduced or incomplete | retake | bytes | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| old | 1145.5 | 2102 | 284 / 283 | 1 | 0 | 320772 | `2faaae2071f7c1d3…` |
+| new | 884.5 | 2087 | 284 / 283 | 1 | 0 | 320467 | `ffa1b1f3c2c14221…` |
 
 **Gate from rule.json**
 

@@ -65,8 +65,8 @@ def score(rows, lock, answers, weights=None, side='test'):
     D['confusion'] = {n: {f: dict(collections.Counter(tag[n][r] for r in pick(f=f)).most_common()) for f in D['class']} for n in RUNS}
     size = {f: c['regions'] for f, c in D['class'].items()}
     D['constant'] = {t: {'right': sum(size[f] for f in size if right(f, t)), 'false_alarms': size.get('sound', 0) if t in DEFECTS else 0} for t in sorted(DEFECTS) + ['unsure', 'other']}
-    ms = {n: [answers[r][n].get('ms') for r in ids if not answers[r][n].get('reason')] for n in RUNS}; timed = all(v and all(map(measured, v)) for v in ms.values()); ms = {n: sorted(filter(measured, v)) for n, v in ms.items()}
-    D['time_ms'] = {n: {'median': statistics.median(v) if v else None, 'p90': v[int(.9 * len(v))] if v else None, 'photos': len(v)} for n, v in ms.items()}
+    clock = {n: [r for r in ids if not answers[r][n].get('reason')] for n in RUNS}; ms = {n: [answers[r][n].get('ms') for r in v] for n, v in clock.items()}; timed = all(v and all(map(measured, v)) for v in ms.values()); ms = {n: sorted(filter(measured, v)) for n, v in ms.items()}
+    D['time_ms'] = {n: {'median': statistics.median(v) if v else None, 'p90': v[int(.9 * len(v))] if v else None, 'regions': len(v), 'photos': len({rows[r]['photo'] for r in clock[n] if measured(answers[r][n].get('ms'))})} for n, v in ms.items()}       # one timing per region; a photo can hold two
     D['reduced_or_incomplete'] = {n: sum(bool(answers[r][n].get('reduced') or answers[r][n].get('incomplete')) for r in ids) for n in RUNS}; D['retake'] = {n: sum(bool(answers[r][n].get('reason')) for r in ids) for n in RUNS}
     if weights: D['weights'] = weights
     C = D['class']; names = {n: sum(c[n]['wrong'] for c in C.values()) for n in RUNS}; peel = C.get('peel'); snd = C.get('sound'); gs = D['gulf_sound']
@@ -98,8 +98,8 @@ def markdown(D):
     say(f"\n**A constant answer, same strict table, of {D['regions']} regions**\n\n| answer | right | false alarms on sound |\n| --- | --- | --- |")
     for n in RUNS: say(f"| {n} | {sum(c[n]['right'] for c in D['class'].values())} | {D['class']['sound'][n]['wrong'] if 'sound' in D['class'] else 0} |")
     for x, v in sorted(D['constant'].items(), key=lambda t: -t[1]['right'])[:5]: say(f"| always {x} | {v['right']} | {v['false_alarms']} |")
-    say('\n**Time and size**\n\n| | median ms | p90 ms | reduced or incomplete | retake | bytes | SHA-256 |\n| --- | --- | --- | --- | --- | --- | --- |')
-    for n in RUNS: w = (D.get('weights') or {}).get(n) or {'bytes': '', 'sha256': ''}; m = D['time_ms'][n]; say(f"| {n} | {m['median']} | {m['p90']} | {D['reduced_or_incomplete'][n]} | {D['retake'][n]} | {w['bytes']} | `{w['sha256'][:16]}…` |")
+    say('\n**Time and size**\n\n| | median ms per region | p90 ms per region | timed regions / their photos | reduced or incomplete | retake | bytes | SHA-256 |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for n in RUNS: w = (D.get('weights') or {}).get(n) or {'bytes': '', 'sha256': ''}; m = D['time_ms'][n]; say(f"| {n} | {m['median']} | {m['p90']} | {m['regions']} / {m['photos']} | {D['reduced_or_incomplete'][n]} | {D['retake'][n]} | {w['bytes']} | `{w['sha256'][:16]}…` |")
     say('\n**Gate from rule.json**\n'); [say(f"- {'yes' if v else 'NO'}: {k}") for k, v in D['gate'].items()]
     say('- lost ground: ' + (', '.join(f'{k} {a} → {b}' for k, (a, b) in D['losers'].items()) or 'none')); say(f"- wrong names: {D['wrong_names']['old']} → {D['wrong_names']['new']}")
     return '\n'.join(out) + '\n'
