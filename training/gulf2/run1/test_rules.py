@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for report.py and check_split.py. No photo, no model, standard library only.   python3 test_rules.py"""
-import os, sys, unittest
+import json, os, shutil, subprocess, sys, tempfile, unittest
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_split, report
 
@@ -39,9 +39,54 @@ class Report(unittest.TestCase):
             if base[n][0] == 'peel': continue
             f, c, old, _ = base[n]; D = report.score(*world(*base[:n], (f, 'Oman', old, 'honeycomb'), *base[n + 1:])); self.assertFalse(D['gate']['candidate passes'], base[n]); self.assertFalse(D['gate'][KUWAIT], base[n])
     def test_the_published_tables_come_from_the_stored_answers(self):
-        import json
         D = json.loads(json.dumps(report.build())); self.assertEqual(json.load(open(os.path.join(report.HERE, 'test.json'))), D); self.assertEqual(open(os.path.join(report.HERE, 'TEST.md'), encoding='utf-8').read(), report.page(D))
         self.assertEqual((D['class']['sound']['old']['right'], D['class']['sound']['new']['right'], D['gulf']['old']['right'], D['gulf']['new']['right']), (46, 62, 21, 31)); self.assertFalse(D['gate']['candidate passes'])
+
+    def test_time_and_size_limits_are_strict_and_must_be_measured(self):
+        """The rule says "less than 5 percent" and "less than 1 percent". The limit itself does not pass, and a missing measure does not pass."""
+        def passes(ms, size, change=lambda A, W: None):
+            rows, lock, A, W = world(('sound', 'Kuwait', 'unsure', 'unsure'), ('sound', 'Qatar', 'crack', 'unsure'), *PEEL, *STEADY)
+            for a in A.values(): a['new']['ms'] = ms
+            W['new']['bytes'] = size; change(A, W); return report.score(rows, lock, A, W)['gate']['candidate passes']
+        for ms, size, ok in [(100, 1000, True), (104, 1009, True), (104.9, 1009, True), (105, 1000, False), (100, 1010, False), (106, 1000, False), (100, 1011, False), (90, 900, True)]: self.assertIs(passes(ms, size), ok, (ms, size))
+        for name, change in {'no weights': lambda A, W: W.clear(), 'no new weights': lambda A, W: W.pop('new'), 'no old weights': lambda A, W: W.pop('old'), 'no size': lambda A, W: W['new'].pop('bytes'), 'size 0': lambda A, W: W['old'].update(bytes=0),
+                             'one time missing': lambda A, W: A['r3']['new'].pop('ms'), 'old time missing': lambda A, W: A['r3']['old'].pop('ms'), 'no new time': lambda A, W: [a['new'].pop('ms') for a in A.values()]}.items(): self.assertIs(passes(100, 1000, change), False, name)
+        rows, lock, A, _ = world(('sound', 'Kuwait', 'unsure', 'unsure'), ('sound', 'Qatar', 'crack', 'unsure'), *PEEL, *STEADY); D = report.score(rows, lock, A); self.assertFalse(D['gate']['candidate passes']); report.markdown(D)
+
+class Store(unittest.TestCase):
+    """report.py --store in a copy of the folder with made-up answers, through the command line."""
+    CASE = [('sound', 'Kuwait', 'unsure', 'crack'), ('sound', 'Qatar', 'crack', 'unsure'), *PEEL, *STEADY]
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.dir); rows, lock, A, _ = world(*self.CASE); self.ids = sorted(rows)
+        for f in ('report.py', 'rule.json', 'TEST.head.md'): shutil.copy(os.path.join(report.HERE, f), self.dir)
+        self.write('regions.jsonl', rows.values()); open(self.path('split.json'), 'w').write(json.dumps(lock)); self.run = {n: [{'rid': r, **A[r][n]} for r in rows] for n in ('old', 'new')}
+        for n in ('old', 'new'): open(self.path(n + '.json'), 'w').write('x' * 1000)
+    def path(self, name): return os.path.join(self.dir, name)
+    def write(self, name, rows): open(self.path(name), 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
+    def call(self, *a): return subprocess.run([sys.executable, '-B', self.path('report.py'), *a], capture_output=True, text=True)
+    def store(self, old, new, weights=('old.json', 'new.json')):
+        self.write('old.jsonl', old); self.write('new.jsonl', new); return self.call('--store', self.path('old.jsonl'), self.path('new.jsonl'), *map(self.path, weights))
+    def kept(self): return open(self.path('answers.jsonl'), 'rb').read()
+    def refused(self, *a, **k):
+        before, files = self.kept(), sorted(os.listdir(self.dir)); r = self.store(*a, **k); self.assertNotEqual(r.returncode, 0, r.stdout); self.assertEqual(self.kept(), before); self.assertEqual(sorted(os.listdir(self.dir)), files); return r.stderr
+    def test_a_complete_pair_is_stored_and_read_back(self):
+        r = self.store(self.run['old'], self.run['new'][::-1]); self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(len(self.kept().splitlines()), 19); self.assertEqual(self.call().returncode, 0); self.assertEqual(self.call('--check').returncode, 0)
+        self.assertFalse(json.load(open(self.path('test.json')))['gate']['candidate passes'])
+    def test_a_repeated_answer_cannot_turn_a_rejection_into_a_pass(self):
+        """QA's case: a second row for the Kuwait region, "unsure" after "crack". Both orders and both sides are refused, and the old file stays as it was."""
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0); again = {**self.run['new'][0], 'tag': 'unsure'}
+        for old, new in [(self.run['old'], self.run['new'] + [again]), (self.run['old'], [again] + self.run['new']), (self.run['old'] + [again], self.run['new']), (self.run['old'], self.run['new'] + [self.run['new'][0]])]: self.assertIn('r0', self.refused(old, new))
+    def test_a_missing_extra_or_empty_answer_keeps_the_old_file(self):
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0); o, n = self.run['old'], self.run['new']; extra = {'rid': 'r99', 'tag': 'peel', 'ms': 100}
+        for old, new, name in [(o, n[:-1], 'r17'), (o[:-1], n, 'r17'), (o[:-1], n[:-1], 'r17'), (o, n + [extra], 'r99'), (o + [extra], n + [extra], 'r99'), (o, [{**n[0], 'tag': None}] + n[1:], 'r0'), (o, [{'tag': 'peel', 'ms': 1}] + n[1:], 'r0'), ([], [], 'r0')]: self.assertIn(name, self.refused(old, new))
+    def test_missing_weights_keep_the_old_file(self):
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0)
+        for w in [(), ('old.json',), ('old.json', 'none.json')]: self.refused(self.run['old'], self.run['new'], weights=w)
+    def test_a_stored_file_with_a_repeated_or_missing_row_is_not_scored(self):
+        self.assertEqual(self.store(self.run['old'], self.run['new']).returncode, 0); self.assertEqual(self.call().returncode, 0); good = self.kept().decode().splitlines(True); page = open(self.path('test.json')).read()
+        for lines in [good + [good[1]], good[:1] + [good[1].replace('crack', 'unsure')] + good[1:], good[:-1], good[1:], []]:
+            open(self.path('answers.jsonl'), 'w').write(''.join(lines))
+            for a in ([], ['--check']): self.assertNotEqual(self.call(*a).returncode, 0); self.assertEqual(open(self.path('test.json')).read(), page)
 
 class Sources(unittest.TestCase):
     def one(self, family, found): return check_split.sources([{'rid': 'x', 'family': family, 'found': found}])

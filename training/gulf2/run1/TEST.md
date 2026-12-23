@@ -142,7 +142,7 @@ The app uses CLIP features. Photos that a CLIP search ranked are easier for both
 - yes: no country loses
 - yes: false alarms on sound do not rise, total and Gulf
 - yes: wrong names do not rise
-- yes: time within 5 percent, download within 1 percent
+- yes: time rises by less than 5 percent, download by less than 1 percent
 - NO: candidate passes
 - lost ground: crack 23 → 21, damp 23 → 22
 - wrong names: 81 → 67

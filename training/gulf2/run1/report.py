@@ -2,12 +2,13 @@
 """Score the locked test: the shipped weights against the frozen candidate. Follows rule.json. No photo and no model is needed.
   python3 report.py                               read answers.jsonl, write test.json and TEST.md
   python3 report.py --check                       score again in memory and compare with both files
-  python3 report.py --store <old.jsonl> <new.jsonl> [old weights] [new weights]     keep the answers of two runs of app.cjs
+  python3 report.py --store <old.jsonl> <new.jsonl> <old weights> <new weights>     keep the answers of two runs of app.cjs
 Percentages appear only for cells with 20 or more regions from 8 or more groups.
 
 On a sound region every answer without a defect name is right, "unsure" included. That is the locked definition in rule.json.
-How often the app abstained is counted apart, for every class."""
-import collections, hashlib, json, os, statistics, sys
+How often the app abstained is counted apart, for every class.
+Every locked region needs exactly one answer from each side. A repeated, missing or extra one stops the script, and the stored file stays as it was."""
+import collections, hashlib, json, os, statistics, sys, tempfile
 from math import comb
 HERE = os.path.dirname(os.path.abspath(__file__)); RULE = json.load(open(os.path.join(HERE, 'rule.json')))
 HIT = RULE['test']['strict_hit']; ABSTAIN = RULE['test']['abstain']; LEN = {**HIT, 'peel': ['peel', 'spall'], 'spall': ['spall', 'peel']}
@@ -17,11 +18,21 @@ FOUND = {'words': 'by words, no model', 'country': 'Gulf, ranked by a CLIP searc
 
 def right(f, tag, hit=HIT): return tag not in DEFECTS if f == 'sound' else tag in hit[f]
 def wrong(f, tag, hit=HIT): return tag in DEFECTS and not right(f, tag, hit)
+def measured(x): return type(x) in (int, float) and x > 0
+def below(new, old, percent): return measured(new) and measured(old) and 100 * new < (100 + percent) * old       # "less than": the limit itself does not pass, a missing measure does not pass
 def mcnemar(b, c): n = b + c; return 1. if not n else min(1., 2 * sum(comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+
+def locked(lock, side='test'): return sorted(r for r, s in lock['regions'].items() if s == side)
+def table_of(rows, ids, name, runs=()):
+    """rid -> row, with exactly one row for every locked region. Otherwise ValueError."""
+    seen = collections.Counter(r.get('rid') for r in rows); bad = {'repeated': [r for r, n in seen.items() if n > 1], 'missing': set(ids) - set(seen), 'not in the lock': set(seen) - set(ids)}
+    bad['without an answer'] = [r.get('rid') for r in rows if not all(isinstance(x, dict) and isinstance(x.get('tag'), str) and x['tag'] for x in ([r.get(n) for n in runs] if runs else [r]))]
+    if any(bad.values()): raise ValueError(f'{name}: ' + '; '.join(f"{len(v)} {k} ({', '.join(sorted(map(str, v))[:5])})" for k, v in bad.items() if v))
+    return {r['rid']: r for r in rows}
 
 def score(rows, lock, answers, weights=None, side='test'):
     """rows: rid -> region, lock: split.json, answers: rid -> {'old': {...}, 'new': {...}}. Returns every table and the gate."""
-    group = {p: g for g, v in lock['groups'].items() for p in v['photos']}; ids = sorted(r for r, s in lock['regions'].items() if s == side)
+    group = {p: g for g, v in lock['groups'].items() for p in v['photos']}; ids = locked(lock, side); weights = weights or {}
     assert set(answers) == set(ids), ('answers and lock differ', len(answers), len(ids))
     fam = {r: rows[r]['family'] for r in ids}; land = {r: rows[r]['country'] or 'world' for r in ids}; tag = {n: {r: answers[r][n]['tag'] for r in ids} for n in RUNS}
     def cell(sel, hit=HIT):
@@ -44,8 +55,8 @@ def score(rows, lock, answers, weights=None, side='test'):
     D['confusion'] = {n: {f: dict(collections.Counter(tag[n][r] for r in pick(f=f)).most_common()) for f in D['class']} for n in RUNS}
     size = {f: c['regions'] for f, c in D['class'].items()}
     D['constant'] = {t: {'right': sum(size[f] for f in size if right(f, t)), 'false_alarms': size.get('sound', 0) if t in DEFECTS else 0} for t in sorted(DEFECTS) + ['unsure', 'other']}
-    ms = {n: sorted(answers[r][n]['ms'] for r in ids if not answers[r][n].get('reason')) for n in RUNS}
-    D['time_ms'] = {n: {'median': statistics.median(v), 'p90': v[int(.9 * len(v))], 'photos': len(v)} for n, v in ms.items()}
+    ms = {n: [answers[r][n].get('ms') for r in ids if not answers[r][n].get('reason')] for n in RUNS}; timed = all(v and all(map(measured, v)) for v in ms.values()); ms = {n: sorted(filter(measured, v)) for n, v in ms.items()}
+    D['time_ms'] = {n: {'median': statistics.median(v) if v else None, 'p90': v[int(.9 * len(v))] if v else None, 'photos': len(v)} for n, v in ms.items()}
     D['reduced_or_incomplete'] = {n: sum(bool(answers[r][n].get('reduced') or answers[r][n].get('incomplete')) for r in ids) for n in RUNS}; D['retake'] = {n: sum(bool(answers[r][n].get('reason')) for r in ids) for n in RUNS}
     if weights: D['weights'] = weights
     C = D['class']; names = {n: sum(c[n]['wrong'] for c in C.values()) for n in RUNS}; peel = C.get('peel'); snd = C.get('sound'); gs = D['gulf_sound']
@@ -54,7 +65,7 @@ def score(rows, lock, answers, weights=None, side='test'):
          'no country loses': all(c['new']['right'] >= c['old']['right'] for c in D['country'].values()),
          'false alarms on sound do not rise, total and Gulf': bool(snd) and snd['new']['wrong'] <= snd['old']['wrong'] and gs['new']['wrong'] <= gs['old']['wrong'],
          'wrong names do not rise': names['new'] <= names['old'],
-         'time within 5 percent, download within 1 percent': D['time_ms']['new']['median'] <= 1.05 * D['time_ms']['old']['median'] and (not weights or weights['new']['bytes'] <= 1.01 * weights['old']['bytes'])}
+         'time rises by less than 5 percent, download by less than 1 percent': timed and below(*(D['time_ms'][n]['median'] for n in ('new', 'old')), 5) and below(*((weights.get(n) or {}).get('bytes') for n in ('new', 'old')), 1)}
     D['gate'] = {**{k: bool(v) for k, v in G.items()}, 'candidate passes': bool(all(G.values()))}; D['wrong_names'] = names
     D['losers'] = {f: [c['old']['right'], c['new']['right']] for f, c in {**C, **D['country']}.items() if c['new']['right'] < c['old']['right']}
     return D
@@ -84,19 +95,35 @@ def markdown(D):
     return '\n'.join(out) + '\n'
 
 def load(name): return [json.loads(l) for l in open(os.path.join(HERE, name), encoding='utf-8')]
+def lock_file(): return json.load(open(os.path.join(HERE, 'split.json')))
+def read_answers(path, lock):
+    head, *A = [json.loads(l) for l in open(path, encoding='utf-8')] or [{}]
+    if 'weights' not in head: raise ValueError(f'{path}: the first line does not name the weights')
+    return head, table_of(A, locked(lock), path, RUNS)
 def build():
-    head, *A = load('answers.jsonl'); return score({r['rid']: r for r in load('regions.jsonl')}, json.load(open(os.path.join(HERE, 'split.json'))), {a['rid']: a for a in A}, head['weights'])
+    lock = lock_file(); head, A = read_answers(os.path.join(HERE, 'answers.jsonl'), lock); return score({r['rid']: r for r in load('regions.jsonl')}, lock, A, head['weights'])
 def page(D): return open(os.path.join(HERE, 'TEST.head.md'), encoding='utf-8').read() + markdown(D)
+def store(answers, weights):
+    """Checks both runs against the lock, writes a temporary file, reads it back, and only then replaces answers.jsonl."""
+    if len(answers) != 2 or len(weights) != 2: raise ValueError('--store needs two answer files and two weight files')
+    lock = lock_file(); sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest(); keep = ('tag', 'rule', 'ms', 'reduced', 'incomplete', 'reason')
+    run = {n: table_of([json.loads(l) for l in open(f, encoding='utf-8')], locked(lock), f) for n, f in zip(RUNS, answers)}
+    head = {'full_answers_sha256': {n: sha(f) for n, f in zip(RUNS, answers)}, 'weights': {n: {'file': os.path.basename(f), 'bytes': os.path.getsize(f), 'sha256': sha(f)} for n, f in zip(RUNS, weights)}}
+    rows = [{'rid': r, **{n: {k: run[n][r][k] for k in keep if run[n][r].get(k)} for n in RUNS}} for r in locked(lock)]; d, tmp = tempfile.mkstemp(dir=HERE, prefix='.answers-')
+    try:
+        with os.fdopen(d, 'w', encoding='utf-8') as f: f.writelines(json.dumps(x, ensure_ascii=False) + '\n' for x in [head, *rows]); f.flush(); os.fsync(f.fileno())
+        if read_answers(tmp, lock) != (head, {r['rid']: r for r in rows}): raise ValueError('the written file differs from the answers')
+        os.chmod(tmp, 0o644); os.replace(tmp, os.path.join(HERE, 'answers.jsonl'))
+    finally:
+        if os.path.exists(tmp): os.unlink(tmp)
+
+def main(a):
+    if a[:1] == ['--store']: return store(a[1:3], a[3:])
+    D = build(); P = os.path.join(HERE, 'test.json'); M = os.path.join(HERE, 'TEST.md')
+    if '--check' in a:
+        same = json.load(open(P)) == json.loads(json.dumps(D)) and open(M, encoding='utf-8').read() == page(D); print('test.json and TEST.md', 'match' if same else 'DIFFER from', 'the stored answers'); return 0 if same else 1
+    json.dump(D, open(P, 'w'), indent=0, ensure_ascii=False); open(M, 'w', encoding='utf-8').write(page(D)); print(markdown(D))
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['--store']:
-        run = {n: {x['rid']: x for x in map(json.loads, open(f))} for n, f in zip(RUNS, sys.argv[2:4])}; keep = ('tag', 'rule', 'ms', 'reduced', 'incomplete', 'reason')
-        head = {'full_answers_sha256': {n: hashlib.sha256(open(f, 'rb').read()).hexdigest() for n, f in zip(RUNS, sys.argv[2:4])},
-                'weights': {n: {'file': os.path.basename(f), 'bytes': os.path.getsize(f), 'sha256': hashlib.sha256(open(f, 'rb').read()).hexdigest()} for n, f in zip(RUNS, sys.argv[4:6])}}
-        with open(os.path.join(HERE, 'answers.jsonl'), 'w') as f:
-            for x in [head] + [{'rid': r, **{n: {k: run[n][r][k] for k in keep if run[n][r].get(k)} for n in RUNS}} for r in sorted(run['old'])]: f.write(json.dumps(x, ensure_ascii=False) + '\n')
-        sys.exit()
-    D = build(); P = os.path.join(HERE, 'test.json'); M = os.path.join(HERE, 'TEST.md')
-    if '--check' in sys.argv:
-        same = json.load(open(P)) == json.loads(json.dumps(D)) and open(M, encoding='utf-8').read() == page(D); print('test.json and TEST.md', 'match' if same else 'DIFFER from', 'the stored answers'); sys.exit(0 if same else 1)
-    json.dump(D, open(P, 'w'), indent=0, ensure_ascii=False); open(M, 'w', encoding='utf-8').write(page(D)); print(markdown(D))
+    try: sys.exit(main(sys.argv[1:]))
+    except (ValueError, OSError) as e: sys.exit(f'stopped: {e}')

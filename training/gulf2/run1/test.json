@@ -1267,7 +1267,7 @@
 "no country loses": true,
 "false alarms on sound do not rise, total and Gulf": true,
 "wrong names do not rise": true,
-"time within 5 percent, download within 1 percent": true,
+"time rises by less than 5 percent, download by less than 1 percent": true,
 "candidate passes": false
 },
 "wrong_names": {
