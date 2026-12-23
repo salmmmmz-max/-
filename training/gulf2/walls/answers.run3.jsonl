@@ -1,0 +1,161 @@
+{"full_answers_sha256": {"old": "342829209bd8dc5d95d5a3c211794c9f1dfebed22b3b8dc44c96fe044dd3aa37", "new": "67d06f03077519ee37ff24651ebfd4cbdd1970fe1bf015e5e1b59377fea56bac"}, "weights": {"old": {"file": "field10.json", "bytes": 320772, "sha256": "2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70"}, "new": {"file": "field10-run3.json", "bytes": 320427, "sha256": "06846d6068975f8ebb485879834ccae3ae83d7d36883973b16e4b40e069399f7"}}}
+{"rid": "inat-103057390", "old": {"tag": "unsure", "ms": 8387}, "new": {"tag": "unsure", "ms": 8319}}
+{"rid": "inat-104259612", "old": {"tag": "peel", "rule": "d9-vote", "ms": 14325}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 13860}}
+{"rid": "inat-105480138", "old": {"tag": "burn", "ms": 10366}, "new": {"tag": "burn", "ms": 11700}}
+{"rid": "inat-105480852", "old": {"tag": "efflorescence", "rule": "decided", "ms": 8753}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 9397}}
+{"rid": "inat-112109285", "old": {"tag": "honeycomb", "rule": "decided", "ms": 5548}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3853}}
+{"rid": "inat-11418643", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 6651}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 5674}}
+{"rid": "inat-116494177", "old": {"tag": "corrosion", "rule": "decided", "ms": 5918}, "new": {"tag": "corrosion", "rule": "decided", "ms": 4936}}
+{"rid": "inat-130515813", "old": {"tag": "corrosion", "ms": 1480}, "new": {"tag": "corrosion", "ms": 1726}}
+{"rid": "inat-13588352", "old": {"tag": "burn", "ms": 3429}, "new": {"tag": "burn", "ms": 2989}}
+{"rid": "inat-147346314", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1402}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1727}}
+{"rid": "inat-14802774", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1409}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1311}}
+{"rid": "inat-159509170", "old": {"tag": "peel", "rule": "decided", "ms": 3810}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1254}}
+{"rid": "inat-163571491", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 1566}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 1738}}
+{"rid": "inat-163620313", "old": {"tag": "burn", "ms": 2364}, "new": {"tag": "burn", "ms": 2593}}
+{"rid": "inat-163734059", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1457}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1819}}
+{"rid": "inat-163833506", "old": {"tag": "burn", "ms": 2937}, "new": {"tag": "burn", "ms": 2606}}
+{"rid": "inat-164419417", "old": {"tag": "peel", "ms": 1298}, "new": {"tag": "peel", "ms": 1411}}
+{"rid": "inat-164911397", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3947}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 4480}}
+{"rid": "inat-171981417", "old": {"tag": "corrosion", "rule": "decided", "ms": 2617}, "new": {"tag": "crack", "rule": "d10-field", "ms": 2569}}
+{"rid": "inat-173766317", "old": {"tag": "peel", "rule": "decided", "ms": 2661}, "new": {"tag": "peel", "rule": "decided", "ms": 2335}}
+{"rid": "inat-185338125", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 1421}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1960}}
+{"rid": "inat-202917711", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2756}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2799}}
+{"rid": "inat-203878737", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 4255}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1432}}
+{"rid": "inat-204944425", "old": {"tag": "crack", "rule": "decided", "ms": 2496}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1135}}
+{"rid": "inat-205102742", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 2197}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 3562}}
+{"rid": "inat-205103095", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1224}, "new": {"tag": "brokenTile", "rule": "decided", "ms": 1271}}
+{"rid": "inat-205234168", "old": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1052}, "new": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1292}}
+{"rid": "inat-205234713", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3928}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3684}}
+{"rid": "inat-222953563", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3980}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 4146}}
+{"rid": "inat-23245518", "old": {"tag": "unsure", "ms": 1262}, "new": {"tag": "unsure", "ms": 1193}}
+{"rid": "inat-242635350", "old": {"tag": "burn", "ms": 3594}, "new": {"tag": "burn", "ms": 2703}}
+{"rid": "inat-243618170", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3883}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1796}}
+{"rid": "inat-244277496", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1541}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1788}}
+{"rid": "inat-244410882", "old": {"tag": "burn", "ms": 4064}, "new": {"tag": "burn", "ms": 3222}}
+{"rid": "inat-244410919", "old": {"tag": "unsure", "rule": "hold", "ms": 6301}, "new": {"tag": "unsure", "rule": "hold", "ms": 1759}}
+{"rid": "inat-244410980", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 1265}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1158}}
+{"rid": "inat-244411066", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 1160}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1470}}
+{"rid": "inat-245986883", "old": {"tag": "peel", "rule": "decided", "ms": 4522}, "new": {"tag": "crack", "rule": "d10-field", "ms": 3492}}
+{"rid": "inat-2537494", "old": {"tag": "burn", "ms": 2725}, "new": {"tag": "burn", "ms": 2750}}
+{"rid": "inat-258934361", "old": {"tag": "honeycomb", "rule": "decided", "ms": 5150}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3663}}
+{"rid": "inat-258968846", "old": {"tag": "unsure", "ms": 1949}, "new": {"tag": "unsure", "ms": 1240}}
+{"rid": "inat-258969141", "old": {"tag": "corrosion", "rule": "decided", "ms": 4144}, "new": {"tag": "corrosion", "rule": "decided", "ms": 4374}}
+{"rid": "inat-259393237", "old": {"tag": "unsure", "ms": 1323}, "new": {"tag": "unsure", "ms": 2065}}
+{"rid": "inat-259550265", "old": {"tag": "peel", "rule": "d10-field", "ms": 2960}, "new": {"tag": "peel", "rule": "d10-field", "ms": 2673}}
+{"rid": "inat-260838656", "old": {"tag": "peel", "ms": 1236}, "new": {"tag": "peel", "ms": 2035}}
+{"rid": "inat-260842730", "old": {"tag": "peel", "rule": "d10-field", "ms": 3230}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3809}}
+{"rid": "inat-261984184", "old": {"tag": "unsure", "ms": 1575}, "new": {"tag": "unsure", "ms": 1531}}
+{"rid": "inat-263852536", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1123}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1559}}
+{"rid": "inat-288438808", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 1977}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1729}}
+{"rid": "inat-289184258", "old": {"tag": "burn", "ms": 3969}, "new": {"tag": "burn", "ms": 2378}}
+{"rid": "inat-290198168", "old": {"tag": "mold", "rule": "decided", "ms": 5294}, "new": {"tag": "mold", "rule": "decided", "ms": 1512}}
+{"rid": "inat-29138352", "old": {"tag": "burn", "ms": 3491}, "new": {"tag": "burn", "ms": 2731}}
+{"rid": "inat-292276706", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1175}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1028}}
+{"rid": "inat-303108760", "old": {"tag": "honeycomb", "rule": "decided", "ms": 4258}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 4752}}
+{"rid": "inat-303466256", "old": {"tag": "unsure", "rule": "d9-hold", "ms": 1247}, "new": {"tag": "unsure", "rule": "d9-hold", "ms": 1547}}
+{"rid": "inat-315542874", "old": {"tag": "burn", "ms": 3684}, "new": {"tag": "burn", "ms": 3786}}
+{"rid": "inat-317303580", "old": {"tag": "corrosion", "rule": "decided", "ms": 1845}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1543}}
+{"rid": "inat-319156019", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 5349}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 4249}}
+{"rid": "inat-322693605", "old": {"tag": "peel", "rule": "decided", "ms": 4261}, "new": {"tag": "peel", "rule": "decided", "ms": 5241}}
+{"rid": "inat-322729339", "old": {"tag": "unsure", "rule": "hold", "ms": 5540}, "new": {"tag": "unsure", "rule": "hold", "ms": 1454}}
+{"rid": "inat-323904005", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3880}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 4155}}
+{"rid": "inat-324415564", "old": {"tag": "peel", "rule": "decided", "ms": 3543}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1258}}
+{"rid": "inat-326119032", "old": {"tag": "crack", "rule": "decided", "ms": 3690}, "new": {"tag": "crack", "rule": "decided", "ms": 5107}}
+{"rid": "inat-327698165", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1958}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1243}}
+{"rid": "inat-333798838", "old": {"tag": "unsure", "ms": 3421}, "new": {"tag": "unsure", "ms": 2397}}
+{"rid": "inat-337614577", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 1966}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 1160}}
+{"rid": "inat-347812792", "old": {"tag": "peel", "rule": "decided", "ms": 3964}, "new": {"tag": "crack", "rule": "d10-field", "ms": 4139}}
+{"rid": "inat-348952965", "old": {"tag": "burn", "ms": 4133}, "new": {"tag": "burn", "ms": 3143}}
+{"rid": "inat-356896650", "old": {"tag": "unsure", "ms": 1235}, "new": {"tag": "unsure", "ms": 1217}}
+{"rid": "inat-361669992", "old": {"tag": "burn", "ms": 2952}, "new": {"tag": "burn", "ms": 4095}}
+{"rid": "inat-362244733", "old": {"tag": "corrosion", "rule": "decided", "ms": 4242}, "new": {"tag": "corrosion", "rule": "decided", "ms": 3781}}
+{"rid": "inat-364011846", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3808}, "new": {"tag": "crack", "rule": "d10-field", "ms": 5358}}
+{"rid": "inat-369690048", "old": {"tag": "corrosion", "rule": "decided", "ms": 1499}, "new": {"tag": "corrosion", "rule": "decided", "ms": 1886}}
+{"rid": "inat-371538536", "old": {"tag": "peel", "rule": "d10-field", "ms": 3557}, "new": {"tag": "crack", "rule": "d10-field", "ms": 5447}}
+{"rid": "inat-375157886", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3586}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 4439}}
+{"rid": "inat-379240426", "old": {"tag": "honeycomb", "rule": "decided", "ms": 4475}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3334}}
+{"rid": "inat-380008332", "old": {"tag": "glass", "ms": 2573}, "new": {"tag": "glass", "ms": 2627}}
+{"rid": "inat-380497868", "old": {"tag": "unsure", "rule": "d8-hold", "ms": 1208}, "new": {"tag": "unsure", "rule": "d8-hold", "ms": 1425}}
+{"rid": "inat-381695948", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3528}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3490}}
+{"rid": "inat-390825949", "old": {"tag": "pond", "rule": "d8-fusion", "ms": 1044}, "new": {"tag": "pond", "rule": "d8-fusion", "ms": 1598}}
+{"rid": "inat-402763682", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 3800}, "new": {"tag": "crack", "rule": "d10-field", "ms": 4430}}
+{"rid": "inat-412925423", "old": {"tag": "crack", "rule": "decided", "ms": 5115}, "new": {"tag": "crack", "rule": "decided", "ms": 3415}}
+{"rid": "inat-413129085", "old": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1718}, "new": {"tag": "brokenTile", "rule": "d8-fusion", "ms": 1642}}
+{"rid": "inat-413129196", "old": {"tag": "stain", "rule": "d8-fusion", "ms": 3876}, "new": {"tag": "stain", "rule": "d8-fusion", "ms": 3838}}
+{"rid": "inat-418876961", "old": {"tag": "burn", "ms": 2445}, "new": {"tag": "burn", "ms": 3766}}
+{"rid": "inat-425462174", "old": {"tag": "efflorescence", "rule": "decided", "ms": 4041}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 4002}}
+{"rid": "inat-426605983", "old": {"tag": "spall", "rule": "decided", "ms": 1732}, "new": {"tag": "spall", "rule": "decided", "ms": 1230}}
+{"rid": "inat-436644460", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3341}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3796}}
+{"rid": "inat-449299596", "old": {"tag": "burn", "ms": 3104}, "new": {"tag": "burn", "ms": 3990}}
+{"rid": "inat-450063777", "old": {"tag": "unsure", "ms": 1411}, "new": {"tag": "unsure", "ms": 1403}}
+{"rid": "inat-453446778", "old": {"tag": "corrosion", "ms": 1135}, "new": {"tag": "corrosion", "ms": 1978}}
+{"rid": "inat-454872101", "old": {"tag": "burn", "ms": 2835}, "new": {"tag": "burn", "ms": 2410}}
+{"rid": "inat-455222212", "old": {"tag": "burn", "ms": 2789}, "new": {"tag": "burn", "ms": 4467}}
+{"rid": "inat-457096995", "old": {"tag": "unsure", "rule": "hold", "ms": 2810}, "new": {"tag": "unsure", "rule": "hold", "ms": 3778}}
+{"rid": "inat-468578947", "old": {"tag": "unsure", "rule": "hold", "ms": 2819}, "new": {"tag": "unsure", "rule": "hold", "ms": 3929}}
+{"rid": "inat-468721762", "old": {"tag": "unsure", "ms": 1139}, "new": {"tag": "unsure", "ms": 1460}}
+{"rid": "inat-468790987", "old": {"tag": "peel", "rule": "decided", "ms": 3669}, "new": {"tag": "peel", "rule": "decided", "ms": 3302}}
+{"rid": "inat-468965104", "old": {"tag": "asphalt", "ms": 1116}, "new": {"tag": "asphalt", "ms": 1400}}
+{"rid": "inat-468966102", "old": {"tag": "unsure", "ms": 1239}, "new": {"tag": "unsure", "ms": 1194}}
+{"rid": "inat-469483804", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3491}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3630}}
+{"rid": "inat-47245054", "old": {"tag": "unsure", "ms": 3228}, "new": {"tag": "crack", "rule": "d10-field", "ms": 3455}}
+{"rid": "inat-472765846", "old": {"tag": "efflorescence", "rule": "decided", "ms": 2080}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 2816}}
+{"rid": "inat-474805387", "old": {"tag": "unsure", "ms": 1126}, "new": {"tag": "unsure", "ms": 1013}}
+{"rid": "inat-474805589", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1366}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1262}}
+{"rid": "inat-5005455", "old": {"tag": "unsure", "rule": "hold", "ms": 1182}, "new": {"tag": "unsure", "rule": "hold", "ms": 1186}}
+{"rid": "inat-503760107", "old": {"tag": "honeycomb", "rule": "decided", "ms": 2611}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 2055}}
+{"rid": "inat-511981554", "old": {"tag": "spall", "rule": "decided", "ms": 1144}, "new": {"tag": "spall", "rule": "decided", "ms": 1131}}
+{"rid": "inat-556875525", "old": {"tag": "glass", "ms": 3433}, "new": {"tag": "glass", "ms": 2464}}
+{"rid": "inat-557462371", "old": {"tag": "glass", "ms": 2423}, "new": {"tag": "glass", "ms": 2911}}
+{"rid": "inat-560992113", "old": {"tag": "pond", "rule": "area-held", "ms": 1215}, "new": {"tag": "pond", "rule": "area-held", "ms": 1183}}
+{"rid": "inat-560992811", "old": {"tag": "honeycomb", "rule": "decided", "ms": 3763}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3448}}
+{"rid": "inat-581316046", "old": {"tag": "peel", "rule": "d91-surface", "ms": 4510}, "new": {"tag": "crack", "rule": "d10-field", "ms": 3176}}
+{"rid": "inat-581316047", "old": {"tag": "unsure", "rule": "hold", "ms": 2589}, "new": {"tag": "unsure", "rule": "hold", "ms": 2107}}
+{"rid": "inat-581316094", "old": {"tag": "unsure", "rule": "d12-doubt", "ms": 3185}, "new": {"tag": "stain", "rule": "decided", "ms": 3223}}
+{"rid": "inat-581330827", "old": {"tag": "burn", "ms": 2740}, "new": {"tag": "burn", "ms": 2833}}
+{"rid": "inat-581330870", "old": {"tag": "crack", "rule": "decided", "ms": 4372}, "new": {"tag": "crack", "rule": "decided", "ms": 4445}}
+{"rid": "inat-581343126", "old": {"tag": "honeycomb", "rule": "decided", "ms": 5293}, "new": {"tag": "honeycomb", "rule": "decided", "ms": 3391}}
+{"rid": "inat-584985940", "old": {"tag": "burn", "ms": 2457}, "new": {"tag": "burn", "ms": 3441}}
+{"rid": "inat-586426763", "old": {"tag": "burn", "ms": 4351}, "new": {"tag": "burn", "ms": 4104}}
+{"rid": "inat-589034741", "old": {"tag": "burn", "ms": 3039}, "new": {"tag": "burn", "ms": 3089}}
+{"rid": "inat-590781503", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 4113}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 4778}}
+{"rid": "inat-593428621", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3901}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 3484}}
+{"rid": "inat-594115620", "old": {"tag": "efflorescence", "rule": "decided", "ms": 3335}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 1816}}
+{"rid": "inat-596847170", "old": {"tag": "unsure", "ms": 1475}, "new": {"tag": "unsure", "ms": 1820}}
+{"rid": "inat-597233312", "old": {"tag": "corrosion", "rule": "d8-fusion", "ms": 3654}, "new": {"tag": "corrosion", "rule": "d8-fusion", "ms": 3046}}
+{"rid": "inat-597625113", "old": {"tag": "unsure", "rule": "hold", "ms": 4582}, "new": {"tag": "unsure", "rule": "hold", "ms": 3740}}
+{"rid": "inat-597639209", "old": {"tag": "unsure", "ms": 961}, "new": {"tag": "unsure", "ms": 1330}}
+{"rid": "inat-598828601", "old": {"tag": "brokenTile", "rule": "decided", "ms": 1606}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1378}}
+{"rid": "inat-59975922", "old": {"tag": "burn", "ms": 3757}, "new": {"tag": "burn", "ms": 3158}}
+{"rid": "inat-59976620", "old": {"tag": "peel", "rule": "d9-vote", "ms": 3780}, "new": {"tag": "peel", "rule": "d9-vote", "ms": 3464}}
+{"rid": "inat-60010723", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 3893}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 2616}}
+{"rid": "inat-60067625", "old": {"tag": "unsure", "ms": 1747, "incomplete": true}, "new": {"tag": "unsure", "ms": 1472, "incomplete": true}}
+{"rid": "inat-604738295", "old": {"tag": "unsure", "ms": 1112}, "new": {"tag": "unsure", "ms": 1432}}
+{"rid": "inat-610804394", "old": {"tag": "spall", "rule": "decided", "ms": 1470}, "new": {"tag": "spall", "rule": "decided", "ms": 1399}}
+{"rid": "inat-611897430", "old": {"tag": "corrosion", "rule": "d8-fusion", "ms": 5405}, "new": {"tag": "corrosion", "rule": "d8-fusion", "ms": 3615}}
+{"rid": "inat-613647207", "old": {"tag": "burn", "ms": 2903}, "new": {"tag": "burn", "ms": 3962}}
+{"rid": "inat-618995738", "old": {"tag": "burn", "ms": 2318}, "new": {"tag": "burn", "ms": 2483}}
+{"rid": "inat-619203990", "old": {"tag": "burn", "ms": 3117}, "new": {"tag": "burn", "ms": 2383}}
+{"rid": "inat-624294651", "old": {"tag": "efflorescence", "ms": 1638}, "new": {"tag": "efflorescence", "ms": 1005}}
+{"rid": "inat-652872706", "old": {"tag": "efflorescence", "rule": "decided", "ms": 5577}, "new": {"tag": "efflorescence", "rule": "decided", "ms": 3897}}
+{"rid": "inat-655327610", "old": {"tag": "burn", "ms": 3079}, "new": {"tag": "burn", "ms": 2505}}
+{"rid": "inat-662519131", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 5646}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 5514}}
+{"rid": "inat-668754671", "old": {"tag": "burn", "ms": 4064}, "new": {"tag": "burn", "ms": 2411}}
+{"rid": "inat-670278895", "old": {"tag": "peel", "rule": "d10-field", "ms": 4016}, "new": {"tag": "corrosion", "rule": "decided", "ms": 2359}}
+{"rid": "inat-670378301", "old": {"tag": "unsure", "ms": 1340}, "new": {"tag": "unsure", "ms": 1433}}
+{"rid": "inat-671528985", "old": {"tag": "burn", "ms": 3845}, "new": {"tag": "burn", "ms": 4002}}
+{"rid": "inat-672046061", "old": {"tag": "unsure", "rule": "hold", "ms": 4203}, "new": {"tag": "unsure", "rule": "hold", "ms": 1204}}
+{"rid": "inat-672678417", "old": {"tag": "peel", "rule": "d8-fusion", "ms": 3524}, "new": {"tag": "peel", "rule": "d8-fusion", "ms": 4240}}
+{"rid": "inat-672681417", "old": {"tag": "crack", "rule": "decided", "ms": 3665}, "new": {"tag": "crack", "rule": "decided", "ms": 5523}}
+{"rid": "inat-673197095", "old": {"tag": "corrosion", "rule": "decided", "ms": 2434}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 4554}}
+{"rid": "inat-673941509", "old": {"tag": "crack", "rule": "decided", "ms": 2018}, "new": {"tag": "crack", "rule": "decided", "ms": 5170}}
+{"rid": "inat-673942448", "old": {"tag": "unsure", "ms": 832}, "new": {"tag": "unsure", "ms": 1250}}
+{"rid": "inat-70797243", "old": {"tag": "brokenTile", "rule": "decided", "ms": 562}, "new": {"tag": "unsure", "rule": "d12-doubt", "ms": 1372}}
+{"rid": "inat-730247649", "old": {"tag": "unsure", "rule": "d10-hold", "ms": 1824}, "new": {"tag": "unsure", "rule": "d10-hold", "ms": 5339}}
+{"rid": "inat-77832690", "old": {"tag": "honeycomb", "rule": "d9-vote", "ms": 1220}, "new": {"tag": "honeycomb", "rule": "d9-vote", "ms": 2782}}
+{"rid": "inat-88512076", "old": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 783}, "new": {"tag": "honeycomb", "rule": "d8-fusion", "ms": 1838}}
+{"rid": "inat-91946148", "old": {"tag": "honeycomb", "rule": "d9-vote", "ms": 1705}, "new": {"tag": "honeycomb", "rule": "d9-vote", "ms": 4058}}
+{"rid": "inat-93228174", "old": {"tag": "burn", "ms": 1263}, "new": {"tag": "burn", "ms": 2637}}
+{"rid": "inat-93229286", "old": {"tag": "unsure", "ms": 657}, "new": {"tag": "unsure", "ms": 1983}}
+{"rid": "inat-96194622", "old": {"tag": "unsure", "ms": 749}, "new": {"tag": "unsure", "ms": 896}}

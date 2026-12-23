@@ -20,12 +20,17 @@ def build():
         out[c] = R.score(rows, lock, A, head['weights']); plain = [r for r in R.locked(lock) if rows[r]['family'] == 'sound']
         out[c]['sound_by_choice'] = {k: {'regions': len(v), 'observers': len({rows[r]['author_key'] for r in v}), **{f'false alarms {n}': sum(R.wrong('sound', A[r][n]['tag'], R.HIT) for r in v) for n in ('old', 'new')}} for k in R.FOUND for v in [[r for r in plain if rows[r]['found'] == k]]}
     if any(out['run3'][k][f]['old'] != v['old'] for k in ('class', 'country') for f, v in out['run2'][k].items()): raise ValueError('the shipped weights gave two different results')
+    seen = set(json.load(open(path('after_test.json')))['object_in_area']); plain = [r for r in R.locked(lock) if rows[r]['family'] == 'sound']; assert seen <= set(plain)
+    for c, D in out.items():
+        A = R.read_answers(path(f'answers.{c}.jsonl'), lock)[1]; D['after_test'] = {k: {'regions': len(v), 'observers': len({rows[r]['author_key'] for r in v}), **{f'{w} {n}': sum(t(A[r][n]['tag']) for r in v) for n in ('old', 'new') for w, t in (('false alarms', lambda x: R.wrong('sound', x, R.HIT)), ('burn', lambda x: x == 'burn'))}} for k, v in (('wall only', [r for r in plain if r not in seen]), ('an animal, plant or object is in the marked area', [r for r in plain if r in seen]))}
     return out
+def after(D): return ''.join(f"| {k} | {v['regions']} / {v['observers']} | {v['false alarms old']} | {v['false alarms new']} | {v['burn old']} | {v['burn new']} |\n" for k, v in D['after_test'].items())
 def page(D):
     p = D['run3']['class']['peel']; enough = p['regions'] >= 20 and p['groups'] >= 8
     return ''.join([open(path('TEST.head.md'), encoding='utf-8').read(), f"\nGulf peeling here: {p['regions']} regions from {p['groups']} groups. The rule asks for 20 from 8: {'enough' if enough else 'NOT enough'}.\n",
                     '\n## Shipped weights against the run-3 candidate\n', R.markdown(D['run3']), '\n**False alarms on sound walls, by how the wall was chosen.** The draw is the fair sample.\n\n| chosen | sound regions / observers | old | new |\n| --- | --- | --- | --- |\n', *[f"| {k} | {v['regions']} / {v['observers']} | {v['false alarms old']} | {v['false alarms new']} |\n" for k, v in D['run3']['sound_by_choice'].items()],
-                    '\n## The same walls with the run-2 candidate, for comparison only\n', R.markdown(D['run2'])])
+                    '\n**Looked at after the test, it decided nothing.** Many crops hold part of the animal that the photo was taken for. The app often calls that dark shape on a wall a burn. A site photo rarely has one, so the count for all sound walls is too high for the field. `after_test.json` has the list.\n\n| sound regions | regions / observers | false alarms, old | new | of these burn, old | new |\n| --- | --- | --- | --- | --- | --- |\n', after(D['run3']),
+                    '\n## The same walls with the run-2 candidate, for comparison only\n', R.markdown(D['run2']), '\n**The same split of the sound walls for the run-2 candidate**\n\n| sound regions | regions / observers | false alarms, old | new | of these burn, old | new |\n| --- | --- | --- | --- | --- | --- |\n', after(D['run2'])])
 def store(c, answers, weights):
     if {n: L.sha(f) for n, f in zip(('old', 'new'), weights)} != {'old': W['shipped'], 'new': W[c]}: raise ValueError('these are not the locked weights')
     target = path(f'answers.{c}.jsonl')

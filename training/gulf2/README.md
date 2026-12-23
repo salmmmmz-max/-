@@ -16,8 +16,8 @@ The files above are the first list. Its photos cannot be opened from the trainin
 | --- | --- | --- |
 | `run1/` | first training and its locked test | candidate failed |
 | `run2/` | twice the photos, new locked test from other authors | peeling better, one class worse, candidate failed |
-| `run3/` | training on everything runs 1 and 2 had read | frozen candidate |
-| `walls/` | locked test on Gulf walls from iNaturalist, six countries | see `walls/TEST.md` |
+| `run3/` | training on everything runs 1 and 2 had read | candidate failed on Gulf walls |
+| `walls/` | locked test on Gulf walls from iNaturalist, six countries, 25 peeling regions | fewer false alarms, but peeling 11 → 9 of 25 |
 | `own/` | how an engineer adds own site photos, and the rule for them | no photos yet |
 
 "Sound" means no defect visible at this resolution. It is never a statement that a building is safe.

@@ -1,6 +1,8 @@
 # Run 3: one more real training, on every photo that runs 1 and 2 had read
 
-**Status: a frozen candidate. Not for the app.** The app keeps `public/vision/field10.json`, byte for byte.
+**Status: failed its test on Gulf walls. Not for the app.** The app keeps `public/vision/field10.json`, byte for byte.
+
+The test is in `../walls/`, locked after this candidate was frozen: 160 Gulf surfaces from 57 other photographers. False alarms on sound walls fell from 51 to 39 of 88, but peeling went from 11 to 9 of 25.
 
 Runs 1 and 2 each had a locked test, and each test was read once. A read test cannot judge a second model, so run 3 trains on both sides of both runs: 1,066 regions of 1,065 photos. The method is that of run 2. `plan.json` has the settings and was pushed before each training (commits 8cf9ae3 and 477a032).
 

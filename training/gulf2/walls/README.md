@@ -7,6 +7,27 @@ Runs 1 and 2 had 43 Gulf test regions. That was too few to say how the app does 
 
 The answers are in `TEST.md`. This test alone cannot change the app's weights. `rule.json` says why, and it was written before the test.
 
+## Result, read once on 23 December 2026
+
+| strict | regions / observers | shipped | run 3 | run 2 |
+| --- | --- | --- | --- | --- |
+| peeling paint, right | 25 / 16 | 11 | 9 | 9 |
+| crack, right | 26 / 18 | 3 | 6 | 5 |
+| damp, right | 8 / 6 | 2 | 2 | 2 |
+| spalling, right | 5 / 4 | 0 | 0 | 0 |
+| corrosion, right | 8 / 7 | 6 | 6 | 6 |
+| sound, called a defect | 88 / 47 | 51 | 39 | 36 |
+| wrong defect names, all classes | 160 / 57 | 93 | 76 | 70 |
+| Qatar, all classes, right | 15 / 6 | 9 | 8 | 10 |
+
+- **The run-3 candidate fails.** Peeling and Qatar lose. The shipped weights stay.
+- The gain on peeling in the run-2 test (87 → 99 of 164, almost all from outside the Gulf) does not show on Gulf surfaces.
+- False alarms on sound walls fall with both candidates. For run 3 that is 14 better and 2 worse, p = .004.
+- The shipped app does poorly on these photos: 3 of 26 cracks and 11 of 25 peelings. The photos are hard: taken for an animal, often at night with a flash.
+- Many crops hold part of that animal, and the app calls the dark shape a burn (25 of 51 false alarms). On the 37 sound crops with wall only, false alarms go from 15 to 6. This split was made after the test and decided nothing.
+
+This test is spent. A changed candidate needs new photos.
+
 ## Source
 
 The [iNaturalist open data](https://github.com/inaturalist/inaturalist-open-data) bucket. People photograph geckos, insects, birds and plants, often on a wall. Each photo has a licence, an observer and coordinates.
