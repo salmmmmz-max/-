@@ -1,6 +1,26 @@
 # Run 1: retraining the whole-image head (D10) on licensed photos
 
-Status: **trained, one candidate frozen, locked test not run yet.** The app's weights in `public/vision` are unchanged.
+Status: **trained and tested. The candidate does not pass the rule, so the app's weights are unchanged.**
+
+## Result
+
+12 settings, 5 grouped folds on the train side, then one candidate, pushed before the test (e12ef79), then one reading of the locked test. All tables are in `TEST.md`.
+
+| locked test, right answers | regions / groups | shipped | candidate | won, lost |
+| --- | --- | --- | --- | --- |
+| peeling paint | 53 / 46 | 37 | 40 | +3 −0, p 0.25 |
+| crack | 40 / 31 | 23 | 21 | +1 −3 |
+| damp | 37 / 29 | 23 | 22 | +3 −4 |
+| spalling | 26 / 22 | 11 | 12 | +1 −0 |
+| guard classes | 56 / 50 | 44 | 44 | no change |
+| sound: false alarms | 72 / 53 | 26 | 10 | fewer is better |
+| Gulf, all classes: right / wrong name | 47 / 20 | 4 / 22 | 8 / 13 | +4 −0 |
+
+- It fails the rule on three points: the gain on peeling paint is too small to be certain, and cracks and damp each lose ground. Three painted walls with a crack are now called peeling.
+- What did improve: false alarms on sound walls and wrong names in total (81 to 67).
+- Honeycombing is not in the training set, and it shows. On two honeycomb photos looked at locally the name stayed right with both weights, but the candidate's spalling score rose from −0.6 to 2.3 and from −0.3 to 1.7, close to the honeycomb score. A next run needs real honeycomb photos on the train side. (Figure 5 of doi 10.1038/s41598-025-06971-1, CC BY-NC-ND. Not used for training, not in the repository, not counted.)
+- Time on the local web, one page, 24 photos twice: median 1.18 s with the shipped weights, 1.09 s with the candidate. File size 320,772 and 320,467 bytes.
+- Offline: the real notebook page stored the reader (85 files, 124 MB), the server was switched off, and 12 of 12 photos got the same answer as online, with both weights. Chromium only. No iPhone and no WebKit reading of photos was tested.
 
 | file | what it is |
 | --- | --- |
@@ -14,7 +34,7 @@ Status: **trained, one candidate frozen, locked test not run yet.** The app's we
 | `train.py`, `replay.cjs` | the training run and its cross-validation. The app's own decision files judge every setting |
 | `experiment.log`, `cv.json` | the real log of the run with all fingerprints, and every cross-validation answer |
 | `field10-run1.json` | the frozen candidate, SHA-256 `ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b`. The app does not load it |
-| `report.py` | the strict comparison of old and new |
+| `report.py`, `TEST.md`, `test.json` | the strict comparison of old and new, its tables, and every answer |
 | `offline.cjs` | the real notebook page reads photos with the server switched off |
 
 ## Where the photos come from
@@ -47,3 +67,17 @@ Families: `peel`, `crack`, `damp` (stain, mould, salt), `spall`, `sound`. "Sound
 - **Gulf peeling paint: 2 agreed regions from 2 places** (1 train, 1 test). That is not a sample.
 - Gulf cracks: 9 regions from 3 places. Gulf spalling: 8 from 4. Gulf damp: 8 from 6.
 - The 63 Wikimedia Commons photos of the first split cannot be opened from this machine (`upload.wikimedia.org` is not allowed), so their locked test was not read here either.
+
+## Run it again
+
+```
+python3 -m pip install numpy scipy pillow        # Node 22 and Playwright with Chromium are also needed
+python3 fetch.py /tmp/photos                     # 757 photos, about 100 MB, SHA-1 checked
+python3 check_split.py /tmp/photos
+python3 lists.py /tmp/photos /tmp/work
+PHOTOS=/tmp/photos node app.cjs answers  ../../../public /tmp/work/train.json /tmp/work/train.jsonl      # 2 minutes
+PHOTOS=/tmp/photos node app.cjs features ../../../public /tmp/work/views.json /tmp/work/views.f32        # 7 minutes
+python3 train.py /tmp/work                       # 3 minutes, writes experiment.log, cv.json, field10-run1.json
+```
+
+The test side has been read for this candidate. A changed candidate needs new test photos.

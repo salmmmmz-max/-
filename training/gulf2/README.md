@@ -10,6 +10,6 @@ Order of work
 3. Training and tuning use the train side only. The test side is run once per frozen candidate.
 
 `places.json` is a second record of the place of each photo (Commons categories and coordinates). Photos 24 and 27 have a country only.
-`run1/` is the first real training run, on other licensed photos, with its own locked split and rule.
+`run1/` is the first real training run, on other licensed photos, with its own locked split and rule. Its candidate did not pass, so the app's weights are unchanged.
 
 "Sound" means no defect visible at this resolution. It is never a statement that a building is safe.
