@@ -17,7 +17,7 @@ function serve(root,extra,photos){
   if(!inside(u.startsWith('/__photo/')?photos:root,f)){r.writeHead(404);return r.end()}
   r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);
  });
- return new Promise(k=>s.listen(0,'127.0.0.1',()=>k({url:'http://127.0.0.1:'+s.address().port,stop:()=>s.close()})));
+ return new Promise(k=>s.listen(0,'127.0.0.1',()=>k({url:'http://127.0.0.1:'+s.address().port,stop:()=>{s.close();s.closeAllConnections()}})));
 }
 // The real worker, with the head input copied out beside the normal message.
 const WORKER=`importScripts('/recognise.js');let got=null;const F0=self.Field10;

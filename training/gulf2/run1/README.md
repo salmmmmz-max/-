@@ -1,6 +1,6 @@
 # Run 1: retraining the whole-image head (D10) on licensed photos
 
-Status: **split and rule locked, not trained yet.** Results are added below only after the locked test.
+Status: **trained, one candidate frozen, locked test not run yet.** The app's weights in `public/vision` are unchanged.
 
 | file | what it is |
 | --- | --- |
@@ -9,7 +9,13 @@ Status: **split and rule locked, not trained yet.** Results are added below only
 | `split.json` | the locked split with its SHA-256, seed and counts |
 | `rule.json` | how settings are chosen, how the test is scored and when weights may change. Written before training |
 | `split.py`, `check_split.py` | rebuild the split, and test the separation of authors, places, photos and near-duplicates |
+| `fetch.py`, `gldv2_offsets.json` | fetch the photos again from the two public buckets and check each SHA-1 |
 | `lists.py`, `app.cjs` | input lists, and the app's own worker and decision chain in Chromium without a network |
+| `train.py`, `replay.cjs` | the training run and its cross-validation. The app's own decision files judge every setting |
+| `experiment.log`, `cv.json` | the real log of the run with all fingerprints, and every cross-validation answer |
+| `field10-run1.json` | the frozen candidate, SHA-256 `ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b`. The app does not load it |
+| `report.py` | the strict comparison of old and new |
+| `offline.cjs` | the real notebook page reads photos with the server switched off |
 
 ## Where the photos come from
 

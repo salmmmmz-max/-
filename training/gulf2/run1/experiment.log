@@ -1,0 +1,42 @@
+00:38:34 --- run 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+00:38:34 sha256 split.json 86d879c77cfe3cdde643633391a358635cedbeaff336154a8e5b03e85ba4199a
+00:38:34 sha256 rule.json 3bf6576c3c3b03549624374b9bfd9f255fd2228917ed896d4d79e20c124c4261
+00:38:34 sha256 regions.jsonl eb2a5e813db0e8e0d13bfc88785fe719a2bff4c3e21d56d7e77df4279b3931f2
+00:38:34 sha256 views.json 5bf431a6599f15f28dd4b717e3295a277f6557598a3d1bdad1db36228a86844e
+00:38:34 sha256 views.f32 07ead123339572a59d03f3bbacdc060310460883e2b75261c13ac74330becfd5
+00:38:34 sha256 train.jsonl c5fa3c69330d99b52f0b319e7f1b91559faab54cf928beecee83accf4b5720b2
+00:38:34 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+00:38:34 views 2632 regions 329 groups 218 {'peel': 75, 'glass': 11, 'sound': 92, 'damp': 41, 'crack': 48, 'asphalt': 11, 'burn': 5, 'pond': 6, 'spall': 16, 'corrosion': 20, 'ceiling': 2, 'brokenTile': 2}
+00:38:34 folds [66, 66, 66, 66, 65] {'crack': 10, 'sound': 18, 'damp': 8, 'peel': 15, 'glass': 2, 'asphalt': 2, 'corrosion': 4, 'spall': 4, 'burn': 1, 'brokenTile': 1, 'pond': 1}
+00:38:46 fitted multinomial 0.001 iterations [23, 24, 26, 24, 21] 11.9 s
+00:39:01 fitted multinomial 0.003 iterations [39, 28, 25, 25, 26] 15.5 s
+00:39:14 fitted multinomial 0.01 iterations [42, 31, 26, 28, 26] 12.2 s
+00:39:30 fitted multinomial 0.03 iterations [61, 33, 41, 30, 28] 16.1 s
+00:39:47 fitted multinomial 0.1 iterations [29, 35, 35, 32, 26] 16.9 s
+00:40:04 fitted multinomial 0.3 iterations [24, 31, 31, 32, 36] 17.7 s
+00:40:14 fitted ridge 1 iterations [0, 0, 0, 0, 0] 10.1 s
+00:40:24 fitted ridge 3 iterations [0, 0, 0, 0, 0] 10.1 s
+00:40:34 fitted ridge 10 iterations [0, 0, 0, 0, 0] 9.4 s
+00:40:44 fitted ridge 30 iterations [0, 0, 0, 0, 0] 9.9 s
+00:40:54 fitted ridge 100 iterations [0, 0, 0, 0, 0] 10.2 s
+00:41:04 fitted ridge 300 iterations [0, 0, 0, 0, 0] 10.4 s
+00:41:05 replay of the shipped head gives the app answer for 329 of 329
+00:41:05 cells: right / wrong name / no name, of regions. sound: right / false alarm / abstained
+00:41:05 shipped            peel 57/16/2 of 75 crack 26/19/3 of 48 damp 28/6/7 of 41 spall 6/10/0 of 16 sound 8/28/56 of 92 guard 40/14/3 of 57 score 0.2856 
+00:41:05 multinomial 0.001  peel 62/12/1 of 75 crack 27/12/9 of 48 damp 30/6/5 of 41 spall 8/8/0 of 16 sound 8/9/75 of 92 guard 41/14/2 of 57 score 0.5574 eligible
+00:41:05 multinomial 0.003  peel 62/12/1 of 75 crack 27/12/9 of 48 damp 30/6/5 of 41 spall 8/8/0 of 16 sound 8/10/74 of 92 guard 41/13/3 of 57 score 0.5465 eligible
+00:41:05 multinomial 0.01   peel 62/12/1 of 75 crack 27/12/9 of 48 damp 29/6/6 of 41 spall 8/8/0 of 16 sound 8/10/74 of 92 guard 41/13/3 of 57 score 0.5404 eligible
+00:41:05 multinomial 0.03   peel 61/13/1 of 75 crack 27/12/9 of 48 damp 30/6/5 of 41 spall 7/9/0 of 16 sound 8/9/75 of 92 guard 41/13/3 of 57 score 0.5384 eligible
+00:41:05 multinomial 0.1    peel 62/12/1 of 75 crack 27/15/6 of 48 damp 30/6/5 of 41 spall 8/8/0 of 16 sound 8/12/72 of 92 guard 41/14/2 of 57 score 0.5248 eligible
+00:41:05 multinomial 0.3    peel 61/12/2 of 75 crack 26/18/4 of 48 damp 31/6/4 of 41 spall 8/8/0 of 16 sound 8/12/72 of 92 guard 41/14/2 of 57 score 0.5223 eligible
+00:41:05 ridge 1            peel 59/13/3 of 75 crack 27/18/3 of 48 damp 20/7/14 of 41 spall 6/8/2 of 16 sound 8/26/58 of 92 guard 41/13/3 of 57 score 0.2704 eligible
+00:41:05 ridge 3            peel 59/14/2 of 75 crack 26/19/3 of 48 damp 21/7/13 of 41 spall 6/9/1 of 16 sound 8/28/56 of 92 guard 41/12/4 of 57 score 0.2495 eligible
+00:41:05 ridge 10           peel 59/15/1 of 75 crack 26/20/2 of 48 damp 25/7/9 of 41 spall 6/9/1 of 16 sound 8/30/54 of 92 guard 41/12/4 of 57 score 0.2522 
+00:41:05 ridge 30           peel 58/16/1 of 75 crack 26/20/2 of 48 damp 28/6/7 of 41 spall 6/10/0 of 16 sound 8/32/52 of 92 guard 41/12/4 of 57 score 0.2454 
+00:41:05 ridge 100          peel 58/16/1 of 75 crack 26/19/3 of 48 damp 29/6/6 of 41 spall 6/10/0 of 16 sound 8/30/54 of 92 guard 41/13/3 of 57 score 0.2732 
+00:41:05 ridge 300          peel 58/15/2 of 75 crack 26/19/3 of 48 damp 29/6/6 of 41 spall 6/10/0 of 16 sound 8/28/56 of 92 guard 41/13/3 of 57 score 0.295 eligible
+00:41:05 chosen multinomial 0.001
+00:41:12 final fit on all train regions, 28 iterations, twice, same bytes True
+00:41:12 sha256 candidate ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b 320467 bytes; shipped 320772 bytes
+00:41:12 size of the change per row {'control': 1.59, 'crack': 2.062, 'efflorescence': 1.456, 'mold': 1.116, 'peel': 1.721, 'spall': 1.638, 'stain': 1.12}
+00:41:12 done in 158 s
