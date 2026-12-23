@@ -1,0 +1,38 @@
+{
+ "written": "2026-12-23, before any of the three weight files had answered on a photo of this list",
+ "what": "Real building surfaces from Qatar, Kuwait, Bahrain, the United Arab Emirates, Oman and Saudi Arabia, behind the animals and plants of iNaturalist photos with an open licence. Nothing here was ever trained on. Runs 1 and 2 had too few Gulf surfaces to state how the app does there.",
+ "weights": {
+  "shipped": "2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70",
+  "run3": "06846d6068975f8ebb485879834ccae3ae83d7d36883973b16e4b40e069399f7",
+  "run2": "a6c18f30a42b6a250f34afad4a0f3b7149bab0320096da732d7e79c1b9eeec82"
+ },
+ "place": {
+  "proof": "camera or map coordinates inside the country, and the accuracy given with them is smaller than the distance to the nearest other country",
+  "no_accuracy_given_km": 5,
+  "same_place": "a photo within 300 m of any photo of run 1 or run 2 is left out",
+  "published": "coordinates rounded to 0.1 degree, because some photos were taken at a home"
+ },
+ "choice": {
+  "draw": "two random draws from photos that a CLIP text score calls a wall. Each draw takes at most 3 photos per observer, and every photo of an observer is from another place. A crop that is not a building surface was removed by eye before the lock",
+  "census": "Qatar, Kuwait and Bahrain have few open photos, so all of them were ranked by how much they look like a wall. The first 182 of Qatar and the first 154 of Kuwait and Bahrain were looked at one by one, and clear building surfaces were taken, one per observation. A choice by eye, not a random draw",
+  "search": "defects found by eye among photos that a CLIP text search ranked, whole photos and parts of them. The app uses CLIP features too, so these are easier than a blind sample. They compare old with new and state no accuracy for the field"
+ },
+ "labels": "two AI readers that see only a number. Both must name the same class, otherwise the region is dropped before the lock. One region per class and observation. In the last two readings, regions of the earlier ones were mixed in as a check: 23 were read again by two later readers, 20 got the same class, and the 3 others are dropped",
+ "test": {
+  "times": 1,
+  "how": "every region once with each frozen weight file and twice with the shipped one, in Chromium, through Vision.inspect of the app",
+  "scoring": "the test part of ../run1/rule.json without any change: strict_hit, sound, abstain, and percentages only from 20 regions of 8 independent groups",
+  "first_question": "false alarms on sound Gulf walls, shipped against run 3",
+  "second_question": "right names for peeling, cracks, damp and spalling, by country",
+  "run2": "the run-2 candidate is shown for comparison only. It has failed its own test and cannot pass here"
+ },
+ "candidate_passes_if_all": [
+  "peel: more strict hits than before and an exact two-sided McNemar test below 0.05",
+  "no class has fewer strict hits than before",
+  "no country (all classes together) has fewer right answers than before",
+  "false alarms on sound regions do not rise, in total and in the Gulf",
+  "wrong defect names in total do not rise",
+  "median time per photo rises by less than 5 percent and the download by less than 1 percent"
+ ],
+ "app_weights": "this test alone never changes them, whatever it shows. The rule of run 2 asks for all four: the candidate passes, 20 Gulf peeling regions from 8 independent groups, honeycombing tested or left unchanged with the owner's word on it, and Dot's agreement to the new file. The second one is met by this list. Honeycombing has no region here. Of the guard classes only corrosion is here, and run 3 has no unread sample from outside the Gulf"
+}
