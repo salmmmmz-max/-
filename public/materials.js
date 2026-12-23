@@ -260,10 +260,19 @@
   // Never reopen a verified or settled count for that same shortfall.
   if(!list.some(e=>e.type==='return-supplier'||e.type==='adjust'&&e.qty<0&&
      !e.resolves&&(!e.countHold||open.has(e.id)&&!receipts.has(e.countBasis))))return false;
+  // Apply resolved issues and their correction together. An intermediate
+  // overdraft in that exact set is no longer evidence of a missing receipt.
+  // Consume each issue once, even on replay or with skewed device clocks.
+  const settled=new Map(list.filter(e=>e.issueHold&&!open.has(e.id)).map(e=>[e.id,-e.qty]));
   let running=0;
   for(const e of list){
+   if(e.issueHold&&!open.has(e.id))continue;
    if(e.countHold&&(!open.has(e.id)||receipts.has(e.countBasis)))continue;
-   const n=Q.sum([running,inward[e.type]*e.qty]);
+   const deltas=[running,inward[e.type]*e.qty];
+   if(!e.countHold)for(const id of e.resolves||[]){
+    if(settled.has(id)){deltas.push(settled.get(id));settled.delete(id)}
+   }
+   const n=Q.sum(deltas);
    if(!n.ok||n.value<0)return true;
    running=n.value;
   }

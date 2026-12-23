@@ -400,3 +400,20 @@ test('a same-warehouse decision supersedes only the matching unresolved backup',
   assert.equal(shelf({book:next},'ب').onHand,null);
  }
 });
+
+test('subsequent stock counts ignore only the specific issue deficit closed by recount',()=>{
+ const issues=[3,8].map((q,i)=>({...movement('u'+i,'issue',q),issueHold:true,shelfProof:'parallel',at:i+2}));
+ const original=[first,...issues,{...movement('count','adjust',-3),countHold:true,countBasis:'r',at:3}];
+ const settled=Materials.recount(original,{...movement('confirm','adjust',4),at:4});
+ assert.ok(settled.ok);
+ for(const q of [-1,1,-4]){
+  const events=[...settled.events,{...movement('next','adjust',q),at:5}];
+  assert.equal(Materials.deductionDeficit(events),false);
+  assert.equal(Materials.deductionDeficit([...events,{...movement('unresolved','adjust',-8),at:6}]),true);
+  const book=file([...events,independent]).book;
+  const raw={book,...DB.backupHeader(book)};
+  const result=legacyStock(raw);
+  assert.equal(shelf(result).onHand,4+q);
+  assert.equal(shelf(result,'ب').onHand,21);
+ }
+});

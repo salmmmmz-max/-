@@ -296,6 +296,43 @@ def predecision(browser,v59,v61,reverse,mixed):
         print('61 replay',reverse,mixed,status(p,'أ',9),flush=True)
         assert status(p,'أ',9)==[4,False,21,True]
         assert len(save(p)['book']['materials']['events'])==n
+    if mixed:
+        # Confirm locally after importing the unresolved export FIRST.
+        q=reader(browser,ROOT)
+        for f in [old,after,after]:
+            restore(q,f,'بنضيف')
+            reopen(q)
+        assert status(q,'أ',9)==[None,False,None,False]
+        q.evaluate("Supply11.stock(all(),'أ')")
+        q.locator('[name=s11review0]').select_option(value='أ')
+        q.once('dialog',lambda d:d.accept())
+        click(q,'s11identify')
+        q.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
+        reopen(q)
+        for f in [old,after,old,after]:
+            restore(q,f,'بنضيف')
+            reopen(q)
+            print('61 unresolved first',reverse,status(q,'أ',9),flush=True)
+            assert status(q,'أ',9)==[4,False,21,True]
+            assert len(save(q)['book']['materials']['events'])==6
+        q.context.close()
+        p.evaluate("Supply11.stock(all(),'أ')")
+        click(p,'s11adjust')
+        p.locator('[name=s11qty]').fill('3')
+        p.locator('[name=s11note]').fill('جرد لاحق')
+        submit(p)
+        p.wait_for_function('book().materials.events.length===7')
+        reopen(p)
+        assert status(p,'أ',9)==[3,False,21,True]
+        latest=save(p)
+        fresh=reader(browser,ROOT)
+        for f in [latest,latest,old]:
+            restore(fresh,f,'بنضيف')
+            reopen(fresh)
+            print('Later count',reverse,status(fresh,'أ',9),flush=True)
+            assert status(fresh,'أ',9)==[3,False,21,True]
+            assert len(save(fresh)['book']['materials']['events'])==7
+        fresh.context.close()
     p.context.close()
 
 def prior_counts(browser,previous,reverse):

@@ -275,17 +275,23 @@
      if(!parallel&&!e.reviewSites.includes(other))return warn('حدّد الموقع الآخر بعد التحقق من الأصلين.');
      if(!confirm(parallel?'تحققت من الأصلين أن الحركات كلها تخص المخزن نفسه وأن المخازن الأخرى مستقلة؟ سيبقى الرصيد معلّقًا لحين الجرد.':'تحقّقت أن التعارض بين «'+e.site+'» و«'+other+'» فقط وأن باقي المخازن مستقلة؟ لن ننقل الصرف أو نغيّر الكميات.'))return;
      if(saved()!==state&&JSON.stringify(saved())!==JSON.stringify(state))return warn('تغيّر المخزن. افتحه من جديد.');
+     // A local recount can already be present when the unresolved
+     // snapshot arrives first. Bind confirmation to its earlier movements.
+     const ids=new Set(state.events.filter(x=>x.site===e.site&&x.key===e.key&&(x.issueHold||x.countHold)).map(x=>x.id));
+     const source=state.events.filter(x=>x.site!==e.site||x.key!==e.key||x.countHold||
+      !x.resolves?.length||!x.resolves.every(id=>ids.has(id)));
+     const decision=Materials.reviewDecision(source,e.key);
      const events=state.events.map(x=>{
       if(receipt){
        if(x.type==='issue'&&x.site===e.site&&x.key===e.key&&!x.reviewSites)
         return {...x,issueHold:true,shelfProof:'parallel'};
        if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
        const {reviewSites,...rest}=x;
-       return {...rest,countBasis:receipt.id,...(x===e?{reviewDecision:Materials.reviewDecision(state.events,e.key)}:{})};
+       return {...rest,countBasis:receipt.id,...(x===e?{reviewDecision:decision}:{})};
       }
       if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
        const {reviewSites,...rest}=x;
-       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?{reviewDecision:Materials.reviewDecision(state.events,e.key)}:{})};
+       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?{reviewDecision:decision}:{})};
       }
       if(x!==e)return x;
       const {shelfProof,...rest}=x;
