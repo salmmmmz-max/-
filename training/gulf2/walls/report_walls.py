@@ -10,16 +10,18 @@ sys.path.insert(0, os.path.join(L.HERE, '..', 'run1'))
 import report as R
 R.HERE = L.HERE; R.FOUND = {'draw': 'by a random draw of walls', 'census': 'by looking through every wall of Qatar, Kuwait and Bahrain', 'search': 'by a CLIP search for defects'}; W = L.RULE['weights']; path = lambda n: os.path.join(L.HERE, n)
 
+def same_baseline(a, b):
+    """The shipped weights answered twice, once beside each candidate. Both times every region must have the same answer. Only the time may differ. Equal totals are not enough."""
+    said = lambda t: {k: v for k, v in t['old'].items() if k != 'ms'}; differ = sorted(r for r in set(a) | set(b) if r not in a or r not in b or said(a[r]) != said(b[r]))
+    if differ: raise ValueError(f'the shipped weights gave two different answers for {len(differ)} regions: {differ[:5]}')
 def build():
     lock = R.lock_file(); body = L.body_of(L.load())
     if {k: lock[k] for k in body} != body or L.digest(body) != lock['sha256']: raise ValueError('a locked file has changed')
-    out = {}; rows = R.regions_of(R.load('regions.jsonl'), R.locked(lock), 'regions.jsonl')
-    for c in ('run3', 'run2'):
-        head, A = R.read_answers(path(f'answers.{c}.jsonl'), lock)
+    out = {}; rows = R.regions_of(R.load('regions.jsonl'), R.locked(lock), 'regions.jsonl'); read = {c: R.read_answers(path(f'answers.{c}.jsonl'), lock) for c in ('run3', 'run2')}; same_baseline(*(A for _, A in read.values()))
+    for c, (head, A) in read.items():
         if {n: w['sha256'] for n, w in head['weights'].items()} != {'old': W['shipped'], 'new': W[c]}: raise ValueError(f'answers.{c}.jsonl was not made with the locked weights')
         out[c] = R.score(rows, lock, A, head['weights']); plain = [r for r in R.locked(lock) if rows[r]['family'] == 'sound']
         out[c]['sound_by_choice'] = {k: {'regions': len(v), 'observers': len({rows[r]['author_key'] for r in v}), **{f'false alarms {n}': sum(R.wrong('sound', A[r][n]['tag'], R.HIT) for r in v) for n in ('old', 'new')}} for k in R.FOUND for v in [[r for r in plain if rows[r]['found'] == k]]}
-    if any(out['run3'][k][f]['old'] != v['old'] for k in ('class', 'country') for f, v in out['run2'][k].items()): raise ValueError('the shipped weights gave two different results')
     seen = set(json.load(open(path('after_test.json')))['object_in_area']); plain = [r for r in R.locked(lock) if rows[r]['family'] == 'sound']; assert seen <= set(plain)
     for c, D in out.items():
         A = R.read_answers(path(f'answers.{c}.jsonl'), lock)[1]; D['after_test'] = {k: {'regions': len(v), 'observers': len({rows[r]['author_key'] for r in v}), **{f'{w} {n}': sum(t(A[r][n]['tag']) for r in v) for n in ('old', 'new') for w, t in (('false alarms', lambda x: R.wrong('sound', x, R.HIT)), ('burn', lambda x: x == 'burn'))}} for k, v in (('wall only', [r for r in plain if r not in seen]), ('an animal, plant or object is in the marked area', [r for r in plain if r in seen]))}

@@ -7,7 +7,7 @@ import os
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import collections, datetime, json, platform, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); GULF = os.path.dirname(HERE); sys.path.insert(0, os.path.join(GULF, 'run3')); sys.dont_write_bytecode = True
-import train3 as T3
+import train3 as T3, lists4
 from multiprocessing import Pool
 import numpy as np, scipy
 T2, L, say, sha, FOLDS = T3.T2, T3.L, T3.say, T3.sha, T3.FOLDS
@@ -15,8 +15,8 @@ T2, L, say, sha, FOLDS = T3.T2, T3.L, T3.say, T3.sha, T3.FOLDS
 class Data(T3.Data):
     def add(s, work, regions):
         """The walls. One photographer is one group. Views, features and weights follow the other regions."""
-        views = json.load(open(os.path.join(work, 'views.json'))); X = np.fromfile(os.path.join(work, 'views.f32'), np.float32).reshape(-1, 2048).astype(float); assert len(X) == len(views) and np.isfinite(X).all()
-        ans = [json.loads(l) for l in open(os.path.join(work, 'walls.jsonl'))]; new = [a['rid'] for a in ans]; rid = [v['key'].split('#')[0] for v in views]; assert set(new) == set(rid) == set(regions) and not set(new) & set(s.rids)
+        views = json.load(open(os.path.join(work, 'views.json'))); X = np.fromfile(os.path.join(work, 'views.f32'), np.float32); ans = [json.loads(l) for l in open(os.path.join(work, 'walls.jsonl'))]; lists4.complete(views, ans, regions, X.size)
+        X = X.reshape(-1, lists4.NUMBERS).astype(float); new = [a['rid'] for a in ans]; rid = [v['key'].split('#')[0] for v in views]; assert np.isfinite(X).all() and not set(new) & set(s.rids)
         s.wall = set(new); s.rows.update(regions); s.group.update({r: 'wall:' + regions[r]['author_key'] for r in new}); s.X = np.vstack([s.X, X]); s.rid = s.rid + rid; s.rids = s.rids + new; s.ans = s.ans + ans
         s.fam = np.array([s.rows[r]['family'] for r in s.rid]); s.family = [s.rows[r]['family'] for r in s.rids]; s.Q = np.vstack([s.Q, np.array([a['head_input'] or [0] * 2048 for a in ans], float)]); s.work = work
         with open(os.path.join(work, 'train.jsonl'), 'w') as f: f.writelines(json.dumps(a) + '\n' for a in s.ans)

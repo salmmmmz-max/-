@@ -18,6 +18,24 @@ The files above are the first list. Its photos cannot be opened from the trainin
 | `run2/` | twice the photos, new locked test from other authors | peeling better, one class worse, candidate failed |
 | `run3/` | training on everything runs 1 and 2 had read | candidate failed on Gulf walls |
 | `walls/` | locked test on Gulf walls from iNaturalist, six countries, 25 peeling regions | fewer false alarms, but peeling 11 → 9 of 25 |
+| `run4/` | training with and without those Gulf walls, compared on photographers the head never saw | no gain, no test, not for the app |
 | `own/` | how an engineer adds own site photos, and the rule for them | no photos yet |
 
 "Sound" means no defect visible at this resolution. It is never a statement that a building is safe.
+
+## What is still missing, in numbers (23 December 2026)
+
+| needed for a decision about the app | asked for | found |
+| --- | --- | --- |
+| honeycombing, real and licensed | 20 regions from 8 places | **1 photo**, from Melbourne (Flickr 64879117, CC BY-SA 2.0). None from the Gulf |
+| peeling paint from the Gulf that no weight file has answered on | 20 regions from 8 places | **0 left**. 34 were found, and all are read: 9 in runs 1 and 2, 25 in `walls/` |
+
+Where honeycombing was looked for, all with an open licence:
+
+- 18,749 Gulf photos and 40,715 photos of concrete, walls, bunkers and bridges from Flickr (YFCC100M), whole photos ranked by CLIP, the best ones viewed.
+- 144,107 crops of the more likely photos of Flickr and iNaturalist, ranked by likeness to a real honeycombed column, the best ones viewed.
+- 54 photos with a word for honeycombing in their text, and 261 Open Images titles.
+
+What was found instead: lime blocks, exposed aggregate, shell holes, worn sea walls and broken concrete. None of them is a casting defect, so none was marked as one. The honeycomb row is untouched in every candidate. How often the app misses honeycombing cannot be said. How often it says it wrongly can: on 74 of 1,226 places that both readers gave another name (`run4/`).
+
+The shortest way to close both gaps is an engineer's own photos: `own/`.
