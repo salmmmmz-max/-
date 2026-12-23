@@ -222,6 +222,10 @@
    if(!e.countHold||typeof e.countBasis!=='string'||!e.countBasis.trim()||e.countBasis.length>80)return fail(recountMessage);
    out.countBasis=e.countBasis;
   }
+  if(e.reviewOrigin!==undefined){
+   if(!e.reviewSites||typeof e.reviewOrigin!=='string'||!e.reviewOrigin)return fail(siteMessage);
+   out.reviewOrigin=e.reviewOrigin;
+  }
   if(e.reviewDecision!==undefined){
    if(!(e.countBasis||e.shelfProof==='parallel')||typeof e.reviewDecision!=='string'||!e.reviewDecision)return fail(recountMessage);
    out.reviewDecision=e.reviewDecision;
@@ -468,8 +472,16 @@
    if(!sources.has(e.id))sources.set(e.id,[]);
    sources.get(e.id).push(e);
   }
+  // Keep the alert's original movement set before a later file adds
+  // recounts or other movements. Confirmation may happen after either.
+  const origins=new Map();
+  const origin=e=>{
+   if(!origins.has(e.key))origins.set(e.key,reviewDecision(local,e.key));
+   return origins.get(e.key);
+  };
   let siteChanged=false;
   u.events=u.events.map(e=>{
+   if(has.has(e.id)&&e.reviewSites&&!e.reviewOrigin)e={...e,reviewOrigin:origin(e)};
    const variants=(e.siteVariants||[]).slice();
    if(['issue','adjust','return-supplier'].includes(e.type)){
     const sites=new Set(e.reviewSites);
@@ -477,7 +489,7 @@
      for(const site of other.reviewSites||[])sites.add(site);
      if(other.shelfProof==='review')e={...e,shelfProof:'review'};
     }
-    if(sites.size!==(e.reviewSites?.length||0)){e={...e,reviewSites:[...sites]};siteChanged=true}
+    if(sites.size!==(e.reviewSites?.length||0)){e={...e,reviewSites:[...sites]};delete e.reviewOrigin;siteChanged=true}
    }
    if(e.type==='issue'&&!e.issueHold&&sources.get(e.id)?.some(v=>v.issueHold&&same(e,v)))e={...e,issueHold:true};
    for(const incoming of sources.get(e.id)||[])for(const v of identities(incoming)){

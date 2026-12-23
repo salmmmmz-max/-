@@ -297,25 +297,6 @@ def predecision(browser,v59,v61,reverse,mixed):
         assert status(p,'أ',9)==[4,False,21,True]
         assert len(save(p)['book']['materials']['events'])==n
     if mixed:
-        # Confirm locally after importing the unresolved export FIRST.
-        q=reader(browser,ROOT)
-        for f in [old,after,after]:
-            restore(q,f,'بنضيف')
-            reopen(q)
-        assert status(q,'أ',9)==[None,False,None,False]
-        q.evaluate("Supply11.stock(all(),'أ')")
-        q.locator('[name=s11review0]').select_option(value='أ')
-        q.once('dialog',lambda d:d.accept())
-        click(q,'s11identify')
-        q.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
-        reopen(q)
-        for f in [old,after,old,after]:
-            restore(q,f,'بنضيف')
-            reopen(q)
-            print('61 unresolved first',reverse,status(q,'أ',9),flush=True)
-            assert status(q,'أ',9)==[4,False,21,True]
-            assert len(save(q)['book']['materials']['events'])==6
-        q.context.close()
         p.evaluate("Supply11.stock(all(),'أ')")
         click(p,'s11adjust')
         p.locator('[name=s11qty]').fill('3')
@@ -333,6 +314,27 @@ def predecision(browser,v59,v61,reverse,mixed):
             assert status(fresh,'أ',9)==[3,False,21,True]
             assert len(save(fresh)['book']['materials']['events'])==7
         fresh.context.close()
+        # Confirm locally after importing the unresolved export FIRST.
+        for later in [after,latest]:
+            q=reader(browser,ROOT)
+            expected=4 if later is after else 3
+            for f in [old,later,later]:
+                restore(q,f,'بنضيف')
+                reopen(q)
+            assert status(q,'أ',9)==[None,False,None,False]
+            q.evaluate("Supply11.stock(all(),'أ')")
+            q.locator('[name=s11review0]').select_option(value='أ')
+            q.once('dialog',lambda d:d.accept())
+            click(q,'s11identify')
+            q.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
+            reopen(q)
+            for f in [old,later,old,later]:
+                restore(q,f,'بنضيف')
+                reopen(q)
+                print('61 unresolved first',reverse,status(q,'أ',9),flush=True)
+                assert status(q,'أ',9)==[expected,False,21,True]
+                assert len(save(q)['book']['materials']['events'])==(6 if expected==4 else 7)
+            q.context.close()
     p.context.close()
 
 def prior_counts(browser,previous,reverse):

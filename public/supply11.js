@@ -280,21 +280,21 @@
      const ids=new Set(state.events.filter(x=>x.site===e.site&&x.key===e.key&&(x.issueHold||x.countHold)).map(x=>x.id));
      const source=state.events.filter(x=>x.site!==e.site||x.key!==e.key||x.countHold||
       !x.resolves?.length||!x.resolves.every(id=>ids.has(id)));
-     const decision=Materials.reviewDecision(source,e.key);
+     const decision=e.reviewOrigin||Materials.reviewDecision(source,e.key);
      const events=state.events.map(x=>{
       if(receipt){
        if(x.type==='issue'&&x.site===e.site&&x.key===e.key&&!x.reviewSites)
         return {...x,issueHold:true,shelfProof:'parallel'};
        if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
-       const {reviewSites,...rest}=x;
+       const {reviewSites,reviewOrigin,...rest}=x;
        return {...rest,countBasis:receipt.id,...(x===e?{reviewDecision:decision}:{})};
       }
       if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
-       const {reviewSites,...rest}=x;
+       const {reviewSites,reviewOrigin,...rest}=x;
        return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?{reviewDecision:decision}:{})};
       }
       if(x!==e)return x;
-      const {shelfProof,...rest}=x;
+      const {shelfProof,reviewOrigin,...rest}=x;
       return {...rest,reviewSites:[other]};
      });
      return save({...state,events},()=>stock(list,siteName));

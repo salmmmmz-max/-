@@ -417,3 +417,34 @@ test('subsequent stock counts ignore only the specific issue deficit closed by r
   assert.equal(shelf(result,'ب').onHand,21);
  }
 });
+
+test('manual verification binds to the unresolved source, independent of later counts or deliveries',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const counts=['one','two'].map((id,i)=>({...movement(id,'adjust',-6),at:2+i,countHold:true}));
+ counts[0].reviewSites=['ب'];
+ const x=await read(file([first,independent,...counts]));
+ const origin=Materials.reviewDecision(x.book.materials.events,key);
+ const y=structuredClone(x.book);
+ for(const e of y.materials.events)if(e.countHold){
+  delete e.reviewSites;
+  e.countBasis=first.id;
+ }
+ y.materials.events=Materials.recount(y.materials.events,{...movement('confirm','adjust',4),at:4}).events;
+ y.materials.events.push({...movement('next','adjust',-1),at:5});
+ const z=await read({book:y});
+ let book=merge(merge(empty,x),z);
+ book=merge(book,z);
+ const alert=book.materials.events.find(e=>e.reviewSites);
+ assert.equal(alert.reviewOrigin,origin);
+ alert.reviewDecision=alert.reviewOrigin;
+ delete alert.reviewSites;delete alert.reviewOrigin;
+ for(const f of [x,z,x,z]){
+  book=merge(book,f);
+  assert.equal(shelf({book}).onHand,3);
+  assert.equal(shelf({book},'ب').onHand,21);
+ }
+ const changed=structuredClone(x);
+ changed.book.materials.events.push(movement('unseen','issue',1));
+ assert.equal(shelf({book:merge(book,await read(changed))},'ب').onHand,null);
+});
