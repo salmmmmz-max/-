@@ -451,3 +451,38 @@ test('manual verification binds to the unresolved source, independent of later c
  changed.book.materials.events.push(movement('unseen','issue',1));
  assert.equal(shelf({book:merge(book,await read(changed))},'ب').onHand,null);
 });
+
+test('confirming a new shipment retains earlier exact warehouse decisions without approving another shipment',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const counts=['one','two'].map((id,i)=>({...movement(id,'adjust',-6),at:2+i,countHold:true}));
+ counts[0].reviewSites=['ب'];
+ const x=await read(file([first,independent,...counts]));
+ const y=structuredClone(x.book);
+ for(const e of y.materials.events)if(e.countHold){
+  delete e.reviewSites;
+  e.countBasis=first.id;
+ }
+ y.materials.events=Materials.recount(y.materials.events,{...movement('confirm','adjust',4),at:4}).events;
+ const snapshots=[x];
+ let local=empty;
+ for(let i=0;i<3;i++){
+  if(i)y.materials.events.push({...movement('shipment'+i,'receive',2,'ب'),at:4+i});
+  const w=await read({book:merge(merge(empty,x),await read({book:y}))});
+  snapshots.push(w);
+  local=merge(local,w);
+  assert.equal(shelf({book:local},'ب').onHand,null);
+  const events=local.materials.events;
+  const alert=events.find(e=>e.reviewSites);
+  alert.reviewScope=Materials.reviewDecision(events,key);
+  alert.reviewDecision=alert.reviewOrigin||alert.reviewScope;
+  delete alert.reviewSites;delete alert.reviewOrigin;
+  local=merge(empty,await read({book:local}));
+  for(const f of [...snapshots,...snapshots]){
+   local=merge(local,f);
+   assert.equal(shelf({book:local}).onHand,4);
+   assert.equal(shelf({book:local},'ب').onHand,21+i*2);
+   assert.equal(local.materials.events.length,5+i);
+  }
+ }
+});

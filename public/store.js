@@ -367,7 +367,7 @@ const DB=(()=>{
   const copies=book.entries.filter(x=>x.quarantineCopy).map(x=>x.id);
   if(!book.partialSource&&!copies.length&&!events.some(guarded)&&!pending.some(guarded))return {format:'daftar-field-1'};
   const index=list=>list.map(e=>[e.id,e.site,e.key,e.type,e.at,e.qty,e.order??null,e.ref??null,e.use??null,
-   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[]),...(e.countBasis?[{countBasis:e.countBasis}]:[]),...(e.reviewDecision?[e.reviewDecision]:[]),...(e.reviewOrigin?[{reviewOrigin:e.reviewOrigin}]:[]),...(e.reviewScope?[{reviewScope:e.reviewScope}]:[])]);
+   e.countHold??false,e.resolves??null,e.siteVariants??null,...(e.issueHold?[true]:[]),...(e.reviewSites?[e.reviewSites]:[]),...(e.shelfProof?[e.shelfProof]:[]),...(e.countBasis?[{countBasis:e.countBasis}]:[]),...(e.reviewDecision?[e.reviewDecision]:[]),...(e.reviewOrigin?[{reviewOrigin:e.reviewOrigin}]:[]),...(e.reviewScope?[{reviewScope:e.reviewScope}]:[]),...(e.reviewHistory?[{reviewHistory:e.reviewHistory}]:[])]);
   return {format:'daftar-field-2',stockGuard:{events:index(events),pending:index(pending),copies,partial:!!book.partialSource}};
  }
  function check(raw){
@@ -375,7 +375,7 @@ const DB=(()=>{
   if(raw.format==='daftar-field-2'){
    const header=backupHeader(raw.book);
    if(header.format!==raw.format||!equal(header.stockGuard,raw.stockGuard))return false;
-  }else if(raw.format!=='daftar-field-1'||Object.hasOwn(raw,'stockGuard')||raw.book.materials?.events?.some(e=>e?.shelfProof||e?.countBasis||e?.reviewOrigin||e?.reviewScope))return false;
+  }else if(raw.format!=='daftar-field-1'||Object.hasOwn(raw,'stockGuard')||raw.book.materials?.events?.some(e=>e?.shelfProof||e?.countBasis||e?.reviewOrigin||e?.reviewScope||e?.reviewHistory))return false;
   if(typeof Materials==='undefined'?raw.book.materials!=null:!Materials.valid(raw.book.materials))return false;
   const {entries,sites}=raw.book,txt=x=>typeof x==='string'&&x.length<10000;
   if(!sites.every(x=>txt(x)&&x.trim())||new Set(sites).size!==sites.length||new Set(entries.map(b=>b.id)).size!==entries.length)return false;
@@ -546,7 +546,7 @@ const DB=(()=>{
     const history=deductions.length&&group.map(e=>{
      const old=prior.get(e.id);
      if(!old?.countBasis||!e.countHold||e.countBasis)return e;
-     const {countBasis,reviewDecision,...record}=old;
+     const {countBasis,reviewDecision,reviewScope,reviewHistory,...record}=old;
      const receipt=prior.get(countBasis);
      return equal(e,record)&&receipt&&group.some(x=>x.id===countBasis&&equal(x,receipt))?old:e;
     });
@@ -633,11 +633,11 @@ const DB=(()=>{
     // Match only the original alert or the complete ledger as verified.
     // A carried origin alone does not authorize a new set of movements.
     const snapshot=Materials.reviewDecision(events,e.key);
-    const decision=book.materials?.events.find(x=>x.site===e.site&&x.key===e.key&&x.reviewDecision&&
-     (x.reviewDecision===snapshot||x.reviewScope===snapshot));
+    const decision=book.materials?.events.find(x=>x.site===e.site&&x.key===e.key&&!x.reviewSites&&x.reviewDecision&&
+     (x.reviewDecision===snapshot||x.reviewScope===snapshot||x.reviewHistory?.includes(snapshot)));
     if(!decision)return e;
-    const {reviewSites,reviewOrigin,countBasis:previousBasis,issueHold:wasHeld,shelfProof:proof,...before}=e;
-    const {reviewDecision,reviewScope,countBasis,issueHold,shelfProof,...now}=old;
+    const {reviewSites,reviewOrigin,reviewHistory:previousHistory,countBasis:previousBasis,issueHold:wasHeld,shelfProof:proof,...before}=e;
+    const {reviewDecision,reviewScope,reviewHistory,countBasis,issueHold,shelfProof,...now}=old;
     if(!equal(before,now)||previousBasis&&previousBasis!==countBasis)return e;
     if(!events.some(x=>x.type==='receive'&&x.key===e.key&&x.site===e.site&&
        (!countBasis||x.id===countBasis)&&equal(x,prior.get(x.id))))return e;

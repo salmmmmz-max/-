@@ -226,6 +226,11 @@
    if(!e.reviewSites||typeof e.reviewOrigin!=='string'||!e.reviewOrigin)return fail(siteMessage);
    out.reviewOrigin=e.reviewOrigin;
   }
+  if(e.reviewHistory!==undefined){
+   if(!(e.reviewSites||e.reviewDecision)||!Array.isArray(e.reviewHistory)||!e.reviewHistory.length||
+      !e.reviewHistory.every(x=>typeof x==='string'&&x))return fail(recountMessage);
+   out.reviewHistory=[...new Set(e.reviewHistory)];
+  }
   if(e.reviewScope!==undefined){
    if(!e.reviewDecision||typeof e.reviewScope!=='string'||!e.reviewScope)return fail(recountMessage);
    out.reviewScope=e.reviewScope;
@@ -493,7 +498,14 @@
      for(const site of other.reviewSites||[])sites.add(site);
      if(other.shelfProof==='review')e={...e,shelfProof:'review'};
     }
-    if(sites.size!==(e.reviewSites?.length||0)){e={...e,reviewSites:[...sites]};delete e.reviewOrigin;siteChanged=true}
+    if(sites.size!==(e.reviewSites?.length||0)){
+     // Reopen the alert for new evidence. Remember only exact decisions
+     // made here, inactive until the warehouse is confirmed again.
+     const {reviewOrigin,reviewDecision,reviewScope,...record}=e;
+     e={...record,reviewSites:[...sites]};
+     if(reviewDecision)e.reviewHistory=[...new Set([...(e.reviewHistory||[]),reviewDecision,...(reviewScope?[reviewScope]:[])])];
+     siteChanged=true;
+    }
    }
    if(e.type==='issue'&&!e.issueHold&&sources.get(e.id)?.some(v=>v.issueHold&&same(e,v)))e={...e,issueHold:true};
    for(const incoming of sources.get(e.id)||[])for(const v of identities(incoming)){

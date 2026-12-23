@@ -336,6 +336,28 @@ def predecision(browser,v59,v61,reverse,mixed):
             q.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
             reopen(q)
             confirmed=save(q)
+            if later is after:
+                first_confirmed=confirmed
+                first_pending=intermediate
+            if later is b2:
+                t=reader(browser,ROOT)
+                for f in [first_confirmed,old,intermediate]:
+                    restore(t,f,'بنضيف')
+                    reopen(t)
+                    assert status(t,'أ',9)==([None,False,None,False] if f is intermediate else [4,False,21,True])
+                t.evaluate("Supply11.stock(all(),'أ')")
+                t.locator('[name=s11review0]').select_option(value='أ')
+                t.once('dialog',lambda d:d.accept())
+                click(t,'s11identify')
+                t.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
+                reopen(t)
+                for f in [old,intermediate,first_pending]*2:
+                    restore(t,f,'بنضيف')
+                    reopen(t)
+                    print('Second confirmation',reverse,status(t,'أ',9),flush=True)
+                    assert status(t,'أ',9)==[4,False,23,True]
+                    assert len(save(t)['book']['materials']['events'])==7
+                t.context.close()
             for f in [intermediate,old,later,intermediate,old,later]:
                 restore(q,f,'بنضيف')
                 reopen(q)
