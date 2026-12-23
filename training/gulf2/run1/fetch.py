@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch the photos named in regions.jsonl into a folder outside the repository, and check each one's SHA-1.
-  python3 fetch.py <photo folder>
+  python3 fetch.py <photo folder> [other regions.jsonl]
 Both sources are public buckets on AWS Open Data. No account or key is needed. A photo that no longer matches is not kept.
 YFCC100M:  the object name is the MD5 of the photo address, each byte printed without a leading zero.
 Landmarks: one byte range of one tar file, from gldv2_offsets.json."""
@@ -16,10 +16,10 @@ def get(url, span=None):
             if k == 3: raise
             time.sleep(k + 1)
 
-def main(out):
+def main(out, regions=os.path.join(HERE, 'regions.jsonl')):
     assert not os.path.abspath(out).startswith(os.path.abspath(os.path.join(HERE, '../../..')) + os.sep), 'keep the photos outside the repository'
     os.makedirs(out, exist_ok=True); at = json.load(open(os.path.join(HERE, 'gldv2_offsets.json'))); rows = {}
-    for l in open(os.path.join(HERE, 'regions.jsonl'), encoding='utf-8'): r = json.loads(l); rows[r['photo']] = r
+    for l in open(regions, encoding='utf-8'): r = json.loads(l); rows[r['photo']] = r
     def one(r):
         p = os.path.join(out, r['photo'] + '.jpg')
         if os.path.exists(p) and hashlib.sha1(open(p, 'rb').read()).hexdigest() == r['sha1']: return True
@@ -33,4 +33,4 @@ def main(out):
     with ThreadPoolExecutor(24) as pool: ok = list(pool.map(one, rows.values()))
     print(sum(ok), 'of', len(ok), 'photos match their recorded SHA-1'); return 0 if all(ok) else 1
 
-if __name__ == '__main__': sys.exit(main(sys.argv[1]))
+if __name__ == '__main__': sys.exit(main(*sys.argv[1:3]))

@@ -1,0 +1,36 @@
+{
+ "written": "before the training of run 2, in the same commit as split.json",
+ "what_is_trained": "field10.json (D10) only: W = W0 + D on frozen DINOv2-small and CLIP ViT-B/32 features read by the app's own worker. W0 is the shipped head, not the candidate of run 1. Rows control, crack, efflorescence, mold, peel, spall and stain. The honeycomb row and the rows of the guard classes stay byte-equal, because no licensed honeycomb photo exists in this set and the guard classes are only there to catch a loss.",
+ "before_the_lock": "The test of run 1 is spent, so its regions may train here. On the train side only, about 40 settings of region weights, margins and lambda were compared by grouped folds to choose the short grid below. 20 regions that are now off were still among them in the first of these comparisons. No model has answered any photo of the new test.",
+ "tuning": {
+  "data": "train side only, 5 folds of whole groups, repeated for every fold seed",
+  "judge": "the final answer of the whole app chain (Expert.verdict to Field10.doubt), replayed by ../run1/replay.cjs, not the head alone",
+  "fold_seeds": [21, 22, 23, 24, 25],
+  "grid": {"margin": [1, 2, 3], "control_margin": [2, 3], "lambda": [0.01, 0.03]},
+  "score": "chance: the share of 4000 draws in which the setting passes the class part of the rule below. A draw takes groups of the train side with replacement until each class has as many regions as the locked test. Mean over the fold seeds. Only the class counts of the test are used",
+  "limit": "a setting that loses a strict hit in the guard classes together, or adds a false alarm on sound, is not eligible",
+  "tie": "chances that are equal after rounding to 0.01: the larger lambda wins, then the smaller margins",
+  "least_chance": 0.3,
+  "below_the_least_chance": "no candidate is made and the test stays unread for a later run"
+ },
+ "test": {
+  "times": 1,
+  "how": "the candidate is frozen and pushed first. Then every test region once with the shipped weights and once with the candidate, in Chromium, through Vision.inspect of the app",
+  "scoring": "the test part of ../run1/rule.json without any change: strict_hit, sound, abstain, lenient and constant_answer, and its limit for percentages (20 regions from 8 independent groups)"
+ },
+ "candidate_passes_if_all": [
+  "peel: more strict hits than before and an exact two-sided McNemar test below 0.05",
+  "no class has fewer strict hits than before",
+  "no country (all classes together) has fewer right answers than before",
+  "false alarms on sound regions do not rise, in total and in the Gulf",
+  "wrong defect names in total do not rise",
+  "median time per photo rises by less than 5 percent and the download by less than 1 percent"
+ ],
+ "app_weights_change_only_if_all": [
+  "the candidate passes",
+  "peeling paint from the Gulf has at least 20 locked test regions from at least 8 independent groups",
+  "honeycombing has at least 20 locked test regions from at least 8 independent groups, or its rows and every rule about it stay unchanged and the owner accepts that it is not evaluated",
+  "Dot has agreed to the change of the file name in sw.js and recognise.js"
+ ],
+ "known_before_training": "The locked test holds 7 Gulf peeling regions from 5 groups and no honeycombing region. So run 2 cannot change the app's weights by itself, whatever its result is. A pass would show that the training works on places and authors it has never seen."
+}
