@@ -510,7 +510,7 @@ const DB=(()=>{
    // Multiple differences, or a count alongside any movement,
    // could include a parallel receipt. Keep every original; require a new count.
    if(counts.length&&!counts.some(e=>e.countHold||e.resolves)&&
-      (counts.length>1||group.some(e=>['receive','issue','return','return-supplier'].includes(e.type))))
+      (counts.length>1||counts.some(e=>e.qty<0)||group.some(e=>['receive','issue','return','return-supplier'].includes(e.type))))
     for(const e of counts)hold.add(e.id);
   }
   if(!hold.size)return raw;
@@ -523,21 +523,50 @@ const DB=(()=>{
  // shared by two current restores is evidence, a negative total alone isn't.
  function reviewWarehouses(book,local,questions,choices){
   const events=book.materials?.events;
-  if(!events?.some(e=>e.type==='issue'))return book;
+  if(!events?.some(e=>e.type==='issue'||e.type==='adjust'&&e.qty<0||e.type==='return-supplier'))return book;
   const owners=new Map(book.entries.map(b=>[b.id,b.site]));
   const prior=new Map((local.materials?.events||[]).map(e=>[e.id,e]));
   const {groups,sites}=shelves(events),reviews=new Map(),proof=new Map();
   for(const group of groups.values()){
+   const {site,key}=group[0];
    const issues=group.filter(e=>e.type==='issue');
+   // Exact links remain binding even if another deduction on the same
+   // shelf also needs a human decision.
+   for(const e of issues){
+    const owner=e.ref&&owners.get(e.ref);
+    if(owner&&owner!==site)reviews.set(e.id,[owner]);
+   }
+   if(sites.get(key).size>1){
+    // A negative count difference or supplier return may have been
+    // separated from its receipt. Reconstruct the old running balance
+    // for diagnosis only, never to reapply suspended adjustments.
+    const deductions=group.filter(e=>e.type==='adjust'&&e.qty<0||e.type==='return-supplier');
+    if(deductions.length){
+     const history=group.map(e=>e.countHold?{...e,countHold:undefined}:e);
+     const original=Materials.ledger(history,site).materials[key];
+     if(!original||(original.bookBalance??original.onHand)<0||original.warnings.some(w=>w.code==='late-entry')){
+      const candidates=[...sites.get(key)].filter(s=>s!==site);
+      const anchor=deductions.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)[0];
+      const old=prior.get(anchor.id);
+      if(old?.reviewSites&&old.type===anchor.type&&old.site===site&&old.key===key&&old.at===anchor.at&&old.qty===anchor.qty){
+       reviews.set(anchor.id,old.reviewSites);
+      }else{
+       const choice=choices[questions.length];
+       questions.push({site,key,qty:Math.abs(anchor.qty),type:anchor.type,candidates});
+       reviews.set(anchor.id,candidates.includes(choice)?[choice]:candidates);
+      }
+      continue;
+     }
+    }
+   }
    if(!issues.length)continue;
-   const {site,key}=issues[0];
    const incoming=Q.sum(group.filter(e=>['receive','return','adjust'].includes(e.type)&&+e.qty>0).map(e=>+e.qty));
    const sameMove=(old,e)=>old&&old.site===site&&old.key===key&&old.qty===e.qty&&old.at===e.at&&old.type===e.type&&(old.ref||'')===(e.ref||'');
    const unlinked=issues.filter(e=>!e.ref||!owners.has(e.ref));
-   const multiple=issues.length>1&&unlinked.length&&sites.get(key).size>1;
-   const balance=multiple&&Materials.ledger(group,site).materials[key];
+   const needsHistory=unlinked.length&&sites.get(key).size>1;
+   const balance=needsHistory&&Materials.ledger(group,site).materials[key];
 
-   const deficit=multiple&&((balance?.bookBalance??balance?.onHand)<0||
+   const deficit=needsHistory&&((balance?.bookBalance??balance?.onHand)<0||
     issues.some(e=>e.issueHold&&e.shelfProof!=='parallel')||
     !issues.some(e=>e.issueHold)&&balance?.warnings.some(w=>w.code==='late-entry'));
    if(deficit&&incoming.ok&&issues.every(e=>e.qty<=incoming.value)){
@@ -564,7 +593,6 @@ const DB=(()=>{
    }
    for(const e of issues){
     const owner=e.ref&&owners.get(e.ref);
-    if(owner&&owner!==site){reviews.set(e.id,[owner]);continue}
     if(owner||sites.get(key).size<2||(incoming.ok&&e.qty<=incoming.value))continue;
     const candidates=[...sites.get(key)].filter(s=>s!==site);
     const old=prior.get(e.id);

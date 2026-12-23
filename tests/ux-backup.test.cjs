@@ -224,3 +224,41 @@ test('split legacy deficit needs one identity decision before either warehouse c
   }
  }
 });
+
+test('a deduction stranded by an old rename holds both warehouses even without any issue',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw,choices=[])=>DB.merge(book,DB.plan(raw,book,null,choices),false,false,()=>null).next;
+ for(const type of ['adjust','return-supplier'])for(const mixed of [false,true]){
+  const events=[independent,{...first,site:'الشرقي'},movement('loss',type,type==='adjust'?-4:4)];
+  if(mixed)events.push(movement('small','receive',4),movement('out','issue',4));
+  for(const prior of [false,true]){
+   const raw=file(events.map(e=>prior&&e.type==='adjust'?{...e,countHold:true}:e));
+   if(prior)Object.assign(raw,DB.backupHeader(raw.book));
+   const plan=DB.plan(raw,empty,null);
+   assert.equal(plan.questions.length,1);
+   assert.equal(shelf({book:merge(empty,raw)},'ب').onHand,null);
+   let book=merge(empty,raw,['الشرقي']);
+   for(let i=0;i<2;i++){
+    assert.deepEqual(book.materials.events.map(e=>[e.id,e.qty,e.site]),events.map(e=>[e.id,e.qty,e.site]));
+    assert.equal(shelf({book},'ب').onHand,21);
+    for(const site of ['أ','الشرقي']){
+     assert.equal(shelf({book},site).onHand,null);
+     assert.equal(Materials.record(book.materials.events,movement('test','issue',9,site)).ok,false);
+    }
+    const saved=await read({format:'daftar-field-1',book});
+    assert.equal(saved.format,'daftar-field-2');
+    book=merge(merge(empty,saved),raw);
+   }
+  }
+ }
+});
+
+test('a later receipt does not erase evidence of an earlier unlinked deficit',()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const raw=file([independent,{...first,site:'الشرقي'},movement('out','issue',6),{...movement('late','receive',10),at:2}]);
+ const plan=DB.plan(raw,empty,null,['الشرقي']);
+ assert.equal(plan.questions.length,1);
+ const book=DB.merge(empty,plan,false,false,()=>null).next;
+ assert.equal(shelf({book},'الشرقي').onHand,null);
+ assert.equal(shelf({book},'ب').onHand,21);
+});

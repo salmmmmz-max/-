@@ -248,7 +248,7 @@
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${notice()}${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
-   ${uncertain.map((e,i)=>`<section class="alert"><b>مراجعة موقع الصرف</b><p>${e.shelfProof==='review'?'عجز تراكمي في الصرف':'صرف '+E(format(e.qty))} · ${E(Materials.parseKey(e.key).name)} في ${E(e.site)} دون رابط كافٍ. تبقى المادة معلّقة في كل الاحتمالات حتى تتحقق من الأصلين.</p>
+   ${uncertain.map((e,i)=>`<section class="alert"><b>مراجعة موقع الحركة</b><p>${e.shelfProof==='review'?'عجز تراكمي في الصرف':E(Materials.types[e.type])+' '+E(format(e.qty))} · ${E(Materials.parseKey(e.key).name)} في ${E(e.site)} دون رابط كافٍ. تبقى المادة معلّقة في كل الاحتمالات حتى تتحقق من الأصلين.</p>
     ${select('s11review'+i,'الموقع الآخر محل التعارض',Object.fromEntries([['','اترك الرصيد معلّقًا'],...(e.shelfProof==='review'?[[e.site,'نفس المخزن بعد التحقق · '+e.site+' · يلزم جرد']]:[]),...e.reviewSites.map(s=>[s,s])]),'')}
     ${btn('s11identify','تأكيد الموقع بعد المراجعة','check','pale full',i)}</section>`).join('')}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>

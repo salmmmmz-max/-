@@ -189,6 +189,7 @@ def inspect_upgrade(before,old_file,reverse,linked,balance=6):
               return p.ready&&!Materials.purchase(p,e).ok&&Supply11.csv(p,false,'',e)==='';
             }""")
     if not linked and not reverse:
+        print('Before identity review',status(p,'الشرقي',9),flush=True)
         assert status(p,'الشرقي',9)==[None,False,None,False]
         p.evaluate("Supply11.stock(all(),'أ')")
         p.locator('[name=s11review0]').select_option(label='الشرقي')
@@ -229,7 +230,7 @@ def local_counts(browser,base):
         print('In-place counts legacy',legacy,'confirmed 12 twice, B 21',flush=True)
         p.context.close()
 
-def legacy_delivery(browser,base,linked,split=False):
+def legacy_delivery(browser,base,linked,split=False,count=None):
     # Exercise the original rename, receipt, issue and merge handlers.
     east=reader(browser,base)
     shared=snapshots(east,'clean')[0]
@@ -250,9 +251,12 @@ def legacy_delivery(browser,base,linked,split=False):
     old.evaluate("Supply11.stock(all(),'أ')")
     balance=8 if split else 6
     steps=[('s11receive','4'),('s11issue','3'),('s11issue','3')] if split else [('s11receive','2'),('s11issue','6')]
+    if count:
+        steps=[('s11adjust','6')] if count=='single' else [('s11receive','4'),('s11adjust','10'),('s11issue','4')]
     for n,(action,qty) in enumerate(steps,3):
         click(old,action)
         old.locator('[name=s11qty]').fill(qty)
+        if action=='s11adjust':old.locator('[name=s11note]').fill('عد فعلي')
         if action=='s11issue':old.locator('[name=s11ref]').select_option('wall' if linked else '')
         submit(old)
         old.wait_for_function('n=>book().materials.events.length===n',arg=n)
@@ -262,7 +266,10 @@ def legacy_delivery(browser,base,linked,split=False):
         restore(p,other,'بنضيف')
         reopen(p)
         old_file=save(p)
-        inspect_upgrade(p,old_file,reverse,linked,balance)
+        if count:
+            print('Old count before upgrade',count,'reverse',reverse,status(p,'أ' if reverse else 'الشرقي',9),flush=True)
+        expected=None if count else balance
+        inspect_upgrade(p,old_file,reverse,linked,expected)
         current=reader(browser,ROOT)
         for attempt in range(2):
             if reverse or linked:
@@ -280,8 +287,8 @@ def legacy_delivery(browser,base,linked,split=False):
                 current.locator('#form').wait_for(state='hidden')
             reopen(current)
             observed=status(current,'أ' if reverse else 'الشرقي',9)
-            print('Old rename split',split,'linked',linked,'reverse',reverse,observed,flush=True)
-            assert observed==[balance if reverse else None,False,21,True]
+            print('Old rename split',split,'count',count,'linked',linked,'reverse',reverse,observed,flush=True)
+            assert observed==[expected if reverse else None,False,21,True]
             if not reverse:
                 assert status(current,'أ',1)==[None,False,21,True]
                 assert current.evaluate("""()=>{
@@ -306,6 +313,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)
     legacy_delivery(browser,base,False,True)
+    for case in ['single','mixed']:legacy_delivery(browser,base,False,count=case)
     previous=tree_at(tmp,PREVIOUS)
     interim=tree_at(tmp,INTERIM)
     for kind,site,qty in [('site','الشرقي',9),('count','أ',13)]:

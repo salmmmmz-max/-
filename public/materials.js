@@ -198,7 +198,7 @@
   const out={id:e.id,at:e.at,site:e.site,key:e.key,type:e.type,qty};
   if(e.reviewSites!==undefined){
    const sites=e.reviewSites;
-   if(e.type!=='issue'||!Array.isArray(sites)||!sites.length||new Set(sites).size!==sites.length||
+   if(!(e.type==='issue'||e.type==='adjust'&&qty<0||e.type==='return-supplier')||!Array.isArray(sites)||!sites.length||new Set(sites).size!==sites.length||
       !sites.every(s=>typeof s==='string'&&s.trim()&&s!==e.site&&s.length<10000))return fail(siteMessage);
    out.reviewSites=sites.slice();
   }
@@ -427,7 +427,7 @@
   let siteChanged=false;
   u.events=u.events.map(e=>{
    const variants=(e.siteVariants||[]).slice();
-   if(e.type==='issue'){
+   if(['issue','adjust','return-supplier'].includes(e.type)){
     const sites=new Set(e.reviewSites);
     for(const other of sources.get(e.id)||[])if(same(e,other)){
      for(const site of other.reviewSites||[])sites.add(site);
