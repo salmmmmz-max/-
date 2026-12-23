@@ -31,3 +31,38 @@
 03:13:29 final fit on all regions already read, 146 iterations, twice, same bytes True
 03:13:29 sha256 candidate 92e166e0ccdf224f76cdac27e8fda1315dd7fc547bd105283c2f06613549f949 320381 bytes. It has no test and stays outside the app
 03:13:29 done in 505 s
+03:27:02 --- run 3, 2026-12-23 python 3.13.18 numpy 2.5.3 scipy 1.18.1 x86_64
+03:27:02 sha256 plan.json e7ce5c2111018d3cc20a525d8539ebdcd746c4ab85d292a071e358fd0117269c
+03:27:02 sha256 sites.json 7123069b476761ad47b74bdb37a427e67bac9ec04bb2f39c9eb177ad0afb541f
+03:27:02 sha256 train3.py 41820234aa419990166eda58131c8ca7f180cd3b94c891b5fcd1815546118e72
+03:27:02 sha256 folds3.py 4b751d4ba08792bd9784f96561dba56e95fcd153ab1b09a8f5e5559cbefcc63e
+03:27:02 sha256 train2.py ceedb9b6281fcf84fcd21487ec70a275c5360af694bcc969be71c5d35a651671
+03:27:02 sha256 split.json 3950ed365ec762c6e99270f96b1dd1eb33baa8f5408068f8df993fd7fa6b8bdd
+03:27:02 sha256 views.json 01a69235de917185b70d0cd9933e7706c513643550d8807e1a6c04642a4a4de5
+03:27:02 sha256 views.f32 a4cccf5cc8e078223cb6bcdfa99b03f2a8a312af69ea4fd36a1798fd097e9283
+03:27:02 sha256 train.jsonl e59d80d76556361ea49a38ee84b588363c80b436e0effcc00e3f248087a94697
+03:27:02 sha256 field10.json 2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70
+03:27:04 regions already read: 1066 views 8528 groups 800 after the named sites are joined 787 {'sound': 267, 'peel': 294, 'glass': 35, 'corrosion': 68, 'damp': 118, 'crack': 131, 'asphalt': 27, 'burn': 14, 'pond': 22, 'spall': 73, 'ceiling': 8, 'brokenTile': 9}
+03:27:04 16 settings, 5 fold seeds, 5 folds each
+03:34:51 fitted 400 heads in 469 s
+03:35:02 shipped, right / wrong name / no name of regions: peel 182/93/19 of 294 crack 66/49/16 of 131 damp 73/28/17 of 118 spall 22/48/3 of 73 sound 174/93/154 of 267 corrosion 41/17/9 of 68 asphalt 25/1/1 of 27 brokenTile 7/2/0 of 9 burn 1/12/1 of 14 ceiling 6/2/0 of 8 glass 31/4/0 of 35 pond 20/1/1 of 22
+03:35:02 margin 2 guard 1 crack 1.5 lambda 0.1        peel +29.6 -1.8 crack +7.4 -2.6 damp +14.4 -3.2 spall +7.6 -0 sound +37 -7.8 corrosion +1 -0 brokenTile +0 -1 | false alarms 63.8 wrong names 287.0 | chance 0.5152 peel 0.9698 classes 0.5325 
+03:35:02 margin 2 guard 1 crack 2.5 lambda 0.1        peel +29.2 -1.6 crack +8.2 -2.4 damp +14.2 -4.6 spall +7 -0 sound +36 -8.4 corrosion +1 -0 brokenTile +0 -1 | false alarms 65.4 wrong names 290.4 | chance 0.5118 peel 0.9752 classes 0.5273 
+03:35:02 margin 2 guard 0 crack 1.5 lambda 0.1        peel +30.8 -1.2 crack +7.6 -2.6 damp +14.4 -3.8 spall +7 -0 sound +36.8 -7.6 corrosion +0.8 -0.2 brokenTile +0 -1 | false alarms 63.8 wrong names 287.2 | chance 0.4981 peel 0.9942 classes 0.502 (not eligible)
+03:35:02 margin 2 guard 0 crack 2.5 lambda 0.1        peel +30.4 -1.2 crack +8.4 -2.4 damp +14.4 -4.8 spall +6.8 -0 sound +36 -8.4 corrosion +0.8 -0.4 brokenTile +0 -1 | false alarms 65.4 wrong names 290.2 | chance 0.4571 peel 0.9938 classes 0.4617 (not eligible)
+03:35:02 margin 1 guard 1 crack 2.5 lambda 0.1        peel +24 -2 crack +7.6 -2.6 damp +13.4 -4.8 spall +7.2 -0 sound +37 -7.8 corrosion +1 -0 brokenTile +0 -1 | false alarms 63.8 wrong names 291.8 | chance 0.4548 peel 0.9 classes 0.5044 
+03:35:02 margin 2 guard 1 crack 2.5 lambda 0.03       peel +32.4 -2.4 crack +8.6 -3.6 damp +14.2 -6.4 spall +10.6 -0 sound +42.2 -9 corrosion +0.8 -0 brokenTile +0 -1 | false alarms 59.8 wrong names 278.8 | chance 0.4534 peel 0.9779 classes 0.4644 (not eligible)
+03:35:02 margin 2 guard 1 crack 1.5 lambda 0.03       peel +33 -2.4 crack +7.6 -3.8 damp +14.2 -5.4 spall +11.2 -0 sound +43.2 -8.6 corrosion +0.8 -0 brokenTile +0 -1 | false alarms 58.4 wrong names 275.4 | chance 0.4505 peel 0.979 classes 0.4606 (not eligible)
+03:35:02 margin 1 guard 0 crack 2.5 lambda 0.1        peel +25.2 -1.6 crack +7.8 -2.6 damp +13 -4.8 spall +7.4 -0 sound +36.4 -7.6 corrosion +1 -0.2 brokenTile +0 -1 | false alarms 64.2 wrong names 292.0 | chance 0.4482 peel 0.9468 classes 0.4747 (not eligible)
+03:35:02 margin 1 guard 1 crack 1.5 lambda 0.1        peel +24.6 -2 crack +7 -2.8 damp +13 -4.8 spall +8.2 -0 sound +38.2 -7.6 corrosion +1 -0 brokenTile +0 -1 | false alarms 62.4 wrong names 289.4 | chance 0.4439 peel 0.914 classes 0.4855 
+03:35:02 margin 2 guard 0 crack 1.5 lambda 0.03       peel +33.2 -2.2 crack +7.8 -3.6 damp +14.2 -5.6 spall +11.2 -0 sound +43.4 -8.6 corrosion +0.8 -0.2 brokenTile +0 -1 | false alarms 58.2 wrong names 275.0 | chance 0.4421 peel 0.985 classes 0.4491 (not eligible)
+03:35:02 margin 1 guard 1 crack 2.5 lambda 0.03       peel +28.8 -2.2 crack +7.8 -3.4 damp +13.8 -6.6 spall +11.2 -0 sound +43.2 -8.2 corrosion +1 -0 brokenTile +0 -1 | false alarms 58.0 wrong names 277.2 | chance 0.4318 peel 0.9621 classes 0.4489 
+03:35:02 margin 1 guard 0 crack 1.5 lambda 0.1        peel +26 -1.6 crack +7 -2.8 damp +12.6 -4.8 spall +8 -0 sound +37.6 -7.6 corrosion +1 -0.2 brokenTile +0 -1 | false alarms 63.0 wrong names 289.6 | chance 0.431 peel 0.9557 classes 0.4529 (not eligible)
+03:35:02 margin 2 guard 0 crack 2.5 lambda 0.03       peel +32.4 -2.2 crack +8.2 -3.6 damp +14 -6.4 spall +10.2 -0 sound +42.8 -8.8 corrosion +0.8 -0.2 brokenTile +0 -1 | false alarms 59.0 wrong names 278.4 | chance 0.43 peel 0.9829 classes 0.4376 (not eligible)
+03:35:02 margin 1 guard 0 crack 2.5 lambda 0.03       peel +29.8 -2.2 crack +7.8 -3.4 damp +13.8 -6.8 spall +10.6 -0 sound +44 -8 corrosion +1 -0.2 brokenTile +0 -1 | false alarms 57.0 wrong names 276.2 | chance 0.4137 peel 0.969 classes 0.4268 (not eligible)
+03:35:02 margin 1 guard 1 crack 1.5 lambda 0.03       peel +28.8 -2.4 crack +7 -4 damp +14 -6.2 spall +12 -0 sound +44.6 -7.6 corrosion +1 -0 brokenTile +0 -1 | false alarms 56.0 wrong names 275.0 | chance 0.4133 peel 0.9582 classes 0.4309 
+03:35:02 margin 1 guard 0 crack 1.5 lambda 0.03       peel +30.2 -2.2 crack +7 -3.8 damp +13.8 -6 spall +12.2 -0 sound +44.4 -7.6 corrosion +1 -0.2 brokenTile +0 -1 | false alarms 56.2 wrong names 273.6 | chance 0.4058 peel 0.9731 classes 0.4166 (not eligible)
+03:35:02 chosen margin 2 guard 1 crack 1.5 lambda 0.1
+03:35:20 final fit on all regions already read, 103 iterations, twice, same bytes True
+03:35:20 sha256 candidate 06846d6068975f8ebb485879834ccae3ae83d7d36883973b16e4b40e069399f7 320427 bytes. It has no test and stays outside the app
+03:35:20 done in 498 s
