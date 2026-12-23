@@ -262,3 +262,39 @@ test('a later receipt does not erase evidence of an earlier unlinked deficit',()
  assert.equal(shelf({book},'الشرقي').onHand,null);
  assert.equal(shelf({book},'ب').onHand,21);
 });
+
+test('held counts never stack or relock a resolved count on another warehouse',async()=>{
+ const empty={sites:[],entries:[],rev:0};
+ const merge=(book,raw)=>DB.merge(book,DB.plan(raw,book,null),false,false,()=>null).next;
+ const branch=qty=>id=>{
+  const raw=file([first,independent,{...movement(id,'adjust',qty-10),at:2}]);
+  return {...raw,...DB.backupHeader(raw.book)};
+ };
+ for(const qty of [0,4,6])for(const reverse of [false,true]){
+  const pair=['a','b'].map(branch(qty));
+  if(reverse)pair.reverse();
+  const joined=merge(merge(empty,pair[0]),pair[1]);
+  for(const immediate of [true,false]){
+   let book=joined;
+   const restore=async expected=>{
+    const saved=await read({format:'daftar-field-1',book});
+    for(let i=0;i<2;i++){
+     book=merge(i?book:empty,saved);
+     assert.equal(shelf({book},'ب').onHand,21);
+     assert.equal(shelf({book}).onHand,expected);
+     assert.equal(book.materials.events.some(e=>e.reviewSites),false);
+    }
+   };
+   if(!immediate)await restore(null);
+   const result=Materials.recount(book.materials.events,{...movement('fresh','adjust',qty),at:4});
+   assert.ok(result.ok);
+   book={...book,materials:{...book.materials,events:result.events}};
+   await restore(qty);
+   for(const original of pair)book=merge(book,original);
+   await restore(qty);
+   assert.equal(book.materials.events.length,5);
+   assert.ok(Materials.record(book.materials.events,movement('b-use','issue',21,'ب')).ok);
+   assert.equal(Materials.record(book.materials.events,movement('bad','issue',9)).ok,false);
+  }
+ }
+});

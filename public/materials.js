@@ -234,6 +234,26 @@
   }
   return {events:[...seen.values()],conflicts};
  }
+ // A held difference is a possible historical reading, not a movement.
+ // Compare alternatives independently against the running balance. Once
+ // a fresh count resolves an alternative it cannot affect later checks.
+ function deductionDeficit(group){
+  const list=chronological(sift(unique(group).events).counted);
+  const open=new Set(needsCount(list));
+  let running=0,lowest=0;
+  for(const e of list){
+   if(e.countHold){
+    if(open.has(e.id))lowest=Math.min(lowest,+e.qty);
+   }else{
+    const n=Q.sum([running,inward[e.type]*e.qty]);
+    if(!n.ok)return true;
+    running=n.value;
+   }
+   const possible=Q.sum([running,lowest]);
+   if(!possible.ok||possible.value<0)return true;
+  }
+  return false;
+ }
  function balance(k,list){
   // Retain both original readings for audit. Neither difference moves stock.
   const recount=needsCount(list);
@@ -816,5 +836,5 @@
    'الكمية تقديرية من الحصر. سجّل المصروف والمرتجع.'].join('\n')};
  }
 
- globalThis.Materials=Object.freeze({lockedShelves,units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
+ globalThis.Materials=Object.freeze({deductionDeficit,lockedShelves,units,types,unclear,said,key,parseKey,collect,resolve,plan,record,recount,ledger,mergeEvents,remaining,approve,revise,impact,affectedDocs,valid,mergeState,review,current,proposal,purchase,commitOrder,supplierText,orderedText,request,renameSite,leftOut,rowTag,unlogged,issuedElsewhere});
 })();

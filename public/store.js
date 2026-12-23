@@ -541,10 +541,7 @@ const DB=(()=>{
     // separated from its receipt. Reconstruct the old running balance
     // for diagnosis only, never to reapply suspended adjustments.
     const deductions=group.filter(e=>e.type==='adjust'&&e.qty<0||e.type==='return-supplier');
-    if(deductions.length){
-     const history=group.map(e=>e.countHold?{...e,countHold:undefined}:e);
-     const original=Materials.ledger(history,site).materials[key];
-     if(!original||(original.bookBalance??original.onHand)<0||original.warnings.some(w=>w.code==='late-entry')){
+    if(deductions.length&&Materials.deductionDeficit(group)){
       const candidates=[...sites.get(key)].filter(s=>s!==site);
       const anchor=deductions.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)[0];
       const old=prior.get(anchor.id);
@@ -556,7 +553,6 @@ const DB=(()=>{
        reviews.set(anchor.id,candidates.includes(choice)?[choice]:candidates);
       }
       continue;
-     }
     }
    }
    if(!issues.length)continue;

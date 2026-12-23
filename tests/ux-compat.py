@@ -203,6 +203,47 @@ def inspect_upgrade(before,old_file,reverse,linked,balance=6):
     assert [(e['id'],e['site'],e['qty']) for e in saved['book']['materials']['events']]==[(e['id'],e['site'],e['qty']) for e in old_file['book']['materials']['events']]
     p.context.close()
 
+def independent_stock(browser,reverse):
+    p=reader(browser,ROOT)
+    left,right=snapshots(p,'count')
+    for f in (left,right):
+        f['book']['materials']['events'][-1]['qty']=-6
+        f['stockGuard']=p.evaluate('b=>DB.backupHeader(b).stockGuard',f['book'])
+    if reverse:left,right=right,left
+    def check(page,counted):
+        want=4 if counted else None
+        result=status(page,'أ',9)
+        print('Independent stock',reverse,'counted',counted,result,flush=True)
+        assert result==[want,False,21,True]
+        assert page.evaluate("book().materials.events.every(e=>!e.reviewSites)")
+        assert page.evaluate("book().materials.events.length")==4+counted
+    for f in [left,right]:
+        restore(p,f,'بنضيف')
+    check(p,False)
+    for counted in [False,True]:
+        if counted:
+            p.evaluate("Supply11.stock(all(),'أ')")
+            click(p,'s11adjust')
+            p.locator('[name=s11qty]').fill('4')
+            p.locator('[name=s11note]').fill('تأكيد الجرد')
+            submit(p)
+            p.wait_for_function('book().materials.events.length===5')
+        reopen(p)
+        check(p,counted)
+        saved=save(p)
+        fresh=reader(browser,ROOT)
+        for i in range(2):
+            restore(fresh,saved,'بنضيف')
+            reopen(fresh)
+            check(fresh,counted)
+        if counted:
+            for old in [left,right]:
+                restore(fresh,old,'بنضيف')
+                reopen(fresh)
+                check(fresh,True)
+        fresh.context.close()
+    p.context.close()
+
 def local_counts(browser,base):
     for legacy in [True,False]:
         p=reader(browser,base if legacy else ROOT)
@@ -309,6 +350,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BIN'))
     print('Offline reader compatibility WebKit',browser.version,flush=True)
     for reverse in [False,True]:parallel_issues(browser,reverse)
+    for reverse in [False,True]:independent_stock(browser,reverse)
     base=tree_at(tmp,BASE)
     local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)
