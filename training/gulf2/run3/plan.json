@@ -1,0 +1,16 @@
+{
+ "purpose": "One more candidate from every photo that runs 1 and 2 have already read. There is no unread sample for it, so it has no test and cannot enter the app.",
+ "train_side": "Every region on the train side or the test side of ../run2/split.json. The regions marked off stay out.",
+ "rows": ["control", "crack", "efflorescence", "mold", "peel", "spall", "stain"],
+ "unchanged_rows": "every other row keeps its exact text, honeycomb included",
+ "tuning": {
+  "fold_seeds": [1, 2, 3, 4, 5],
+  "folds": 5,
+  "fold_unit": "group of ../run2/split.json",
+  "grid": {"margin": [1, 2], "guard_margin": [0, 1], "crack_weight": [1.5, 2.5], "lambda": [0.03, 0.1]},
+  "control_margin": 2,
+  "choice": "the setting with the best chance, as in run 2: the share of draws in which the class part of the rule holds, with class sizes like the run 2 test. Only settings that lose nothing on the guard classes together and do not raise false alarms. Ties: larger lambda, then smaller margins, then smaller crack weight"
+ },
+ "numbers_from_cross_validation_are": "an estimate for choosing, not a test",
+ "before_any_use": "a new list of photos nobody has scored, from other authors and sites, labelled and locked first, with 20 Gulf peeling regions from 8 groups and 20 honeycombing regions from 8 groups. ../own/ does this with an engineer's own site photos"
+}
