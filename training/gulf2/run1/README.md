@@ -22,6 +22,7 @@ On a sound region the rule counts every answer without a defect name as right, "
 
 - It fails the rule on three points: the gain on peeling paint is too small to be certain, and cracks and damp each lose ground. Three painted walls with a crack are now called peeling.
 - What did improve: false alarms on sound walls (26 to 10) and wrong names in total (81 to 67).
+- Five of the 284 test regions show a site that a train photo by another author also names: Alcatraz (2), Eastern State Penitentiary (1), Ohio State Reformatory (2). Found by name after the test; both weights give the same answers on them. `python3 ../run2/same_site.py` scores the test without them, same verdict.
 - The first version of this page and of `report.py` left abstentions on sound regions out of the right answers, against `rule.json`. QA found it. The tables were counted again from the stored answers. No answer, label, split or weight changed, and the verdict is the same.
 - Honeycombing is not in the training set, and it shows. On two honeycomb photos looked at locally the name stayed right with both weights, but the candidate's spalling score rose from −0.6 to 2.3 and from −0.3 to 1.7, close to the honeycomb score. A next run needs real honeycomb photos on the train side. (Figure 5 of doi 10.1038/s41598-025-06971-1, CC BY-NC-ND. Not used for training, not in the repository, not counted.)
 - Time on the local web, one page, 24 photos twice: median 1.18 s with the shipped weights, 1.09 s with the candidate. File size 320,772 and 320,467 bytes.
@@ -30,7 +31,7 @@ On a sound region the rule counts every answer without a defect name as right, "
 | file | what it is |
 | --- | --- |
 | `regions.jsonl` | every marked region: page, author, licence, date, country and how it is known, box, both labels, whether it is used and why not, SHA-1 of the photo |
-| `joins.json` | photos that must stay on one side: near-duplicates, same place, same scene |
+| `joins.json` | photos that must stay on one side: near-duplicates, same camera position, same scene |
 | `split.json` | the locked split with its SHA-256, seed and counts |
 | `rule.json` | how settings are chosen, how the test is scored and when weights may change. Written before training |
 | `split.py`, `check_split.py` | rebuild the split, and test the separation of authors, places, photos and near-duplicates. It also counts how the test photos were found |

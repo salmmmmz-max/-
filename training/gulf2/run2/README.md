@@ -17,7 +17,7 @@ Status: **finished. The candidate does not pass, so the app's weights stay as th
 | Gulf, all classes | 43 / 18 | 18 (42 %) | 23 (53 %) | +7 −2 |
 
 - **Why it fails:** the rule lets no class lose. Cracks lose two of 45, corrosion one of 29 and broken tile one of 4. Every other condition holds, peeling paint included.
-- The gain on peeling paint is larger than chance, on authors and places the training never saw. It comes mostly from paint that the shipped head calls corrosion or salt.
+- The gain on peeling paint is larger than chance, on authors the training never saw. It stays the same without the two peeling regions whose site is named on the train side too. It comes mostly from paint that the shipped head calls corrosion or salt.
 - Four of the seven Gulf regions it wins are sound surfaces. Qatar's four cracks are one survey of one author, and the candidate loses two of them.
 - `TEST.md` has every class, country, abstention and answer. `python3 report2.py --check` rebuilds it from `answers.jsonl`.
 
@@ -25,7 +25,9 @@ This test is spent. Its photos may train a later candidate, but they cannot test
 
 ## The sample
 
-462 test regions from 379 groups. No author, place or scene of the test is on the train side.
+462 test regions from 379 groups. No author of the test is on the train side, and no camera position or scene the lock could see.
+
+**Three test regions break the site rule.** A search by name after the test was read found them: Tate Modern (crack), Alcatraz and Eastern State Penitentiary (peeling). Photos of the same sites by other authors are on the train side. They have no camera position, so the lock missed them. The split stays as locked. Without the three, peeling goes 86 → 98 of 162 (p .0042), cracks 18 → 16 of 44, and the verdict is the same. Run 1 has five such regions, also without effect. `same_site.json` lists them and `python3 same_site.py` scores both tests without them. A site that no text names could still be on both sides.
 
 | regions / independent groups | train | locked test | test, Gulf only |
 | --- | --- | --- | --- |
