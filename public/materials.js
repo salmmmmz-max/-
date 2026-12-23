@@ -226,6 +226,10 @@
    if(!e.reviewSites||typeof e.reviewOrigin!=='string'||!e.reviewOrigin)return fail(siteMessage);
    out.reviewOrigin=e.reviewOrigin;
   }
+  if(e.reviewScope!==undefined){
+   if(!e.reviewDecision||typeof e.reviewScope!=='string'||!e.reviewScope)return fail(recountMessage);
+   out.reviewScope=e.reviewScope;
+  }
   if(e.reviewDecision!==undefined){
    if(!(e.countBasis||e.shelfProof==='parallel')||typeof e.reviewDecision!=='string'||!e.reviewDecision)return fail(recountMessage);
    out.reviewDecision=e.reviewDecision;

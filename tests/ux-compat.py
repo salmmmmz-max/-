@@ -315,25 +315,39 @@ def predecision(browser,v59,v61,reverse,mixed):
             assert len(save(fresh)['book']['materials']['events'])==7
         fresh.context.close()
         # Confirm locally after importing the unresolved export FIRST.
-        for later in [after,latest]:
+        b2=json.loads(json.dumps(after))
+        events=b2['book']['materials']['events']
+        events.append(dict(events[0],id='newB',type='receive',site='ب',qty=2,at=10))
+        b2.update(p.evaluate('b=>DB.backupHeader(b)',b2['book']))
+        b2['counts']=p.evaluate('f=>backupCounts(f)',b2)
+        for later in [after,latest,b2]:
             q=reader(browser,ROOT)
-            expected=4 if later is after else 3
+            expected=3 if later is latest else 4
+            independent=23 if later is b2 else 21
             for f in [old,later,later]:
                 restore(q,f,'بنضيف')
                 reopen(q)
             assert status(q,'أ',9)==[None,False,None,False]
+            intermediate=save(q)
             q.evaluate("Supply11.stock(all(),'أ')")
             q.locator('[name=s11review0]').select_option(value='أ')
             q.once('dialog',lambda d:d.accept())
             click(q,'s11identify')
             q.wait_for_function("book().materials.events.every(e=>!e.reviewSites)")
             reopen(q)
-            for f in [old,later,old,later]:
+            confirmed=save(q)
+            for f in [intermediate,old,later,intermediate,old,later]:
                 restore(q,f,'بنضيف')
                 reopen(q)
                 print('61 unresolved first',reverse,status(q,'أ',9),flush=True)
-                assert status(q,'أ',9)==[expected,False,21,True]
-                assert len(save(q)['book']['materials']['events'])==(6 if expected==4 else 7)
+                assert status(q,'أ',9)==[expected,False,independent,True]
+                assert len(save(q)['book']['materials']['events'])==(6 if later is after else 7)
+            q.context.close()
+            q=reader(browser,ROOT)
+            for f in [confirmed,intermediate,old]:
+                restore(q,f,'بنضيف')
+                reopen(q)
+                assert status(q,'أ',9)==[expected,False,independent,True]
             q.context.close()
     p.context.close()
 

@@ -281,17 +281,19 @@
      const source=state.events.filter(x=>x.site!==e.site||x.key!==e.key||x.countHold||
       !x.resolves?.length||!x.resolves.every(id=>ids.has(id)));
      const decision=e.reviewOrigin||Materials.reviewDecision(source,e.key);
+     const scope=Materials.reviewDecision(state.events,e.key);
+     const verified={reviewDecision:decision,...(scope===decision?{}:{reviewScope:scope})};
      const events=state.events.map(x=>{
       if(receipt){
        if(x.type==='issue'&&x.site===e.site&&x.key===e.key&&!x.reviewSites)
         return {...x,issueHold:true,shelfProof:'parallel'};
        if(!x.countHold||x.key!==e.key||x.site!==e.site||x!==e&&x.reviewSites)return x;
        const {reviewSites,reviewOrigin,...rest}=x;
-       return {...rest,countBasis:receipt.id,...(x===e?{reviewDecision:decision}:{})};
+       return {...rest,countBasis:receipt.id,...(x===e?verified:{})};
       }
       if(parallel&&x.type==='issue'&&x.key===e.key&&x.site===e.site){
        const {reviewSites,reviewOrigin,...rest}=x;
-       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?{reviewDecision:decision}:{})};
+       return x!==e&&reviewSites?x:{...rest,issueHold:true,shelfProof:'parallel',...(x===e?verified:{})};
       }
       if(x!==e)return x;
       const {shelfProof,reviewOrigin,...rest}=x;

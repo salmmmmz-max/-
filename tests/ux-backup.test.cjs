@@ -437,9 +437,12 @@ test('manual verification binds to the unresolved source, independent of later c
  book=merge(book,z);
  const alert=book.materials.events.find(e=>e.reviewSites);
  assert.equal(alert.reviewOrigin,origin);
+ const intermediate=await read({book});
+ alert.reviewScope=Materials.reviewDecision(book.materials.events,key);
  alert.reviewDecision=alert.reviewOrigin;
  delete alert.reviewSites;delete alert.reviewOrigin;
- for(const f of [x,z,x,z]){
+ book=merge(empty,await read({book}));
+ for(const f of [intermediate,x,z,intermediate,x,z]){
   book=merge(book,f);
   assert.equal(shelf({book}).onHand,3);
   assert.equal(shelf({book},'ب').onHand,21);
