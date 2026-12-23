@@ -14,11 +14,29 @@ const sameSite=(left,right)=>siteKey(left)===siteKey(right);
 const tomorrow=/(?:^|\s)(?:و)?(?:باجر|باكر|بكرا|بكره|بكرة|غدا)(?=\s|$)/u;
 const hazardLead=/^(?:و\s*)?(?:اللوح[ةه] مفتوح[ةه] بدون قفل|الحفر[ةه] ما عليها غطا)/u;
 const coverLead=/^(?:و\s*)?(?:(?:باجر|باكر|بكرا|بكره|بكرة|غدا)\s+(?:الصبح\s+)?)?(?:بيدفنون|بيصبون|ب?يغطون|ب?يسكرون|ب?يقفلون|ب?يتغطى|ب?ينغطى)(?=\s|$)/u;
-function parse(source,roundParse=root.Round11?.parse){
+function parse(source,roundParse=root.Round11?.parse,knownSites=[]){
  if(typeof source!=='string')return {site:'',items:[]};
  const header=head.exec(source),body=header?source.slice(header[0].length):source;
  const names=new Map();
- for(const match of norm(source).matchAll(sites))names.set(siteKey(match[1]),match[1]);
+ // Restore keeps literal labels. Only collapse digit variants for a unique site.
+ const byKey=new Map();
+ for(const label of knownSites){
+  const key=siteKey(label);
+  if(!byKey.has(key))byKey.set(key,new Set());
+  byKey.get(key).add(label);
+ }
+ // Match the user's spelling first. Folding hamza before matching can erase
+ // a second literal identity even when both sites exist in the restored book.
+ const rawNames=[...source.matchAll(sites)];
+ const folded=[...norm(source).matchAll(sites)];
+ const matches=rawNames.length===folded.length?rawNames:folded;
+ for(const [,label] of matches){
+  const key=siteKey(label),group=byKey.get(key);
+  if(group?.size>1){
+   if(matches!==rawNames||!group.has(label))return {site:'',items:[],ambiguous:true};
+   names.set(label,label);
+  }else names.set(key,label);
+ }
  if(names.size>1)return {site:'',items:[],mixed:true};
  const ends=[0];let depth=0;
  for(let i=0;i<body.length;i++){

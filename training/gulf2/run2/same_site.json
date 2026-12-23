@@ -1,0 +1,16 @@
+{
+ "found": "23 December 2026, 02:14 UTC, after both tests had been read. The splits were not changed.",
+ "how": "Shared words in the title, tags and description of the used photos: 1,061 of the 1,084 photos of the run 2 split have such words. A site is named here only when both sides name the same building or work, not the same town.",
+ "run1": {
+  "3020736505-0": {"site": "Alcatraz, San Francisco", "train_photos": ["13916478705"]},
+  "7691596538-0": {"site": "Alcatraz, San Francisco", "train_photos": ["13916478705"]},
+  "3585908847-0": {"site": "Eastern State Penitentiary, Philadelphia", "train_photos": ["4407180379", "6038107677", "6038658200"]},
+  "4491084235-0": {"site": "Ohio State Reformatory, Mansfield", "train_photos": ["3725853752"]},
+  "4491956940-0": {"site": "Ohio State Reformatory, Mansfield", "train_photos": ["3725853752"]}
+ },
+ "run2": {
+  "2828439814-0": {"site": "Tate Modern, London, the floor crack Shibboleth", "train_photos": ["1895180322", "2146848755", "2288786124", "2288786884", "2410793078"]},
+  "5457921748-0": {"site": "Alcatraz, San Francisco", "train_photos": ["13916478705", "3020736505", "4106029745", "7691596538"]},
+  "28390265-0": {"site": "Eastern State Penitentiary, Philadelphia", "train_photos": ["3585908847", "3894508341", "4407180379", "6038107677", "6038658200"]}
+ }
+}

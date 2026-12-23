@@ -1,0 +1,1289 @@
+{
+"side": "test",
+"regions": 284,
+"class": {
+"peel": {
+"regions": 53,
+"groups": 46,
+"old": {
+"right": 37,
+"wrong": 11,
+"abstain": 5,
+"other": 0
+},
+"new": {
+"right": 40,
+"wrong": 13,
+"abstain": 0,
+"other": 0
+},
+"won": 3,
+"lost": 0,
+"mcnemar_p": 0.25
+},
+"crack": {
+"regions": 40,
+"groups": 31,
+"old": {
+"right": 23,
+"wrong": 12,
+"abstain": 5,
+"other": 0
+},
+"new": {
+"right": 21,
+"wrong": 13,
+"abstain": 6,
+"other": 0
+},
+"won": 1,
+"lost": 3,
+"mcnemar_p": 0.625
+},
+"damp": {
+"regions": 37,
+"groups": 29,
+"old": {
+"right": 23,
+"wrong": 10,
+"abstain": 4,
+"other": 0
+},
+"new": {
+"right": 22,
+"wrong": 12,
+"abstain": 3,
+"other": 0
+},
+"won": 3,
+"lost": 4,
+"mcnemar_p": 1.0
+},
+"spall": {
+"regions": 26,
+"groups": 22,
+"old": {
+"right": 11,
+"wrong": 14,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 12,
+"wrong": 11,
+"abstain": 3,
+"other": 0
+},
+"won": 1,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"sound": {
+"regions": 72,
+"groups": 53,
+"old": {
+"right": 46,
+"wrong": 26,
+"abstain": 44,
+"other": 0
+},
+"new": {
+"right": 62,
+"wrong": 10,
+"abstain": 60,
+"other": 0
+},
+"won": 16,
+"lost": 0,
+"mcnemar_p": 0.0
+},
+"corrosion": {
+"regions": 19,
+"groups": 16,
+"old": {
+"right": 12,
+"wrong": 3,
+"abstain": 4,
+"other": 0
+},
+"new": {
+"right": 12,
+"wrong": 3,
+"abstain": 4,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"asphalt": {
+"regions": 10,
+"groups": 10,
+"old": {
+"right": 10,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 10,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"brokenTile": {
+"regions": 3,
+"groups": 2,
+"old": {
+"right": 3,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"burn": {
+"regions": 4,
+"groups": 4,
+"old": {
+"right": 0,
+"wrong": 4,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 4,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"ceiling": {
+"regions": 3,
+"groups": 3,
+"old": {
+"right": 2,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"glass": {
+"regions": 12,
+"groups": 12,
+"old": {
+"right": 12,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 12,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"pond": {
+"regions": 5,
+"groups": 5,
+"old": {
+"right": 5,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 5,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+}
+},
+"country": {
+"Bahrain": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Kuwait": {
+"regions": 4,
+"groups": 2,
+"old": {
+"right": 1,
+"wrong": 3,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 1,
+"abstain": 2,
+"other": 0
+},
+"won": 2,
+"lost": 0,
+"mcnemar_p": 0.5
+},
+"Oman": {
+"regions": 3,
+"groups": 3,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar": {
+"regions": 16,
+"groups": 3,
+"old": {
+"right": 5,
+"wrong": 11,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 6,
+"wrong": 8,
+"abstain": 5,
+"other": 0
+},
+"won": 1,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Saudi Arabia": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates": {
+"regions": 21,
+"groups": 9,
+"old": {
+"right": 11,
+"wrong": 7,
+"abstain": 14,
+"other": 0
+},
+"new": {
+"right": 18,
+"wrong": 3,
+"abstain": 15,
+"other": 0
+},
+"won": 7,
+"lost": 0,
+"mcnemar_p": 0.0156
+},
+"world": {
+"regions": 237,
+"groups": 187,
+"old": {
+"right": 163,
+"wrong": 59,
+"abstain": 42,
+"other": 0
+},
+"new": {
+"right": 170,
+"wrong": 54,
+"abstain": 50,
+"other": 0
+},
+"won": 14,
+"lost": 7,
+"mcnemar_p": 0.1892
+}
+},
+"gulf": {
+"regions": 47,
+"groups": 20,
+"old": {
+"right": 21,
+"wrong": 22,
+"abstain": 21,
+"other": 0
+},
+"new": {
+"right": 31,
+"wrong": 13,
+"abstain": 26,
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+},
+"country_defect": {
+"Bahrain": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Kuwait": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Oman": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar": {
+"regions": 11,
+"groups": 1,
+"old": {
+"right": 2,
+"wrong": 9,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 6,
+"abstain": 2,
+"other": 0
+},
+"won": 1,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 3,
+"lost": 0,
+"mcnemar_p": 0.25
+},
+"world": {
+"regions": 195,
+"groups": 155,
+"old": {
+"right": 135,
+"wrong": 45,
+"abstain": 15,
+"other": 0
+},
+"new": {
+"right": 132,
+"wrong": 50,
+"abstain": 13,
+"other": 0
+},
+"won": 4,
+"lost": 7,
+"mcnemar_p": 0.5488
+}
+},
+"gulf_defect": {
+"regions": 17,
+"groups": 5,
+"old": {
+"right": 3,
+"wrong": 10,
+"abstain": 4,
+"other": 0
+},
+"new": {
+"right": 7,
+"wrong": 7,
+"abstain": 3,
+"other": 0
+},
+"won": 4,
+"lost": 0,
+"mcnemar_p": 0.125
+},
+"country_sound": {
+"Kuwait": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 3,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 1,
+"abstain": 2,
+"other": 0
+},
+"won": 2,
+"lost": 0,
+"mcnemar_p": 0.5
+},
+"Oman": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar": {
+"regions": 5,
+"groups": 2,
+"old": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Saudi Arabia": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates": {
+"regions": 18,
+"groups": 9,
+"old": {
+"right": 11,
+"wrong": 7,
+"abstain": 11,
+"other": 0
+},
+"new": {
+"right": 15,
+"wrong": 3,
+"abstain": 15,
+"other": 0
+},
+"won": 4,
+"lost": 0,
+"mcnemar_p": 0.125
+},
+"world": {
+"regions": 42,
+"groups": 37,
+"old": {
+"right": 28,
+"wrong": 14,
+"abstain": 27,
+"other": 0
+},
+"new": {
+"right": 38,
+"wrong": 4,
+"abstain": 37,
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+}
+},
+"gulf_sound": {
+"regions": 30,
+"groups": 16,
+"old": {
+"right": 18,
+"wrong": 12,
+"abstain": 17,
+"other": 0
+},
+"new": {
+"right": 24,
+"wrong": 6,
+"abstain": 23,
+"other": 0
+},
+"won": 6,
+"lost": 0,
+"mcnemar_p": 0.0312
+},
+"country_class": {
+"Bahrain spall": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Kuwait peel": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 1,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Kuwait sound": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 3,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 1,
+"abstain": 2,
+"other": 0
+},
+"won": 2,
+"lost": 0,
+"mcnemar_p": 0.5
+},
+"Oman sound": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 2,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Oman corrosion": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar crack": {
+"regions": 5,
+"groups": 1,
+"old": {
+"right": 2,
+"wrong": 3,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 2,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar damp": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 1,
+"abstain": 0,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar spall": {
+"regions": 5,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 5,
+"abstain": 0,
+"other": 0
+},
+"new": {
+"right": 1,
+"wrong": 3,
+"abstain": 1,
+"other": 0
+},
+"won": 1,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Qatar sound": {
+"regions": 5,
+"groups": 2,
+"old": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 2,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"Saudi Arabia sound": {
+"regions": 2,
+"groups": 2,
+"old": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 2,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"United Arab Emirates damp": {
+"regions": 3,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 3,
+"wrong": 0,
+"abstain": 0,
+"other": 0
+},
+"won": 3,
+"lost": 0,
+"mcnemar_p": 0.25
+},
+"United Arab Emirates sound": {
+"regions": 18,
+"groups": 9,
+"old": {
+"right": 11,
+"wrong": 7,
+"abstain": 11,
+"other": 0
+},
+"new": {
+"right": 15,
+"wrong": 3,
+"abstain": 15,
+"other": 0
+},
+"won": 4,
+"lost": 0,
+"mcnemar_p": 0.125
+}
+},
+"found": {
+"surfaces found by words, no model": {
+"regions": 182,
+"groups": 143,
+"old": {
+"right": 119,
+"wrong": 51,
+"abstain": 39,
+"other": 0
+},
+"new": {
+"right": 126,
+"wrong": 46,
+"abstain": 47,
+"other": 0
+},
+"won": 14,
+"lost": 7,
+"mcnemar_p": 0.1892
+},
+"surfaces found Gulf, ranked by a CLIP search": {
+"regions": 46,
+"groups": 19,
+"old": {
+"right": 21,
+"wrong": 22,
+"abstain": 20,
+"other": 0
+},
+"new": {
+"right": 31,
+"wrong": 13,
+"abstain": 25,
+"other": 0
+},
+"won": 10,
+"lost": 0,
+"mcnemar_p": 0.002
+},
+"guard classes found Gulf, ranked by a CLIP search": {
+"regions": 1,
+"groups": 1,
+"old": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 0,
+"wrong": 0,
+"abstain": 1,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+},
+"guard classes found by a CLIP search": {
+"regions": 55,
+"groups": 49,
+"old": {
+"right": 44,
+"wrong": 8,
+"abstain": 3,
+"other": 0
+},
+"new": {
+"right": 44,
+"wrong": 8,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 0,
+"mcnemar_p": 1.0
+}
+},
+"lenient": {
+"peel": {
+"regions": 53,
+"groups": 46,
+"old": {
+"right": 39,
+"wrong": 9,
+"abstain": 5,
+"other": 0
+},
+"new": {
+"right": 42,
+"wrong": 11,
+"abstain": 0,
+"other": 0
+},
+"won": 3,
+"lost": 0,
+"mcnemar_p": 0.25
+},
+"spall": {
+"regions": 26,
+"groups": 22,
+"old": {
+"right": 14,
+"wrong": 11,
+"abstain": 1,
+"other": 0
+},
+"new": {
+"right": 13,
+"wrong": 10,
+"abstain": 3,
+"other": 0
+},
+"won": 0,
+"lost": 1,
+"mcnemar_p": 1.0
+}
+},
+"confusion": {
+"old": {
+"peel": {
+"peel": 37,
+"unsure": 5,
+"spall": 2,
+"corrosion": 2,
+"honeycomb": 2,
+"efflorescence": 2,
+"glass": 1,
+"ceiling": 1,
+"mold": 1
+},
+"crack": {
+"crack": 23,
+"unsure": 5,
+"spall": 3,
+"brokenTile": 3,
+"asphalt": 2,
+"honeycomb": 2,
+"mold": 1,
+"efflorescence": 1
+},
+"damp": {
+"efflorescence": 13,
+"stain": 7,
+"spall": 5,
+"unsure": 4,
+"mold": 3,
+"burn": 1,
+"peel": 1,
+"honeycomb": 1,
+"ceiling": 1,
+"crack": 1
+},
+"spall": {
+"spall": 11,
+"honeycomb": 9,
+"peel": 3,
+"efflorescence": 2,
+"unsure": 1
+},
+"sound": {
+"unsure": 44,
+"honeycomb": 11,
+"brokenTile": 4,
+"efflorescence": 3,
+"burn": 3,
+"crack": 2,
+"other": 2,
+"peel": 1,
+"spall": 1,
+"stain": 1
+},
+"corrosion": {
+"corrosion": 12,
+"unsure": 4,
+"peel": 2,
+"mold": 1
+},
+"asphalt": {
+"asphalt": 10
+},
+"brokenTile": {
+"brokenTile": 3
+},
+"burn": {
+"ceiling": 3,
+"peel": 1
+},
+"ceiling": {
+"ceiling": 2,
+"spall": 1
+},
+"glass": {
+"glass": 12
+},
+"pond": {
+"pond": 5
+}
+},
+"new": {
+"peel": {
+"peel": 40,
+"honeycomb": 4,
+"spall": 2,
+"efflorescence": 2,
+"glass": 1,
+"corrosion": 1,
+"ceiling": 1,
+"mold": 1,
+"stain": 1
+},
+"crack": {
+"crack": 21,
+"unsure": 6,
+"peel": 3,
+"spall": 3,
+"brokenTile": 3,
+"asphalt": 2,
+"mold": 1,
+"honeycomb": 1
+},
+"damp": {
+"efflorescence": 15,
+"spall": 5,
+"stain": 4,
+"unsure": 3,
+"mold": 3,
+"peel": 2,
+"crack": 2,
+"burn": 1,
+"honeycomb": 1,
+"ceiling": 1
+},
+"spall": {
+"spall": 12,
+"honeycomb": 7,
+"efflorescence": 3,
+"unsure": 3,
+"peel": 1
+},
+"sound": {
+"unsure": 60,
+"honeycomb": 4,
+"burn": 3,
+"other": 2,
+"spall": 1,
+"peel": 1,
+"brokenTile": 1
+},
+"corrosion": {
+"corrosion": 12,
+"unsure": 4,
+"peel": 1,
+"mold": 1,
+"honeycomb": 1
+},
+"asphalt": {
+"asphalt": 10
+},
+"brokenTile": {
+"brokenTile": 3
+},
+"burn": {
+"ceiling": 3,
+"peel": 1
+},
+"ceiling": {
+"ceiling": 2,
+"spall": 1
+},
+"glass": {
+"glass": 12
+},
+"pond": {
+"pond": 5
+}
+}
+},
+"constant": {
+"asphalt": {
+"right": 10,
+"false_alarms": 72
+},
+"brokenTile": {
+"right": 3,
+"false_alarms": 72
+},
+"burn": {
+"right": 4,
+"false_alarms": 72
+},
+"ceiling": {
+"right": 3,
+"false_alarms": 72
+},
+"corrosion": {
+"right": 19,
+"false_alarms": 72
+},
+"crack": {
+"right": 40,
+"false_alarms": 72
+},
+"efflorescence": {
+"right": 37,
+"false_alarms": 72
+},
+"glass": {
+"right": 12,
+"false_alarms": 72
+},
+"honeycomb": {
+"right": 0,
+"false_alarms": 72
+},
+"mold": {
+"right": 37,
+"false_alarms": 72
+},
+"peel": {
+"right": 53,
+"false_alarms": 72
+},
+"pond": {
+"right": 5,
+"false_alarms": 72
+},
+"spall": {
+"right": 26,
+"false_alarms": 72
+},
+"stain": {
+"right": 37,
+"false_alarms": 72
+},
+"unsure": {
+"right": 72,
+"false_alarms": 0
+},
+"other": {
+"right": 72,
+"false_alarms": 0
+}
+},
+"time_ms": {
+"old": {
+"median": 1145.5,
+"p90": 2102,
+"regions": 284,
+"photos": 283
+},
+"new": {
+"median": 884.5,
+"p90": 2087,
+"regions": 284,
+"photos": 283
+}
+},
+"reduced_or_incomplete": {
+"old": 1,
+"new": 1
+},
+"retake": {
+"old": 0,
+"new": 0
+},
+"weights": {
+"old": {
+"file": "field10.json",
+"bytes": 320772,
+"sha256": "2faaae2071f7c1d345d6e3fbbefd692cc4c95eb5ee7dc61ace1c801f63348c70"
+},
+"new": {
+"file": "field10-run1.json",
+"bytes": 320467,
+"sha256": "ffa1b1f3c2c142211e58dc301874752a3cafaa06558f2da4930526658dd8de1b"
+}
+},
+"gate": {
+"peel: more right and McNemar below 0.05": false,
+"no class loses": false,
+"no country loses": true,
+"false alarms on sound do not rise, total and Gulf": true,
+"wrong names do not rise": true,
+"time rises by less than 5 percent, download by less than 1 percent": true,
+"candidate passes": false
+},
+"wrong_names": {
+"old": 81,
+"new": 67
+},
+"losers": {
+"crack": [
+23,
+21
+],
+"damp": [
+23,
+22
+]
+}
+}

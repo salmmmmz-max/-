@@ -26,7 +26,7 @@ function cardText(b){
   b.covered?'تغطّى':b.coverState==='visible'?'مكشوف عند آخر معاينة':'ما تأكدت حالة التغطية';
  const cover=coverage+' · '+Flow.proofLabel(b)+(!accepted&&Flow.missed(b)?' · يلزم تحقّق بديل':'');
  return [accepted?'محضر استلام':'طلب متابعة',b.site+' · '+(b.place||'الموقع العام'),b.title,
-  b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+day(b.due+'T12:00:00'):'',
+  b.roundReview?'مسوّدة تحتاج مراجعة قبل التكليف':'','الحالة — '+Flow.states[b.state],b.who?'المسؤول — '+b.who:'',!accepted&&b.due?'المتابعة — '+(b.due.length===11?'راجع السنة · '+b.due:day(b.due+'T12:00:00')):'',
   'دورة المتابعة — '+b.cycle,
   !accepted&&risk.level>=2?'تنبيه — '+risk.label+' · '+risk.action:'',
   !accepted&&risk.level===1?'إشارة بصرية محتملة تحتاج معاينة مختص':'',
@@ -38,7 +38,7 @@ function cardText(b){
   accepted?'تاريخ الاستلام — '+when(b.closed||b.updated):'',
   accepted&&b.inspectionResult?'نتيجة المختص — '+b.inspectionResult:'',
   b.reason&&!accepted?'سبب الإرجاع — '+b.reason:'',
-  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.items.map(q=>{
+  b.alt?(accepted?'التحقق البديل — ':'مرجع سابق للمراجعة — ')+b.alt+' · '+b.reference:'',b.review,b.quarantineCopy?'نسخة من بند معزول · الكميات للمراجعة فقط، خارج الإجمالي والطلب والصرف.':'',b.items.map(q=>{
    const r=Q.calc(q);
    return [globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]),order(q,r),thinnerText(r),q.tools?.join('، ')].filter(Boolean).join(' · ');
   }).join('\n'),b.crew?crewText(b.crew):''].filter(Boolean).join('\n');
@@ -72,11 +72,16 @@ function fieldStats(list){
  ${Object.entries({...Guard.verdicts,held:'توقّف عن الترجيح',unrated:'بدون تقييم'}).map(([v,label])=>`<div class="line"><span>${label}</span><b>${d[v]}</b></div>`).join('')}
  <small>هذا سجل ملاحظاتك على الجهاز. ما يغيّر التدريب وما يعطي نسبة دقّة عامة.</small></details>`;
 }
+function partialReport(){
+ if(typeof DB==='undefined')return '';
+ if(book().partialSource)return '<p class="alert">تقرير جزئي · يتضمّن بيانات من نسخة جزئية. راجع الأصول قبل الاعتماد على المجموع.</p>';
+ return DB.unreadable(book())?'<p class="alert">تقرير جزئي · البنود المتعذّرة خارج الحصر والإجماليات. لا تعتمد المجموع للطلب أو الاستلام.</p>':'';
+}
 function reports(){
- let list=reportList(),lines=list.flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
+ let list=reportList(),lines=list.filter(b=>!b.quarantineCopy).flatMap(b=>b.items.map(q=>({b,q,r:Q.calc(q)})));
  const prices=lines.filter(o=>!o.r.warnings?.length&&o.r.cost!=null);
  app.innerHTML=`<div class="section row"><h1>التقارير</h1>${siteSelect()}</div>
- ${Quick11.panel(inSite(),true)}
+ ${partialReport()}${Quick11.panel(inSite(),true)}
  <div class="chips">${Object.entries({all:'كل البنود',open:'المفتوحة',accepted:'المستلمة'}).map(([k,v])=>btn('mode',v,'',reportMode===k?'chip on':'chip',k)).join('')}</div>
  ${list.length?`<div class="panel space"><div class="row reportHeading"><h2>${E(site||'كل المواقع')}</h2>${btn('printList','طباعة أو PDF','report')}</div>
  <p>${list.length} بند · ${countState(list,'submitted')} للاستلام · ${countState(list,'accepted')} مستلم</p>
@@ -97,7 +102,7 @@ async function printBook(list,title){
  const marked=new Map();
  for(const b of list)if(b.scan?.focus)marked.set(b,await markedPhoto(b));
  const pics=(img,t)=>img?`<figure><img src="${img}"><figcaption>${t}</figcaption></figure>`:'';
- paper.innerHTML=`<h2>دفتر المهندس ${activeDemo?'· مثال تجريبي':''}</h2><h1>${E(title||'كل المواقع')}</h1><p>${day(Date.now())} · ${list.length} بند · ${countState(list,'accepted')} مستلم</p>`+
+ paper.innerHTML=`${partialReport()}<h2>دفتر المهندس ${activeDemo?'· مثال تجريبي':''}</h2><h1>${E(title||'كل المواقع')}</h1><p>${day(Date.now())} · ${list.length} بند · ${countState(list,'accepted')} مستلم</p>`+
  list.map(b=>`<article><h2>${E(b.title)} · ${Flow.states[b.state]}</h2>
  <b>${E(b.site+' · '+(b.place||'غير محدد'))}</b><p class="pre">${E(cardText(b).split('\n').slice(3).join('\n'))}</p>
  ${b.scan?`<p class="pre">${E(Scan.summary(b.scan))}</p>`:''}
@@ -106,37 +111,119 @@ async function printBook(list,title){
  ${Flow.proofPresent(b)?`<p>فحص قبل التغطية — ${E(Flow.proofLabel(b))} · ${E(b.proof.result||'صورة مباشرة')} · ${when(b.proof.at)}</p>`:''}
  <div class="printpics">${pics(marked.get(b)||b.before,b.scan?.focus?'قبل · الموضع المحدد':'قبل')}${pics(Flow.proofPresent(b)?b.proof.photo:'','قبل التغطية')}${pics(b.after,'بعد')}</div>
  ${roundPhotos(b).map((photo,i,list)=>i%2?'':'<div class="printpics">'+pics(photo,'الجولة · صورة إضافية '+(i+1))+pics(list[i+1],'الجولة · صورة إضافية '+(i+2))+'</div>').join('')}
+ ${b.quarantineCopy?'<p>نسخة من بند معزول · الكميات للمراجعة فقط وخارج الإجمالي.</p>':''}
  ${b.items.map(q=>`<p><b>${E(globalThis.Materials?.said?.(q.name||Flow.types[q.kind])||(q.name||Flow.types[q.kind]))}</b> — ${E(summaryQty(q))}<br>
  ${Q.calc(q).warnings?.length?'':q.rows.map((r,i)=>E((r.name||'جزء '+(i+1))+' · '+[r.l,r.w,r.h,r.n||1].filter(Boolean).join(' × ')+' − '+(r.subtract||0)+' = '+fm(Q.calc(q).parts[i])+' '+measured(q.kind))).join('<br>')}</p>`).join('')}
  <h3>سجل المتابعة</h3>${b.history.map(t=>`<p>${when(t.at)} · ${E(t.text)}</p>`).join('')}</article>`).join('');
  await Promise.allSettled($$('#paper img').map(x=>x.decode()));window.print();
 }
+// Keep the original single JSON file. The envelope and each entry/round row
+// are written separately, so the photos never have to share one JS string.
+function backupCounts({book,round,draft}){
+ return [book.entries.length,round?.rows.length??-1,draft?1:0,book.materials?.events.length||0,book.materials?.docs.length||0];
+}
+function backupBlob(obj){
+ const {book,round,...rest}={...obj,book:DB.protectIssues(obj.book)},{entries,...meta}=book;
+ Object.assign(rest,DB.backupHeader(book));
+ const parts=[JSON.stringify({...rest,counts:backupCounts(obj)}).slice(0,-1)];
+ function records(name,fields,rows){
+  const prefix=JSON.stringify(fields).slice(0,-1);
+  parts.push(',"'+name+'":',prefix,prefix.length>1?',':'',name==='book'?'"entries":[':'"rows":[');
+  for(const [i,row] of rows.entries()){
+   if(i)parts.push(',');
+   parts.push(new Blob([JSON.stringify(row)]));
+  }
+  parts.push(']}');
+ }
+ if(round){const {rows,...fields}=round;records('round',fields,rows)}
+ else if(round===null)parts.push(',"round":null');
+ records('book',meta,entries);
+ parts.push('}');
+ return new Blob(parts,{type:'application/json'});
+}
+// Index quoted tokens (keys included) instead of materializing file.text().
+// Native JSON.parse checks every token and the entire remaining grammar.
+// Indices are generated for ALL strings, so user values cannot spoof a reference.
+async function readBackup(file,chunkSize=512*1024){
+ const decoder=new TextDecoder('utf-8',{fatal:true}),strings=[],syntax=[];
+ let token=null,escaped=false;
+ for(let pos=0;pos<file.size;pos+=chunkSize){
+  const end=Math.min(pos+chunkSize,file.size);
+  const text=decoder.decode(await file.slice(pos,end).arrayBuffer(),{stream:end<file.size});
+  let start=0;
+  for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(escaped){escaped=false;continue}
+   if(token!==null&&c==='\\'){escaped=true;continue}
+   if(c!=='"')continue;
+   if(token===null){
+    syntax.push(text.slice(start,i));
+    token=[];start=i;
+   }else{
+    token.push(text.slice(start,i+1));
+    syntax.push('"'+strings.length+'"');
+    strings.push(JSON.parse(token.join('')));
+    token=null;start=i+1;
+   }
+  }
+  (token||syntax).push(text.slice(start));
+ }
+ if(token!==null)throw Error('Incomplete string');
+ const raw=JSON.parse(syntax.join(''),(_,v)=>{
+  if(typeof v==='string')return strings[v];
+  if(!v||typeof v!=='object'||Array.isArray(v))return v;
+  return Object.fromEntries(Object.entries(v).map(([k,x])=>[strings[k],x]));
+ });
+ if(Object.hasOwn(raw,'counts')&&JSON.stringify(raw.counts)!==JSON.stringify(backupCounts(raw)))throw Error('Incomplete backup');
+ return raw;
+}
 function backup(){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. لا تصدّر نسخة فاضية.');
- const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.prepare(real),draft:draft||null,round:Quick11.snapshot().data};
+ const partial=DB.unreadable(real);
+ if(partial&&!confirm('النسخة لن تشمل '+partial+' من البنود المتعذّرة. احتفظ بالأصل. تصدّر نسخة جزئية؟'))return;
+ const obj={format:'daftar-field-1',exported:new Date().toISOString(),book:DB.protectIssues(DB.prepare(real)),draft:draft||null,round:Quick11.snapshot().data};
+ if(partial)obj.book={...obj.book,partialSource:true};
+ Object.assign(obj,DB.backupHeader(obj.book));
  if(!DB.validate(obj))return warn('ما اجتازت بيانات الدفتر فحص النسخة. احتفظ ببيانات الجهاز.');
- fileLink(new Blob([JSON.stringify(obj)],{type:'application/json'}),'Daftar-'+today()+'.json');
- toast('النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
+ const dates=DB.dateWarning(obj.book,obj.draft,obj.round);
+ if(dates&&!confirm(dates+' تصدّر النسخة بالقيم الأصلية؟'))return;
+ let file;
+ try{file=backupBlob(obj)}catch{return warn('تعذّر تجهيز الملف. احتفظ بأصل الدفتر على هذا الجهاز.')}
+ if(file.size>256*1024*1024&&!confirm('النسخة كبيرة وقد لا تكفي ذاكرة الجهاز لاسترجاعها. احتفظ بالأصل واختبر الاسترجاع على جهاز منفصل قبل المسح. تتابع التصدير؟'))return;
+ const prefix=partial||real.partialSource?'Daftar-partial-':'Daftar-';
+ fileLink(file,prefix+(obj.format==='daftar-field-2'?'v2-':'')+today()+'.json');
+ if(obj.format==='daftar-field-2')return toast((partial||real.partialSource?'نسخة جزئية · ':'')+'نسخة ٢ · افتحها بإصدار يدعم قيود المخزن والحصر. احتفظ بالأصل.');
+ toast(partial||real.partialSource?'نسخة جزئية للبنود المقروءة فقط. احتفظ بالأصل.':'النسخة تشمل الصور والمسودات والمحذوفات. احفظها بمكان خاص.');
 }
 function restore(raw){
  if(!storageOK||activeDemo)return warn('تعذّر فتح التخزين. استرجع النسخة من دفترك الأساسي.');
  const original=real,prior=draft;
- let p;try{p=DB.plan(raw,original,prior)}catch{return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
- const {conflicts,draftMode}=p;
+ let p;try{p=DB.plan(raw,original,prior)}catch(e){if(e?.code==='legacy-stock')return warn('توقّف الاسترجاع دون تغيير الدفتر. نسخة قديمة فيها صرف يتجاوز الرصيد ومخزن آخر لنفس المادة. راجع الأصلين وأسماء المواقع قبل الدمج.');return warn('الملف مو نسخة سليمة من دفتر المهندس.')}
+ const {conflicts,quarantined,draftMode}=p;
+ const held=new Set(quarantined),ordinary=conflicts.filter(b=>!held.has(b));
  const round=Quick11.snapshot(),incoming=raw.round||null;
  const roundMode=!incoming?'none':DB.equal(round.data,incoming)?'same':round.data?'conflict':'restore';
  const names=list=>list.slice(0,5).map(b=>`<p class="hint">${E(b.site)} · ${E(b.title)}${b.trashed?' · في المحذوفات':''}</p>`).join('')+(list.length>5?`<p class="hint">و${list.length-5} غيرها</p>`:'');
  const checks=[...p.additions,...conflicts].filter(b=>b.state==='submitted'&&b.history.at(-1)?.previousClose).length;
- const info=`${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
+ const dates=DB.dateWarning(raw.book,raw.draft,incoming);
+ const info=`${raw.format==='daftar-field-2'?'<p>نسخة ٢ · تحفظ قيود المخزن والحصر. احتفظ بالأصل ولا تستخدم إصدارًا قديمًا.</p>':''}${p.partialSource?'<div class="advise">نسخة جزئية · قد ينقص الحصر بعض البنود. راجع الأصل قبل الاعتماد على الإجماليات.</div>':''}${dates?'<div class="advise">'+E(dates)+'</div>':''}${checks?'<div class="advise">'+checks+' استلام سابق يحتاج مراجعة التحقق البديل. حفظنا الأدلة.</div>':''}<p>بنضيف ${p.additions.length} بند و${p.sites.length-original.sites.length} موقع. فيه ${p.same} بند مطابق بنتخطّاه.</p>
  ${p.additions.length?`<details><summary>البنود الجديدة</summary>${names(p.additions)}</details>`:''}
- ${conflicts.length?`<div class="advise"><b>${conflicts.length} بند بنفس الرقم ومحتوى مختلف</b>${names(conflicts)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>إذا ما اخترتها، تبقى بنودك الحالية فقط.</small></div>`:''}
+ ${quarantined.length?`<div class="advise"><b>تعارض مع بند معزول · ${quarantined.length}</b>${names(quarantined)}
+ <p>ما نقدر نقرأ الأصل. بنحتفظ به وبرقمه وروابط المخزون ونسترجع بقية البيانات.</p>
+ ${check('keepIsolated','استرجع البنود المعزولة من الملف كنسخ مستقلة بصورها')}
+ <small>لكل نسخة رقم جديد. كمياتها للمراجعة فقط، خارج إجمالي الحصر وطلب المواد والصرف.</small></div>`:''}
+ ${ordinary.length?`<div class="advise"><b>${ordinary.length} بند بنفس الرقم ومحتوى مختلف</b>${names(ordinary)}${check('keepBoth','أضف نسخة مستقلة من كل بند مختلف')}<small>هذه النسخ تدخل في إجمالي الحصر إذا فيها كميات.</small></div>`:''}
  ${draftMode==='restore'?'<p>بنرجّع المسوّدة مع صورتها عشان تكمّلها.</p>':draftMode==='same'?'<p>المسوّدة موجودة عندك.</p>':draftMode==='conflict'?`<div class="advise">مسوّدتك الحالية محفوظة. النسخة فيها مسوّدة ثانية لموقع «${E(p.d.site||'مسودات مسترجعة')}».${check('keepDraft','أضف المسوّدة الثانية كبند مفتوح مستقل')}</div>`:''}
  ${roundMode==='restore'?'<p>بنسترجع مسوّدة الجولة وصورها.</p>':roundMode==='same'?'<p>مسوّدة الجولة موجودة عندك.</p>':roundMode==='conflict'?'<div class="advise">فيه مسوّدتين مختلفتين. بنحفظ جولتك الحالية وما بنكتب فوقها. احتفظ بملف النسخة حتى تكمّل الحالية، ثم استرجع الثانية.</div>':''}
+ ${p.questions?.length?`<div class="alert"><b>تحتاج الحركات إلى تحديد المخزن</b><p>الحركات المسجّلة تُظهر عجزًا في المخزن. إذا تحقّقت من أن الحركات تخصّ مخزنًا واحدًا فاختره عند إتاحة الخيار ثم أعد الجرد. اترك الاختيار فارغًا لتعليق المادة في كل المخازن المحتملة. إذا راجعت الأصلين وحدّدت الموقع الآخر، اختره ليقتصر التعليق على الموقعين. لن ننقل أي حركة.</p>${p.questions.map((q,i)=>select('reviewSite'+i,E('المخزن الآخر محل التعارض · '+(q.type==='adjust'?'نقص جرد':q.type==='return-supplier'?'مرتجع للمورّد':'صرف')+' '+q.qty+' · '+Materials.parseKey(q.key).name+' · '+q.site),Object.fromEntries([['','تعليق جميع الاحتمالات'],...(q.parallel?[[q.site,'نفس المخزن بعد التحقق · '+q.site+' · يلزم جرد']]:[]),...q.candidates.map(s=>[s,s])]),'')).join('')}</div>`:''}
+ ${p.stock.siteConflicts?.length?`<div class="alert"><b>تعارض موقع الحركة</b><p>بنحفظ السجلين ونوقف الصرف والطلب للمادة في الموقعين. احتفظ بالأصلين. إذا تأكدت أنه مخزن واحد، ألغِ الدمج ووحّد الاسم في الأصلين قبل الاسترجاع. الجرد وحده لا يحل اختلاف الموقع.</p>${p.stock.siteConflicts.map(row=>'<p>'+E(row.join(' ↔ '))+'</p>').join('')}</div>`:''}
+ ${p.stock.recounts?.length?`<div class="alert"><b>تعارض جرد · يلزم عدّ فعلي جديد</b><p>بنحفظ الحركات ونعلّق الرصيد عند عجز الصرف أو اختلاف الجرد. الصرف والطلب متوقفان لهذه المادة حتى تسجّل الجرد من المخزن.</p>${p.stock.recounts.map(x=>'<p>'+E(x.site+' · '+Materials.parseKey(x.key).name)+'</p>').join('')}</div>`:''}
  ${p.stock.added-(p.stock.waiting||0)>0?`<p>بنضيف ${p.stock.added-(p.stock.waiting||0)} من حركات المخزن والطلبات المعتمدة.</p>`:''}${p.stock.waiting?`<div class="advise">${p.stock.waiting} حركة مخزن في النسخة تخالف سجلك. رصيدك ما يتغيّر، وبتلقاها في شاشة المخزن تقرّر عليها.</div>`:''}${p.stock.conflicts.length>(p.stock.decisions?.length||0)?'<div class="advise">فيه سجلات مخزن مختلفة عن اللي عندك. سجلك يبقى مثل ما هو.</div>':''}
- <small>بنحتفظ بكل شغلك الحالي. النسخ المستقلة تدخل في إجماليات الحصر إذا فيها كميات.</small>`;
+ <small>بنحتفظ بكل شغلك الحالي.</small>`;
  modal('مراجعة الاسترجاع',info,'دمج النسخة',async v=>{
   if(real!==original||draft!==prior||!storageOK||activeDemo)return warn('تغيّرت بيانات الدفتر. افتح النسخة من جديد.');
-  const {next,recover,count,changed}=DB.merge(original,p,!!v.keepBoth,!!v.keepDraft,uid);
+  if(p.questions?.length)p=DB.plan(raw,original,prior,p.questions.map((_,i)=>v['reviewSite'+i]));
+  const {next,recover,count,changed}=DB.merge(original,p,!!v.keepBoth,!!v.keepDraft,uid,Date.now(),!!v.keepIsolated);
   const change=roundMode==='restore'?{rev:round.rev,data:incoming}:null;
   if(change&&!DB.equal(Quick11.snapshot(),round))return warn('تغيّرت الجولة. افتح ملف النسخة من جديد.');
   if(changed||change){
@@ -251,6 +338,6 @@ function prefs(){
  });
  if($('#importer'))$('#importer').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{restore(JSON.parse(await f.text()))}catch{warn('تعذّرت قراءة ملف النسخة.')}
+  try{restore(await readBackup(f))}catch{warn('تعذّرت قراءة النسخة كاملة. لم تُسترجع بيانات. احتفظ بالأصل وتحقق من الملف ومساحة الجهاز.')}
  };
 }

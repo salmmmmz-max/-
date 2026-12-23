@@ -34,7 +34,7 @@ const paths={
 const I=(k,size=21)=>k?`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[k]||paths.tool}"/></svg>`:'';
 const btn=(a,t,i='',cl='primary',v='',extra='')=>`<button type="button" class="btn ${cl}" data-a="${a}" data-v="${E(v)}" ${extra}>${I(i)}${E(t)}</button>`;
 const ico=(a,t,i,v='')=>btn(a,'',i,'icon',v,`title="${t}" aria-label="${t}"`);
-const input=(key,title,val='',ph='',opts='')=>`<label>${title}<input name="${key}" value="${E(val)}" placeholder="${E(ph)}" ${opts}></label>`;
+const input=(key,title,val='',ph='',opts='')=>`<label>${title}<input name="${key}" value="${E(val)}" placeholder="${E(ph)}" ${opts}${opts.includes('type="date"')&&!opts.includes('max=')?' max="9999-12-31"':''}></label>`;
 const area=(key,title,val='',ph='')=>`<label>${title}<textarea rows="2" maxlength="1400" name="${key}" placeholder="${E(ph)}">${E(val)}</textarea></label>`;
 const option=(k,t,sel)=>`<option value="${E(k)}" ${sel===k?'selected':''}>${E(t)}</option>`;
 const select=(k,t,ob,sel)=>`<label>${t}<select name="${k}">${Object.entries(ob).map(([a,b])=>option(a,b,sel)).join('')}</select></label>`;
@@ -53,13 +53,72 @@ const today=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'
 const addDay=n=>{const d=new Date();d.setDate(d.getDate()+n);return today(d)};
 const df=(t,conf)=>new Date(t).toLocaleDateString('ar-QA-u-nu-latn',conf);
 const day=t=>df(t,{day:'numeric',month:'long',year:'numeric'}),when=t=>df(t,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
-const due=b=>b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
+const due=b=>b.due?.length===11?'راجع السنة · '+b.due:b.due?b.due===today()?'اليوم':b.due===addDay(1)?'بكرة':day(b.due+'T12:00:00'):'';
 function toast(msg){const e=$('#toast');e.textContent=msg;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function warn(msg){if(!sheet.open)return toast(msg);const e=$('#error');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'nearest'})}
-function closeSheet(){const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
+function closeSheet(){modalAction?.removeCopy?.();const redraw=!!modalCleanup;if(modalCleanup)modalCleanup();modalCleanup=modalAction=modalInput=null;sheet.close();sheet.innerHTML='';document.body.classList.remove('modal');if(redraw)render()}
 // Opt in only for forms without automatic draft storage. Keep our own
 // baseline: WebKit history recovery changes defaultValue on pagehide.
+// An interrupted edit is a reference copy only. Never replay a decision,
+// an assignment or a measurement against a potentially different revision.
+const editPrefix='daftar-interrupted-edit:';
+function editCopies(){
+ const result=[];
+ try{
+  for(let i=0;i<sessionStorage.length;i++){
+   const key=sessionStorage.key(i);
+   if(!key?.startsWith(editPrefix))continue;
+   try{
+    const copy=JSON.parse(sessionStorage.getItem(key));
+    if(typeof copy?.title==='string'&&typeof copy.text==='string')result.push({...copy,key});
+   }catch{}
+  }
+ }catch{}
+ return result;
+}
+function watchEdit(){
+ if(activeDemo||!modalAction)return;
+ const form=$('#form'),owner=modalAction,b=current();
+ const title=[$('#sheetTitle').textContent,b?.site,b?.place,b?.title].filter(Boolean).join(' · ');
+ const key=editPrefix+uid();
+ const fields=()=>Array.from(form.querySelectorAll('input,select,textarea'))
+  .filter(x=>!['file','password','hidden','button','submit'].includes(x.type)&&x.name)
+  .map(x=>[x.closest('label')?.firstChild?.textContent?.trim()||x.placeholder||x.name,
+   x.type==='checkbox'?(x.checked?'نعم':'لا'):x.tagName==='SELECT'?x.selectedOptions[0]?.textContent||'':x.value]);
+ const baseline=JSON.stringify(fields());
+ let stored=false;
+ owner.removeCopy=()=>{
+  if(stored)try{sessionStorage.removeItem(key);stored=false}catch{}
+ };
+ owner.checkpoint=()=>{
+  if(!sheet.open||form!==$('#form')||owner!==modalAction)return;
+  const now=fields();
+  if(JSON.stringify(now)===baseline)return owner.removeCopy();
+  try{
+   sessionStorage.setItem(key,JSON.stringify({title,text:now.map(([label,value])=>label+' — '+value).join('\n')}));
+   stored=true;
+  }catch{warn('تعذّر الاحتفاظ بنص التعديل. انسخه أو احفظه قبل الخروج.')}
+ };
+}
+function editNotices(){
+ if(activeDemo)return '';
+ const copies=editCopies();
+ if(!copies.length)return '';
+ return '<div class="alert">نصوص من تعديلات لم يتأكد حفظها. راجعها قبل إدخالها من جديد.'+
+  copies.map(c=>btn('readEdit',c.title,'edit','pale full',c.key)).join('')+'</div>';
+}
+function showEdit(key){
+ const copy=editCopies().find(c=>c.key===key);
+ if(!copy||activeDemo)return;
+ modal('نص التعديل السابق','<b>'+E(copy.title)+'</b><p>للمراجعة فقط. الصور وقرارات الاستلام لا تُسترجع من هذا النص.</p><textarea readonly rows="10" aria-label="نص التعديل">'+E(copy.text)+'</textarea>'+
+  btn('forgetEdit','حذف هذه النسخة النصية','trash','quiet full'),'',null,a=>{
+   if(a==='forgetEdit'&&confirm('تحذف نص التعديل السابق؟')){
+    sessionStorage.removeItem(key);closeSheet();render();
+   }
+  });
+}
 function guardEdits(photo=()=>null){
+ watchEdit();
  const snapshot=()=>JSON.stringify(values());
  const original=snapshot(),image=photo();
  modalAction.allowClose=()=>snapshot()===original&&photo()===image||confirm('تطلع بدون حفظ التغييرات؟');
@@ -129,12 +188,15 @@ function nav(){
  $('#top').innerHTML=`<div class="wrap toolbar"><button data-a="nav" data-v="home" class="brand"><img width="43" height="43" src="./logo.svg" alt="">دفتر المهندس</button>
  <nav>${Object.entries({home:'المتابعة',site:'المواقع',report:'التقارير'}).map(([k,n])=>btn('nav',n,k,k===tab?'selected':'',k)).join('')}</nav>
  <div class="tools"><button class="saved" aria-label="حالة التخزين" data-a="prefs">${I('storage',19)}<span>${storageOK?'حفظ محلي':'الحفظ متعذّر'}</span></button>${ico('prefs','إعدادات الدفتر','settings')}</div></div>`;
- $('#bar').innerHTML=leaveAlert()+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
+ const missing=activeDemo?0:DB.unreadable(real);
+ const dates=activeDemo?'':DB.dateWarning(real,draft,{due:Quick11.savedDue});
+ $('#bar').innerHTML=(dates?'<div class="alert" role="alert">'+E(dates)+'</div>':'')+leaveAlert()+editNotices()+(missing?'<div class="alert" role="alert">تعذّرت قراءة '+missing+' من البنود. احتفظنا بمراجعها. القائمة والتقارير والتصدير تشمل المقروء فقط. لا تعتمدها للاستلام. أعد فتح الدفتر.</div>':'')+(activeDemo?`<div class="demo">جولة تجريبية • ما تأثّر على دفترك ${btn('exitDemo','رجوع لدفتري','','small')}</div>`:'')+(!storageOK?'<div class="alert">ما قدرنا نفتح التخزين المحلي. جرّب سفاري قبل ما تسجّل شغلك.</div>':'');
 }
 function siteSelect(){
  return `<div class="scope">${I('pin',18)}<select aria-label="تحديد الموقع" id="scope">${option('','كل المواقع',site)}${book().sites.map(x=>option(x,x,site)).join('')}</select>${I('down',16)}</div>`;
 }
 function render(){
+ stopThumbnails();
  nav();if(current())detail(current());else if(tab==='home')dashboard();else if(tab==='site')sitesView();else reports();
  if($('#scope'))$('#scope').onchange=e=>{site=e.target.value;needle='';filter='active';render()};
 }
@@ -143,44 +205,80 @@ const roundFilters={
  attention:['تنبيهات',b=>b.state!=='accepted'&&Guard.assessment(b).level>=2],
  hold:['قبل التغطية',awaitingCover],
  check:['ينتظر التحقّق',b=>b.state!=='accepted'&&(b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'||Flow.missed(b)||b.roundReview)],
- late:['متأخر',b=>b.state!=='accepted'&&b.due&&b.due<today()]
+ late:['متأخر',b=>b.state!=='accepted'&&b.due&&b.due.length===10&&b.due<today()]
 };
 function roundBar(list){
  const items=Object.entries(roundFilters).map(([k,[label,fn]])=>[k,label,list.filter(fn).length]).filter(a=>a[2]);
  if(!items.length)return '';
  return `<section class="roundBox"><b>أولويات الجولة</b><div class="roundList">${items.map(([k,label,n])=>`<button data-a="filter" data-v="${k}" aria-pressed="${filter===k}" class="chip roundFilter ${k}"><b>${n}</b> ${label}</button>`).join('')}</div></section>`;
 }
+function fieldStatus(){
+ const note=!storageOK?'التخزين متعذّر':shellReady?'التدوين جاهز بلا نت':'التدوين محلي · الفتح بلا نت غير مؤكّد';
+ const scan=offlineOK&&shellReady?'الفحص الكامل منزّل':storageLimited?'الفحص · المساحة غير كافية':'الفحص الكامل غير جاهز';
+ return '<span>'+note+'</span><span>'+scan+'</span>';
+}
 function dashboard(){
  const list=inSite(),has=all().length>0;
  app.innerHTML=`<div class="hero"><img src="./villa.svg" class="villa" alt="">
  <div class="heroContent"><div class="date">${I('cal',18)}${df(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<bdi class="df-version">D11</bdi></div>
  <h1>${site?E(site):'جولة الموقع'}</h1>
- <div class="quick">${btn('quick11',Quick11.hasDraft()?'كمّل الجولة':'جولة سريعة','home','amber')}${btn('scanNow','شخّص بصورة','camera','ghost')}</div></div></div>
+ <div class="quick">${btn('quick11',Quick11.label(),'home','amber')}${!Quick11.hasDraft()?btn('roundPhoto','صوّر بند','camera','ghost'):''}${btn('scanNow','شخّص بصورة','camera','ghost')}</div></div></div>
+ <div class="fieldStatus" role="status">${fieldStatus()}</div>
+ ${Quick11.foreign()?btn('new','سجّل بند في '+site+' · تبقى مسوّدة '+Quick11.owner(),'plus','pale full'):''}
  ${draft&&!activeDemo?`<div class="panel row soft"><strong>مسوّدة · ${E(draft.site||'بدون موقع')}</strong>${btn('resume11','كمّل التسجيل','edit','small')}${ico('discard','مسح المسوّدة','trash')}</div>`:''}
- ${Quick11.panel(list)}
- ${roundBar(list)}
+
+
  ${has||book().sites.length?`<div class="section row"><h2>متابعة البنود</h2>${siteSelect()}${ico('search','بحث في البنود','search')}</div>
  <div id="searchbar" ${needle?'':'hidden'}><input id="search" type="search" aria-label="بحث" value="${E(needle)}" placeholder="ابحث بالموقع أو الملاحظة أو اسم الفني"></div>
+ <div id="urgentRow" class="list"></div>
+ ${roundBar(list)}
  <div class="chips">${Object.entries({active:'المفتوحة',open:'للمعاينة',assigned:'قيد التنفيذ',submitted:'للاستلام',accepted:'المستلمة',all:'الكل'}).map(([k,t])=>`<button class="chip ${filter===k?'on':''}" data-a="filter" data-v="${k}">${t} <b>${countState(list,k)}</b></button>`).join('')}</div>
  <div class="list" id="entries"></div>`:`<div class="row section"><h2>جرّب جولة ميدانية</h2>${btn('demo','فتح المثال','lab','pale small')}</div>
  <div class="list examples">${demoBook.entries.slice(0,3).map(b=>entryRow(b,true)).join('')}</div>
  <p class="hint center">هذي بنود تجريبية. أول ما تسجّل ملاحظتك، بيظهر دفترك هنا.</p>`}`;
+ ($('#urgentRow')||app).insertAdjacentHTML($('#urgentRow')?'afterend':'beforeend',Quick11.panel(list));
  if($('#entries'))refreshRows();
  if($('#search'))$('#search').oninput=e=>{needle=e.target.value;refreshRows()};
 }
-function entryRow(b,d=false){
- const overdue=b.state!=='accepted'&&b.due&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
+let thumbnails;
+function stopThumbnails(){
+ thumbnails?.disconnect();
+ thumbnails=null;
+}
+function entryRow(b,d=false,defer=false){
+ const overdue=b.state!=='accepted'&&b.due&&b.due.length===10&&b.due<today(),special=b.hidden&&b.state==='assigned'&&!b.covered&&!Flow.proofValid(b);
  const risk=Guard.assessment(b);
  const highlight=b.state==='accepted'?'':risk.level>=2?risk.label:b.roundReview?'راجع نص الجولة':b.hidden&&b.proof&&!Flow.proofValid(b)?Flow.proofLabel(b)+(b.covered?' · تحقّق بديل':' · لا تغطّي'):awaitingCover(b)?'راجع التغطية':risk.level===1?'إشارة بصرية للمراجعة':Flow.missed(b)?'تحقّق بديل مطلوب':b.scan&&Guard.status(b.scan)==='بانتظار التحقق الميداني'?'بانتظار التحقق':'';
- const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.who||b.next||'';
- return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${glyph(b)}
+ const action=b.state==='accepted'?(b.alt?'تحقّق بديل':'تم الاستلام'):special?'قبل التغطية':b.reason&&b.state==='assigned'?'راجع للفني':b.state==='submitted'?'راجع الشغل':b.state==='assigned'?(b.task||'تابع التنفيذ'):'عاين البند';
+ return `<button class="entry" data-a="${d?'sample':'view'}" data-v="${b.id}">${defer&&b.before?'<span class="glyph"><img alt="" data-thumb></span>':glyph(b)}
  <div class="entrymain">${highlight?`<span class="entryFlag ${risk.level>=2?'severe':''}">${I('flag',14)} ${E(highlight)}</span>`:''}<strong>${E(b.title)}</strong><div class="sub">${I('pin',15)}${E(b.site)} · ${E(b.place||'بدون تحديد')}</div></div>
- <div class="who">${E(action)}</div><div class="rowend">${tag(b)}${b.due&&b.state!=='accepted'?`<small class="${overdue?'late':''}">${overdue?'متأخر • ':''}${E(due(b))}</small>`:''}</div>${I('left',18)}</button>`;
+ <div class="who"><b>${E(b.who||'غير مكلّف')}</b><span>${E(action)}${b.state!=='accepted'&&b.next&&b.next!==action?' · '+E(b.next):''}</span></div><div class="rowend">${tag(b)}${b.due&&b.state!=='accepted'?`<small class="${overdue?'late':''}">${overdue?'متأخر • ':''}${E(due(b))}</small>`:''}</div>${I('left',18)}</button>`;
 }
 function refreshRows(){
- const priority=b=>Guard.priority(b,today());
- const list=inSite().filter(b=>(roundFilters[filter]?roundFilters[filter][1](b):countState([b],filter))&&norm([b.title,b.site,b.place,b.who,b.note,b.next,b.criterion,b.reason,b.task,b.scan?.confirmed,Guard.sentence(b.scan)].join(' ')).includes(norm(needle))).sort((a,b)=>priority(a)-priority(b)||b.updated-a.updated);
- $('#entries').innerHTML=list.map(b=>entryRow(b)).join('')||`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
+ stopThumbnails();
+ const day=today(),query=norm(needle),priority=new Map();
+ const rank=b=>{
+  if(!priority.has(b))priority.set(b,Guard.priority(b,day));
+  return priority.get(b);
+ };
+ const list=inSite().filter(b=>(roundFilters[filter]?roundFilters[filter][1](b):countState([b],filter))&&
+  (!query||norm([b.title,b.site,b.place,b.who,b.note,b.next,b.criterion,b.reason,b.task,b.scan?.confirmed,Guard.sentence(b.scan)].join(' ')).includes(query)))
+  .sort((a,b)=>rank(a)-rank(b)||b.updated-a.updated);
+ const defer=typeof IntersectionObserver==='function'&&list.length>20;
+ const lead=$('#urgentRow');
+ if(lead)lead.innerHTML=list.length?entryRow(list[0]):'';
+ $('#entries').innerHTML=list.length?list.slice(lead?1:0).map(b=>entryRow(b,false,defer)).join(''):`<div class="empty">${I(needle?'search':'check',30)}${needle?'ما لقينا بند بهالكلمة.':filter==='active'?'ما عندك بنود مفتوحة هنا.':'ما فيه بنود بهالحالة.'}${btn('filter','عرض الكل','','pale small','all')}</div>`;
+ if(defer){
+  const photos=new Map(list.map(b=>[b.id,b.before]));
+  thumbnails=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries){
+    if(!target.isConnected)continue;
+    if(isIntersecting)target.src=photos.get(target.closest('button').dataset.v);
+    else target.removeAttribute('src');
+   }
+  },{rootMargin:'400px'});
+  for(const img of $$('#entries img[data-thumb]'))thumbnails.observe(img);
+ }
 }
 function sitesView(){
  app.innerHTML=`<div class="section row"><h1>المواقع</h1>${btn('addsite','موقع جديد','plus')}</div><div class="cards">
@@ -192,11 +290,12 @@ function sitesView(){
 function editSite(prev=''){
  modal(prev?'تعديل الموقع':'إضافة موقع',input('site','اسم الموقع',prev,'مثل فيلا الوكرة','required maxlength="100"'),prev?'حفظ الاسم':'بدء الجولة',async v=>{
   if(!v.site||book().sites.some(s=>s!==prev&&norm(s)===norm(v.site)))return warn('راجع الاسم. قد يكون الموقع موجودًا.');
+  if(prev&&book().materials?.events.some(e=>Materials.lockedShelves(e).some(v=>v.site===prev)))return warn('تعارض موقع الحركة · راجع النسختين الأصليتين قبل تغيير الاسم.');
   if(prev&&Quick11.sameDraft(prev))return warn('فيه مسوّدة جولة على هالموقع. كمّلها أو غيّر موقعها قبل تعديل الاسم.');
   const sites=prev?book().sites.map(s=>s===prev?v.site:s):[v.site,...book().sites];
   const changes={sites,entries:book().entries.map(b=>b.site===prev?{...b,site:v.site}:b)};
   if(prev&&book().materials)changes.materials=Materials.renameSite(book().materials,prev,v.site);
-  if(prev&&!activeDemo&&draft&&norm(draft.site)===norm(prev)){
+  if(prev&&!activeDemo&&draft&&draft.site===prev){
    const updated={...draft,site:v.site},next={...real,...changes,rev:real.rev+1};
    await DB.put(next,real,false,updated);real=next;draft=updated;
   }else await commit(changes);

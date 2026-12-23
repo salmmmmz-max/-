@@ -1,9 +1,9 @@
 name: Daftar checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/field-day']
   push:
-    branches: ['integration/**']
+    branches: ['integration/**', 'dot/ux-2', 'claude/gulf-2']
 permissions:
   contents: read
 concurrency:
@@ -15,14 +15,14 @@ env:
   CI: 'true'
 jobs:
   verify:
-    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
+    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/ux-2' || github.head_ref == 'claude/gulf-2' || github.head_ref == 'integration/phase-2' || github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
     name: ${{ matrix.target }} / tests, build, offline WebKit, audit
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON((github.event_name == 'push' || github.head_ref == 'integration/field-day') && '["integration"]' || '["branch","combined-preview"]') }}
+        target: ${{ fromJSON((github.event_name == 'push' || github.head_ref == 'integration/field-day' || github.head_ref == 'integration/phase-2') && '["integration"]' || '["branch","combined-preview"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,6 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$SOURCE" in
+            dot/ux-2) peer=origin/claude/gulf-2 ;;
+            claude/gulf-2) peer=origin/dot/ux-2 ;;
             dot/field-day) peer=origin/claude/field-engine ;;
             claude/field-engine) peer=origin/dot/field-day ;;
             *) exit 1 ;;
@@ -54,7 +56,7 @@ jobs:
           def read(ref):
               return subprocess.check_output(['git','show',ref+':public/sw.js'], text=True)
           def common(s):
-              s = re.sub(r"^const version='[^']+'", "const version='preview'", s, flags=re.M)
+              s = re.sub(r"^const version='[^']+'", "const version='daftar-preview'", s, flags=re.M)
               return s.replace("'field-capture.js',","").replace("'materials.js',","")
           current = Path('public/sw.js')
           a,b,c = current.read_text(),read(sys.argv[1]),read(sys.argv[2])
@@ -142,11 +144,23 @@ jobs:
           python tests/leave-page.py
           python tests/takeoff-offline.py
           python tests/stock-offline.py
+      - name: Phase 2 WebKit comparison and upgrade from 3bbd52f
+        if: hashFiles('tests/ux-phase2.py') != '' && matrix.target != 'combined-preview'
+        run: |
+          python tests/ux-phase2.py
+          python tests/ux-recovery.py
+          python tests/ux-legacy.py
+          python tests/ux-partial.py
+          python tests/ux-resume.py
+          python tests/ux-quarantine.py
+          python tests/ux-recount.py
+          python tests/ux-compat.py
+          DAFTAR_PHASE2=1 python tests/upgrade-offline.py
       - name: Dependency security audit
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         run: npm audit --audit-level=high --ignore-scripts
   codeql:
-    if: github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
+    if: github.base_ref != 'integration/field-day' && github.ref != 'refs/heads/dot/ux-2' && github.ref != 'refs/heads/claude/gulf-2' && github.ref != 'refs/heads/integration/phase-2' && github.repository == 'salmmmmz-max/-' && github.event.repository.private == false && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'dot/field-day' || github.head_ref == 'claude/field-engine' || github.head_ref == 'integration/field-day')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

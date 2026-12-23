@@ -41,7 +41,19 @@ test('restores in any order lose nothing, repeat safely and never go negative th
    // New stock before or after the restore must not change what is taken and what waits.
    const site=pick(sites),key=pick(keys),add=v=>({...v,events:M.record(v.events,{id:'N'+round,at:500,site,key,type:'receive',qty:20}).events});
    const first=M.mergeState(add(mine),theirs).state,last=add(s),names=v=>(v.pending||[]).map(x=>x.event.id).sort();
-   assert.deepEqual(balances(first),balances(last),why);assert.deepEqual(names(first),names(last),why);
+   // A receipt entered before importing an unseen count may already be
+   // included. Only this shelf may be suspended. All events still enter.
+   const unseen=theirs.events.filter(e=>e.site===site&&e.key===key&&e.type==='adjust'&&!mine.events.some(x=>x.id===e.id)&&last.events.some(x=>x.id===e.id));
+   const expected=balances(last);
+   if(unseen.length){
+    const shelf=M.ledger(first.events,site).materials[key];
+    assert.equal(shelf.onHand,null,why);
+    assert.ok(shelf.recount.length,why);
+    expected[site+key]=0; // balances() maps suspended shelves to zero
+   }
+   const records=v=>v.events.map(({countHold,...event})=>event).sort((a,b)=>a.id.localeCompare(b.id));
+   assert.deepEqual(records(first),records(last),why);
+   assert.deepEqual(balances(first),expected,why);assert.deepEqual(names(first),names(last),why);
    const entered=new Set(s.events.map(e=>e.id)),kept=new Set(aside.map(x=>x.event.id));
    for(const e of theirs.events)assert.ok(entered.has(e.id)!==kept.has(e.id),why+' '+e.id);
    for(const x of mine.pending||[])if(!theirs.pending)assert.equal(entered.has(x.event.id),false,why);
