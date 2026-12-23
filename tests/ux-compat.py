@@ -132,6 +132,93 @@ def parallel_issues(browser,reverse):
         p.context.close()
     print('Parallel issues',reverse,'both restores twice, 2 entries and photos intact, deficit held, recount 4, B 21',flush=True)
 
+def upgrade_in_place(page):
+    # Rebind the very same origin solely for the worker update. Open both
+    # new documents with no server, before importing any backup.
+    from urllib.parse import urlsplit
+    url=page.url
+    class NewReader(Shell):
+        def end_headers(self):
+            self.send_header('Cache-Control','no-store')
+            super().end_headers()
+    with ThreadingHTTPServer(('127.0.0.1',urlsplit(url).port),partial(NewReader,directory=str(ROOT/'public'))) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            assert page.evaluate("""async()=>{
+              const reg=await navigator.serviceWorker.ready;
+              return new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>reject(Error('update timeout')),45000);
+                reg.onupdatefound=()=>{const w=reg.installing;w.onstatechange=()=>{
+                  if(['activated','redundant'].includes(w.state)){clearTimeout(timer);resolve(w.state)}
+                }};
+                reg.update().catch(reject);
+              });
+            }""")=='activated'
+        finally:
+            server.shutdown()
+    p=page.context.new_page()
+    p.set_default_timeout(30000)
+    p.goto(url)
+    page.close()
+    p.wait_for_selector('[data-a=quick11]')
+    assert p.evaluate("storageOK&&typeof DB.backupHeader==='function'")
+    return p
+
+def inspect_upgrade(before,old_file,reverse,linked):
+    p=upgrade_in_place(before)
+    def check():
+        observed=status(p,'أ' if reverse else 'الشرقي',9)
+        print('In-place upgrade linked',linked,'reverse',reverse,observed,flush=True)
+        assert observed==([6,False,21,True] if reverse else [None,False,21,True])
+        if not reverse:
+            assert status(p,'أ',1)==[None,False,21,True]
+            assert p.evaluate("""()=>{
+              const e=book().materials.events;
+              const entries=all().some(b=>b.site==='الشرقي')?all():[{...all()[0],site:'الشرقي',items:[{kind:'paint',name:'أبيض',coats:2,coverage:5,pack:16,rows:[{l:5,w:6.5}]}]}];
+              const p=Materials.plan(entries,'الشرقي');
+              return p.ready&&!Materials.purchase(p,e).ok&&Supply11.csv(p,false,'',e)==='';
+            }""")
+    if not linked and not reverse:
+        assert status(p,'الشرقي',9)==[None,False,None,False]
+        p.evaluate("Supply11.stock(all(),'أ')")
+        p.locator('[name=s11review0]').select_option(label='الشرقي')
+        p.once('dialog',lambda dialog:dialog.accept())
+        click(p,'s11identify')
+        p.wait_for_function("book().materials.events.some(e=>e.reviewSites?.length===1)")
+    check()
+    reopen(p)
+    check()
+    saved=save(p)
+    assert [(e['id'],e['site'],e['qty']) for e in saved['book']['materials']['events']]==[(e['id'],e['site'],e['qty']) for e in old_file['book']['materials']['events']]
+    p.context.close()
+
+def local_counts(browser,base):
+    for legacy in [True,False]:
+        p=reader(browser,base if legacy else ROOT)
+        if legacy:
+            make(p,'count',False)
+            assert status(p,'أ',13)==[14,True,21,True]
+            p=upgrade_in_place(p)
+            for _ in range(2):
+                assert status(p,'أ',13)==[None,False,21,True]
+                reopen(p)
+        else:
+            f=snapshots(p,'clean')[0]
+            f['book']['materials']['events'].pop()
+            restore(p,f,'بنضيف')
+        p.evaluate("Supply11.stock(all(),'أ')")
+        click(p,'s11adjust')
+        p.locator('[name=s11qty]').fill('12')
+        p.locator('[name=s11note]').fill('عدّ فعلي')
+        submit(p)
+        p.wait_for_function('n=>book().materials.events.length===n',arg=5 if legacy else 3)
+        for _ in range(2):
+            reopen(p)
+            assert status(p,'أ',13)==[12,False,21,True]
+            assert status(p,'أ',12)[1]
+        print('In-place counts legacy',legacy,'confirmed 12 twice, B 21',flush=True)
+        p.context.close()
+
 def legacy_delivery(browser,base,linked):
     # Exercise the original rename, receipt, issue and merge handlers.
     east=reader(browser,base)
@@ -163,7 +250,7 @@ def legacy_delivery(browser,base,linked):
         restore(p,other,'بنضيف')
         reopen(p)
         old_file=save(p)
-        p.context.close()
+        inspect_upgrade(p,old_file,reverse,linked)
         current=reader(browser,ROOT)
         for attempt in range(2):
             if reverse or linked:
@@ -204,6 +291,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     print('Offline reader compatibility WebKit',browser.version,flush=True)
     for reverse in [False,True]:parallel_issues(browser,reverse)
     base=tree_at(tmp,BASE)
+    local_counts(browser,base)
     for linked in [True,False]:legacy_delivery(browser,base,linked)
     previous=tree_at(tmp,PREVIOUS)
     interim=tree_at(tmp,INTERIM)
@@ -219,7 +307,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         before=status(legacy,site,qty)
         print('Actual 8c8abff to 3bbd52f',kind,before,flush=True)
         assert before==[10 if kind=='site' else 14,True,21,True]
-        legacy.context.close()
+        if kind=='site':
+            inspect_upgrade(legacy,lost,False,False)
+        else:
+            upgraded=upgrade_in_place(legacy)
+            for _ in range(2):
+                assert status(upgraded,site,qty)==[None,False,21,True]
+                assert save(upgraded)['format']=='daftar-field-2'
+            upgraded.context.close()
         current=reader(browser,ROOT)
         if kind=='site':
             blocked(current,lost)

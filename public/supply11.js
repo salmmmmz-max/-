@@ -241,12 +241,16 @@
   const keys=[...new Set([...Object.keys(l.materials),...names])],zero=k=>({...Materials.parseKey(k),key:k,unit:Materials.units[Materials.parseKey(k).kind],onHand:0,outstanding:0,issued:0,returned:0,warnings:[],orders:[]});
   const cards=keys.map(k=>l.materials[k]||zero(k));
   const mine=state.events.filter(e=>e.site===siteName).slice(-30).reverse();
+  const uncertain=state.events.filter(e=>e.reviewSites?.length>1&&(e.site===siteName||e.reviewSites.includes(siteName)));
   const doc=Materials.current(state.docs,siteName),sent=doc&&!cards.some(x=>x.recount||x.siteConflict)?Materials.orderedText(doc,state.events,today(new Date(doc.at))):'';
   const held=l.held.map(id=>state.events.find(e=>e.id===id)).filter(Boolean);
   const waiting=(state.pending||[]).filter(x=>!x.done&&x.event.site===siteName&&!(x.event.type==='settle'&&l.settled?.some(v=>v.id===x.ref&&v.use===x.event.use))).map(x=>x.event),batches=[...new Set(waiting.map(e=>e.key))].map(k=>waiting.filter(e=>e.key===k));
   const settled=(l.settled||[]).map(v=>({e:state.events.find(e=>e.id===v.id),use:v.use}));
   modal('المخزن · '+E(siteName),`<div class="s11-sheet">${notice()}${status(list,siteName)}
    ${l.ok?'':`<div class="alert">${E(l.error)}</div>`}
+   ${uncertain.map((e,i)=>`<section class="alert"><b>مراجعة موقع الصرف</b><p>صرف ${E(format(e.qty))} · ${E(Materials.parseKey(e.key).name)} في ${E(e.site)} دون رابط كافٍ. تبقى المادة معلّقة في كل الاحتمالات حتى تتحقق من الأصلين.</p>
+    ${select('s11review'+i,'الموقع الآخر محل التعارض',Object.fromEntries([['','اترك الرصيد معلّقًا'],...e.reviewSites.map(s=>[s,s])]),'')}
+    ${btn('s11identify','تأكيد الموقع بعد المراجعة','check','pale full',i)}</section>`).join('')}
    ${held.length?`<section class="alert"><b>${held.length} حركة معلّقة وما انحسبت</b><p>مربوطة بطلب ناقص أو لمادة أو موقع ثاني. قرّر على الحركة نفسها ولا تسجّلها من جديد، عشان ما تنحسب مرتين.</p>
     ${held.map((e,i)=>`<div class="s11-source">${E(Materials.types[e.type])} · ${E(Materials.parseKey(e.key).name)} · ${E(format(e.qty))}<small>${E(when(e.at))}${e.note?' · '+E(e.note):''}</small><div class="row wrapline">${e.type==='receive'?btn('s11count','وصلت فعلًا، احسبها','check','pale small',i):''}${btn('s11skip','لا تحسبها','x','quiet small',i)}</div></div>`).join('')}</section>`:''}
    ${batches.map((list,i)=>`<section class="alert"><b>حركات من نسخة ثانية تخالف سجلك</b><p>هالحركات ما دخلت رصيدك. راجع اللي صار فعلًا ثم قرّر.</p>
@@ -262,6 +266,14 @@
    ${back('رجوع لطلب المواد')}</div>`,'',null,async(a,v)=>{
     if(a==='s11copy')return copyText($('#message').value);
     if(a==='s11back')return open(list,siteName);
+    if(a==='s11identify'&&uncertain[v]){
+     const e=uncertain[v],other=field('s11review'+v).value;
+     if(!e.reviewSites.includes(other))return warn('حدّد الموقع الآخر بعد التحقق من الأصلين.');
+     if(!confirm('تحقّقت أن التعارض بين «'+e.site+'» و«'+other+'» فقط وأن باقي المخازن مستقلة؟ لن ننقل الصرف أو نغيّر الكميات.'))return;
+     if(saved()!==state&&JSON.stringify(saved())!==JSON.stringify(state))return warn('تغيّر المخزن. افتحه من جديد.');
+     const events=state.events.map(x=>x===e?{...x,reviewSites:[other]}:x);
+     return save({...state,events},()=>stock(list,siteName));
+    }
     if(['s11take','s11keep'].includes(a)&&batches[v]){
      const r=Materials.review(state,batches[v].map(e=>e.id),a==='s11take',{at:T(),eventId:uid});
      if(!r.ok)return warn(r.error);

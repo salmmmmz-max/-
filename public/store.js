@@ -229,7 +229,13 @@ const DB=(()=>{
    saved.onsuccess=()=>equal(saved.result,val)?done(rev):stop(new Error('تغيّرت المسوّدة بصفحة ثانية. احفظ نسخة قبل التحديث.'));
   }:null);
  }).then(trackDraft)}
- function load(){return run('readonly',(s,done,stop)=>{
+ // Apply legacy checks before the book can be used, without rewriting
+ // the original on open. Persist derived holds with the next real save.
+ const upgraded=new WeakSet();
+ function load(){
+  let guard;
+  return run('readonly',(s,done,stop)=>{
+  const g=s.get('stockGuard2');g.onsuccess=()=>{guard=g.result};
   const q=s.get('book');
   q.onsuccess=()=>{
    const m=q.result;
@@ -263,6 +269,14 @@ const DB=(()=>{
     };
    });
   };
+ }).then(book=>{
+  if(!book?.materials?.events?.length||typeof Materials==='undefined'||!Materials.valid(book.materials))return book;
+  const reviewed=reviewWarehouses(book,book,[],[]);
+  const trusted=guard&&equal(guard,backupHeader({materials:book.materials,entries:[]}).stockGuard);
+  const legacy=trusted?null:legacyStock({format:'daftar-field-1',book:reviewed},true);
+  const safe=protectIssues(legacy?.book||reviewed);
+  if(safe.materials!==book.materials)upgraded.add(safe.materials);
+  return safe;
  })}
  // Independent from the single-observation draft. A stale tab must never clear a newer walk.
  function stageWalk(s,stop,change,replay=false){
@@ -300,7 +314,11 @@ const DB=(()=>{
    if(data.materials){
     const had=s.count('materials');
     had.onsuccess=()=>{
-     if(had.result&&data.materials===prev.materials)return;
+     if(had.result&&data.materials===prev.materials&&!upgraded.has(data.materials))return;
+     // A modern serial adjustment has known history. Old writers cannot
+     // create a matching index when they drop fields or change movements.
+     const guard=backupHeader({materials:data.materials,entries:[]}).stockGuard;
+     if(guard)s.put(guard,'stockGuard2');else s.delete('stockGuard2');
      s.put(data.materials,'materials');
      const kept=s.get('materials');
      kept.onsuccess=()=>{if(!equal(kept.result,data.materials))fail()};
@@ -475,13 +493,13 @@ const DB=(()=>{
  // A v1 round trip through an old reader can already have lost the holds.
  // Never infer warehouse identity from names. With a stranded issue and a
  // second location for that material, a safe balance cannot be reconstructed.
- function legacyStock(raw){
+ function legacyStock(raw,local=false){
   if(raw?.format!=='daftar-field-1'||!raw.book?.materials)return raw;
   const {book}=raw,{events}=book.materials,{groups,sites}=shelves(events);
   const hold=new Set();
   for(const group of groups.values()){
    const [{site,key}]=group;
-   if(sites.get(key).size>1&&group.some(e=>e.type==='issue')){
+   if(!local&&sites.get(key).size>1&&group.some(e=>e.type==='issue')){
     const ledger=Materials.ledger(group,site);
     const b=ledger.materials[key];
     // A shared receipt and competing issues on one shelf are recoverable.
